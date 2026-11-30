@@ -57,8 +57,25 @@ export default function BookDetailForm({ userBookId, data }: Props) {
     endDateText: form.end_date,
   });
 
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!isDirty || isPending || Boolean(pageCountError)) return;
+
+    const isValidPageCount = validatePageCount();
+    if (!isValidPageCount) return;
+
+    mutate(patch, {
+      onSuccess: () => {
+        closeModal();
+      },
+    });
+  };
+
   return (
-    <div className="flex flex-1 flex-col justify-between space-y-6 sm:block sm:space-y-4">
+    <form
+      onSubmit={handleSubmit}
+      className="flex flex-1 flex-col justify-between space-y-6 sm:block sm:space-y-4"
+    >
       <div className="space-y-3">
         <BookDetailStatusSection
           status={form.status}
@@ -102,23 +119,13 @@ export default function BookDetailForm({ userBookId, data }: Props) {
 
       <div className="sticky bottom-0 z-10 -mx-4 -mb-5 bg-bg-elevated p-4 sm:static sm:m-0 sm:bg-transparent sm:p-0">
         <Button
-          type="button"
+          type="submit"
           className="h-10 w-full sm:h-9"
           disabled={!isDirty || isPending || Boolean(pageCountError)}
-          onClick={() => {
-            const isValidPageCount = validatePageCount();
-            if (!isValidPageCount) return;
-
-            mutate(patch, {
-              onSuccess: () => {
-                closeModal();
-              },
-            });
-          }}
         >
-          저장
+          {isPending ? "저장 중..." : "저장"}
         </Button>
       </div>
-    </div>
+    </form>
   );
 }

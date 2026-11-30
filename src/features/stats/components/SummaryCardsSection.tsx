@@ -17,7 +17,9 @@ function SummaryCard({ title, value, description }: SummaryCardProps) {
     <article className="border-border-default bg-bg-surface rounded-xl border p-5">
       <p className="typo-label-sm text-text-secondary">{title}</p>
       <p className="typo-heading-md text-text-primary mt-2">{value}</p>
-      <p className="typo-caption text-text-secondary mt-1">{description}</p>
+      {description && (
+        <p className="typo-caption text-text-secondary mt-1">{description}</p>
+      )}
     </article>
   );
 }

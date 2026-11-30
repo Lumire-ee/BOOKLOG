@@ -1,4 +1,8 @@
 import { Button } from "@/components/ui/button";
+import {
+  computeMonthlyCountAxisMax,
+  computeRatingCountAxisMax,
+} from "@/features/stats/lib/stats";
 import type { ReadingStats } from "@/features/stats/lib/types";
 import MonthlyCompletedSection from "@/features/stats/components/MonthlyCompletedSection";
 import RatingDistributionSection from "@/features/stats/components/RatingDistributionSection";
@@ -42,10 +46,11 @@ export default function StatsDashboard({
     );
   }
 
-  const countAxisMax = Math.max(
-    1,
-    ...stats.ratingDistribution.map((point) => point.count),
-    ...stats.monthlyCompleted.map((point) => point.count),
+  const ratingCountAxisMax = computeRatingCountAxisMax(
+    stats.ratingDistribution,
+  );
+  const monthlyCountAxisMax = computeMonthlyCountAxisMax(
+    stats.monthlyCompleted,
   );
 
   return (
@@ -56,11 +61,11 @@ export default function StatsDashboard({
         <RatingDistributionSection
           ratingDistribution={stats.ratingDistribution}
           hasBooks={hasBooks}
-          countAxisMax={countAxisMax}
+          countAxisMax={ratingCountAxisMax}
         />
         <MonthlyCompletedSection
           monthlyCompleted={stats.monthlyCompleted}
-          countAxisMax={countAxisMax}
+          countAxisMax={monthlyCountAxisMax}
         />
       </section>
     </div>

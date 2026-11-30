@@ -5,6 +5,7 @@ export type AuthState = {
   user: User | null;
   session: Session | null;
   loading: boolean;
+  isPasswordRecovery: boolean;
 };
 
 export const AuthContext = createContext<AuthState | null>(null);

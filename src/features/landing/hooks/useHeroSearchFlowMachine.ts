@@ -61,10 +61,15 @@ export function useHeroSearchFlowMachine({ prefersReducedMotion }: Params) {
     if (prefersReducedMotion) return;
 
     let alive = true;
+    const timeoutIds = new Set<ReturnType<typeof setTimeout>>();
 
     const sleep = (ms: number) =>
       new Promise<void>((resolve) => {
-        setTimeout(resolve, ms);
+        const id = setTimeout(() => {
+          timeoutIds.delete(id);
+          resolve();
+        }, ms);
+        timeoutIds.add(id);
       });
 
     const wait = async (ms: number) => {
@@ -226,6 +231,10 @@ export function useHeroSearchFlowMachine({ prefersReducedMotion }: Params) {
 
     return () => {
       alive = false;
+      for (const id of timeoutIds) {
+        clearTimeout(id);
+      }
+      timeoutIds.clear();
     };
   }, [prefersReducedMotion]);
 

@@ -3,7 +3,7 @@ const rawApiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim();
 function resolveApiBaseUrl(): string {
   if (rawApiBaseUrl) {
     try {
-      return new URL(rawApiBaseUrl).toString();
+      return new URL(rawApiBaseUrl).toString().replace(/\/+$/, "");
     } catch {
       throw new Error("API 서버 주소 설정이 올바르지 않습니다.");
     }

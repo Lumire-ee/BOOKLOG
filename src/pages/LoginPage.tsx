@@ -19,7 +19,7 @@ import {
 import { useAuthForm } from "../features/auth/hooks/useAuthForm";
 
 export default function LoginPage() {
-  const [loading, setLoading] = useState(false);
+  const [oauthLoading, setOauthLoading] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>(null);
 
   const navigate = useNavigate();
@@ -27,16 +27,16 @@ export default function LoginPage() {
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useAuthForm();
 
+  const isBusy = isSubmitting || oauthLoading;
+
   async function onLogin(values: FormValues) {
-    setLoading(true);
     setFeedback(null);
 
     const { data, error } = await LoginWithEmail(values.email, values.password);
 
-    setLoading(false);
     if (error) {
       setFeedback({ type: "error", message: mapAuthErrorToKorean(error) });
       return;
@@ -48,9 +48,28 @@ export default function LoginPage() {
     }
   }
 
+  async function handleOAuthLogin(provider: "google" | "kakao") {
+    setOauthLoading(true);
+    setFeedback(null);
+
+    try {
+      const { error } = await signInWithOAuth(provider);
+      if (error) {
+        setOauthLoading(false);
+        setFeedback({ type: "error", message: mapAuthErrorToKorean(error) });
+      }
+    } catch {
+      setOauthLoading(false);
+      setFeedback({
+        type: "error",
+        message: "소셜 로그인 요청 중 오류가 발생했습니다. 다시 시도해주세요.",
+      });
+    }
+  }
+
   return (
     <UserLayout
-      title="Booklog 로그인"
+      title="BookLog 로그인"
       subtitle="독서 기록을 시작해보세요"
       footer={
         <>
@@ -89,7 +108,8 @@ export default function LoginPage() {
           <Button
             type="button"
             variant="oauthGoogle"
-            onClick={() => signInWithOAuth("google")}
+            disabled={isBusy}
+            onClick={() => handleOAuthLogin("google")}
           >
             <img
               className="pointer-events-none h-5 w-5 shrink-0 select-none"
@@ -104,7 +124,8 @@ export default function LoginPage() {
           <Button
             type="button"
             variant="oauthKakao"
-            onClick={() => signInWithOAuth("kakao")}
+            disabled={isBusy}
+            onClick={() => handleOAuthLogin("kakao")}
           >
             <div className="flex items-center gap-2">
               <img
@@ -145,7 +166,7 @@ export default function LoginPage() {
             {feedback.message}
           </p>
         )}
-        <Button type="submit" variant="authPrimary" disabled={loading}>
+        <Button type="submit" variant="authPrimary" disabled={isBusy}>
           로그인
         </Button>
       </form>

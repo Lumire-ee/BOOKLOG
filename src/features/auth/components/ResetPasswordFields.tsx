@@ -24,6 +24,9 @@ export default function ResetPasswordFields({
   passwordRules,
   passwordConfirmRules,
 }: ResetPasswordFieldsProps) {
+  const passwordErrorMessage = errors.password?.message;
+  const passwordConfirmErrorMessage = errors.passwordConfirm?.message;
+
   return (
     <>
       <div className="space-y-2">
@@ -41,11 +44,19 @@ export default function ResetPasswordFields({
           type="password"
           className="border-border-subtitle text-base sm:typo-label-sm w-full rounded-md border px-3 py-2"
           autoComplete="new-password"
+          aria-invalid={Boolean(errors.password)}
+          aria-describedby={
+            passwordErrorMessage ? "new-password-error" : undefined
+          }
           {...register("password", passwordRules)}
         />
-        {errors.password?.message && (
-          <p className="typo-label-sm text-status-danger">
-            {errors.password.message}
+        {passwordErrorMessage && (
+          <p
+            id="new-password-error"
+            role="alert"
+            className="typo-label-sm text-status-danger"
+          >
+            {passwordErrorMessage}
           </p>
         )}
       </div>
@@ -65,11 +76,21 @@ export default function ResetPasswordFields({
           type="password"
           className="border-border-subtitle text-base sm:typo-label-sm w-full rounded-md border px-3 py-2"
           autoComplete="new-password"
+          aria-invalid={Boolean(errors.passwordConfirm)}
+          aria-describedby={
+            passwordConfirmErrorMessage
+              ? "new-password-confirm-error"
+              : undefined
+          }
           {...register("passwordConfirm", passwordConfirmRules)}
         />
-        {errors.passwordConfirm?.message && (
-          <p className="typo-label-sm text-status-danger">
-            {errors.passwordConfirm.message}
+        {passwordConfirmErrorMessage && (
+          <p
+            id="new-password-confirm-error"
+            role="alert"
+            className="typo-label-sm text-status-danger"
+          >
+            {passwordConfirmErrorMessage}
           </p>
         )}
       </div>

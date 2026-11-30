@@ -1,35 +1,42 @@
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import type { EmailOnlyFormValues, FormValues } from "../lib/types";
 import type {
   FieldErrors,
+  FieldValues,
+  Path,
   RegisterOptions,
   UseFormRegister,
 } from "react-hook-form";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
+import type { EmailOnlyFormValues, FormValues } from "../lib/types";
 
 type CommonFieldProps = {
   register: UseFormRegister<FormValues>;
   errors: FieldErrors<FormValues>;
 };
 
-type EmailOnlyFieldProps = {
-  register: UseFormRegister<EmailOnlyFormValues>;
-  errors: FieldErrors<EmailOnlyFormValues>;
+type EmailFieldProps<T extends FieldValues & { email: string }> = {
+  register: UseFormRegister<T>;
+  errors: FieldErrors<T>;
+  rules: RegisterOptions<T, "email" & Path<T>>;
 };
 
-export function EmailField({
+export function EmailField<T extends FieldValues & { email: string }>({
   register,
   errors,
   rules,
-}: CommonFieldProps & { rules: RegisterOptions<FormValues, "email"> }) {
+}: EmailFieldProps<T>) {
+  const emailError = errors.email;
+  const emailErrorMessage =
+    typeof emailError?.message === "string" ? emailError.message : undefined;
+
   return (
     <div className="space-y-2">
       <Label
         htmlFor="email"
         className={cn(
           "typo-label-sm text-text-primary",
-          errors.email && "text-status-danger",
+          emailError && "text-status-danger",
         )}
       >
         Email
@@ -39,49 +46,25 @@ export function EmailField({
         type="email"
         className="border-border-subtitle text-base sm:typo-label-sm w-full rounded-md border px-3 py-2"
         autoComplete="email"
-        {...register("email", rules)}
+        aria-invalid={Boolean(emailError)}
+        aria-describedby={emailErrorMessage ? "email-error" : undefined}
+        {...register("email" as "email" & Path<T>, rules)}
       />
-      {errors.email?.message && (
-        <p className="typo-label-sm text-status-danger">
-          {errors.email.message}
+      {emailErrorMessage && (
+        <p
+          id="email-error"
+          role="alert"
+          className="typo-label-sm text-status-danger"
+        >
+          {emailErrorMessage}
         </p>
       )}
     </div>
   );
 }
 
-export function EmailOnlyField({
-  register,
-  errors,
-  rules,
-}: EmailOnlyFieldProps & {
-  rules: RegisterOptions<EmailOnlyFormValues, "email">;
-}) {
-  return (
-    <div className="space-y-2">
-      <Label
-        htmlFor="email"
-        className={cn(
-          "typo-label-sm text-text-primary",
-          errors.email && "text-status-danger",
-        )}
-      >
-        Email
-      </Label>
-      <Input
-        id="email"
-        type="email"
-        className="border-border-subtitle text-base sm:typo-label-sm w-full rounded-md border px-3 py-2"
-        autoComplete="email"
-        {...register("email", rules)}
-      />
-      {errors.email?.message && (
-        <p className="typo-label-sm text-status-danger">
-          {errors.email.message}
-        </p>
-      )}
-    </div>
-  );
+export function EmailOnlyField(props: EmailFieldProps<EmailOnlyFormValues>) {
+  return <EmailField {...props} />;
 }
 
 export function PasswordField({
@@ -93,6 +76,8 @@ export function PasswordField({
   rules: RegisterOptions<FormValues, "password">;
   autoComplete?: string;
 }) {
+  const passwordErrorMessage = errors.password?.message;
+
   return (
     <div className="space-y-2">
       <Label
@@ -110,15 +95,20 @@ export function PasswordField({
         type="password"
         className="border-border-subtitle text-base sm:typo-label-sm w-full rounded-md border px-3 py-2"
         autoComplete={autoComplete}
+        aria-invalid={Boolean(errors.password)}
+        aria-describedby={passwordErrorMessage ? "password-error" : undefined}
         {...register("password", rules)}
       />
 
-      {errors.password?.message && (
-        <p className="typo-label-sm text-status-danger">
-          {errors.password.message}
+      {passwordErrorMessage && (
+        <p
+          id="password-error"
+          role="alert"
+          className="typo-label-sm text-status-danger"
+        >
+          {passwordErrorMessage}
         </p>
       )}
     </div>
   );
 }
-

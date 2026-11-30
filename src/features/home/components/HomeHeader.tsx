@@ -98,7 +98,8 @@ export default function HomeHeader({
                 {avatarImageUrl ? (
                   <img
                     src={avatarImageUrl}
-                    alt="User avatar"
+                    alt={`${displayNickname} 프로필 이미지`}
+                    decoding="async"
                     className="border-border-default size-8 rounded-full border object-cover sm:size-10"
                     referrerPolicy="no-referrer"
                   />
@@ -119,7 +120,8 @@ export default function HomeHeader({
                 {avatarImageUrl ? (
                   <img
                     src={avatarImageUrl}
-                    alt="User avatar"
+                    alt={`${displayNickname} 프로필 이미지`}
+                    decoding="async"
                     className="border-border-default size-16 rounded-full border object-cover"
                     referrerPolicy="no-referrer"
                   />
@@ -145,7 +147,6 @@ export default function HomeHeader({
                     disabled={isLoggingOut}
                     className="border-border-default hover:bg-bg-surface-hover focus:bg-bg-surface-hover typo-label-sm hover:text-accent-red focus:text-accent-red h-9 justify-center gap-1.5 rounded-xl border"
                     onSelect={() => {
-                      // TODO: "/" 리다이렉트
                       onLogout();
                     }}
                   >

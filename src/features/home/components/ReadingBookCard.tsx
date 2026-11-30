@@ -3,6 +3,7 @@ import { calculateProgressValue } from "@/features/books/detail/lib/bookDetailFo
 import { toProxiedThumbnailSrc } from "@/features/books/lib/thumbnailProxy";
 import { THUMB_SIZES } from "@/shared/constants/thumbnail";
 import type { UserBookWithInfo } from "@/shared/types/db";
+import { formatAuthor } from "@/shared/utils/formatAuthor";
 import BookItemMenu from "./BookItemMenu";
 import ReadingQuickActions from "./ReadingQuickActions";
 
@@ -42,21 +43,10 @@ export default function ReadingBookCard({
   const isDeletingCurrent = isDeleting && deletingUserBookId === item.id;
 
   return (
-    <div
-      role="button"
-      tabIndex={0}
-      onClick={() => onOpenBook(item.id)}
-      onKeyDown={(event) => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          onOpenBook(item.id);
-        }
-      }}
-      className="group border-border-default bg-bg-elevated hover:bg-bg-surface-hover has-[button[data-quick-action='true']:hover]:bg-bg-elevated has-[button[data-item-menu='true']:hover]:bg-bg-elevated focus-visible:ring-ring h-100 w-full cursor-pointer overflow-hidden rounded-xl border p-0 text-left whitespace-normal outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
-    >
+    <article className="group border-border-default bg-bg-elevated hover:bg-bg-surface-hover has-[button[data-quick-action='true']:hover]:bg-bg-elevated has-[button[data-item-menu='true']:hover]:bg-bg-elevated has-[button[data-card-trigger='true']:focus-visible]:ring-ring relative h-100 w-full cursor-pointer overflow-hidden rounded-xl border p-0 text-left whitespace-normal has-[button[data-card-trigger='true']:focus-visible]:ring-2 has-[button[data-card-trigger='true']:focus-visible]:ring-offset-2">
       <div className="grid h-full w-full grid-rows-5">
         <div className="bg-bg-surface-subtitle relative row-span-3 w-full overflow-hidden">
-          <div className="absolute top-2 right-2 z-20 pointer-events-auto opacity-100 transition-opacity sm:pointer-events-none sm:opacity-0 sm:group-focus-within:pointer-events-auto sm:group-focus-within:opacity-100 sm:group-hover:pointer-events-auto sm:group-hover:opacity-100">
+          <div className="pointer-events-auto absolute top-2 right-2 z-20 opacity-100 transition-opacity sm:pointer-events-none sm:opacity-0 sm:group-focus-within:pointer-events-auto sm:group-focus-within:opacity-100 sm:group-hover:pointer-events-auto sm:group-hover:opacity-100">
             <BookItemMenu
               bookTitle={item.book.title}
               onEdit={() => onOpenBook(item.id)}
@@ -65,30 +55,47 @@ export default function ReadingBookCard({
             />
           </div>
 
-          <img
-            src={toProxiedThumbnailSrc(item.book.thumbnail, THUMB_SIZES.LARGE)}
-            alt=""
-            aria-hidden="true"
-            className="absolute inset-0 h-full w-full scale-110 object-cover blur-xl"
-          />
-          <img
-            src={toProxiedThumbnailSrc(item.book.thumbnail, THUMB_SIZES.LARGE)}
-            alt={item.book.title}
-            className="relative z-10 h-full w-full object-contain"
-          />
+          {item.book.thumbnail ? (
+            <>
+              <img
+                src={toProxiedThumbnailSrc(item.book.thumbnail, THUMB_SIZES.SMALL)}
+                alt=""
+                aria-hidden="true"
+                loading="lazy"
+                decoding="async"
+                className="absolute inset-0 h-full w-full scale-110 object-cover blur-xl"
+              />
+              <img
+                src={toProxiedThumbnailSrc(item.book.thumbnail, THUMB_SIZES.LARGE)}
+                alt={item.book.title}
+                loading="lazy"
+                decoding="async"
+                className="relative h-full w-full object-contain"
+              />
+            </>
+          ) : (
+            <div className="bg-bg-surface-subtitle text-text-secondary flex h-full w-full items-center justify-center text-xs">
+              표지 없음
+            </div>
+          )}
         </div>
 
         <div className="row-span-2 flex min-h-0 flex-col gap-2 p-3">
           <div className="h-15 min-w-0 shrink-0 overflow-hidden">
-            <p className="typo-label-md text-text-primary line-clamp-2">
+            <button
+              type="button"
+              data-card-trigger="true"
+              onClick={() => onOpenBook(item.id)}
+              className="typo-label-md text-text-primary line-clamp-2 w-full cursor-pointer text-left outline-none after:absolute after:inset-0 after:z-10 after:content-['']"
+            >
               {item.book.title}
-            </p>
+            </button>
             <p className="typo-label-sm text-text-secondary mt-0.5 truncate">
-              {item.book.author}
+              {formatAuthor(item.book.author)}
             </p>
           </div>
 
-          <div className="h-8 shrink-0">
+          <div className="relative z-20 h-8 shrink-0">
             {showQuickActions ? (
               <ReadingQuickActions
                 disabled={isUpdatingStatus && pendingUserBookId === item.id}
@@ -111,7 +118,7 @@ export default function ReadingBookCard({
           ) : null}
         </div>
       </div>
-    </div>
+    </article>
   );
 }
 

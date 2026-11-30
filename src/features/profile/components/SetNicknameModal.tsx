@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { nicknameRules } from "../lib/validation";
 
 type SubmitResult = { ok: true } | { ok: false; message: string };
@@ -28,6 +29,22 @@ export default function SetNicknameModal({
 }: Props) {
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (loading) return;
+
+    const message = nicknameRules(value);
+    if (message) {
+      setError(message);
+      return;
+    }
+
+    const result = await onSubmit(value);
+    if (!result.ok) {
+      setError(result.message);
+    }
+  }
 
   return (
     <Dialog
@@ -52,41 +69,46 @@ export default function SetNicknameModal({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-2">
-          <Input
-            variant="interactiveRow"
-            id="nickname"
-            value={value}
-            onChange={(e) => {
-              setValue(e.target.value);
-              setError(null);
-            }}
-            disabled={loading}
-            autoFocus
-          />
-          {error && <p className="typo-label-sm text-status-danger">{error}</p>}
-        </div>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="set-nickname" className="sr-only">
+              닉네임
+            </Label>
+            <Input
+              variant="interactiveRow"
+              id="set-nickname"
+              name="nickname"
+              value={value}
+              onChange={(e) => {
+                setValue(e.target.value);
+                setError(null);
+              }}
+              aria-invalid={Boolean(error)}
+              aria-describedby={error ? "set-nickname-error" : undefined}
+              disabled={loading}
+              autoFocus
+            />
+            {error && (
+              <p
+                id="set-nickname-error"
+                role="alert"
+                className="typo-label-sm text-status-danger"
+              >
+                {error}
+              </p>
+            )}
+          </div>
 
-        <DialogFooter>
-          <Button
-            className="btn-primary typo-label-sm text-text-inverse w-full cursor-pointer rounded-full py-2 font-medium"
-            disabled={loading}
-            onClick={async () => {
-              const message = nicknameRules(value);
-              if (message) {
-                setError(message);
-                return;
-              }
-
-              const result = await onSubmit(value);
-              if (!result.ok) {
-                setError(result.message);
-              }
-            }}
-          >
-            저장
-          </Button>
-        </DialogFooter>
+          <DialogFooter>
+            <Button
+              type="submit"
+              className="btn-primary typo-label-sm text-text-inverse w-full cursor-pointer rounded-full py-2 font-medium"
+              disabled={loading}
+            >
+              저장
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );

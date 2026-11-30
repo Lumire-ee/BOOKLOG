@@ -6,7 +6,11 @@ type HomeRatingStarsProps = {
 
 export default function HomeRatingStars({ value }: HomeRatingStarsProps) {
   return (
-    <div className="flex items-center gap-0.5">
+    <div
+      role="img"
+      aria-label={`별점 ${value}점 (5점 만점)`}
+      className="flex items-center gap-0.5"
+    >
       {Array.from({ length: 5 }, (_, index) => {
         const active = index < value;
         return (

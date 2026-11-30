@@ -42,7 +42,10 @@ export default function BookDetailDateSection({
   return (
     <>
       <BookDetailFormRow>
-        <BookDetailFormLabel className="inline-flex items-center gap-1.5">
+        <BookDetailFormLabel
+          htmlFor="start-date"
+          className="inline-flex items-center gap-1.5"
+        >
           <CalendarPlus className="size-3.5" aria-hidden="true" />
           시작일
         </BookDetailFormLabel>
@@ -50,6 +53,7 @@ export default function BookDetailDateSection({
           <Popover open={isStartDateOpen} onOpenChange={setIsStartDateOpen}>
             <PopoverTrigger asChild>
               <Button
+                id="start-date"
                 type="button"
                 variant="dateTrigger"
                 className={cn(
@@ -76,7 +80,10 @@ export default function BookDetailDateSection({
       </BookDetailFormRow>
 
       <BookDetailFormRow>
-        <BookDetailFormLabel className="inline-flex items-center gap-1.5">
+        <BookDetailFormLabel
+          htmlFor="end-date"
+          className="inline-flex items-center gap-1.5"
+        >
           <CalendarCheck2 className="size-3.5" aria-hidden="true" />
           종료일
         </BookDetailFormLabel>
@@ -84,6 +91,7 @@ export default function BookDetailDateSection({
           <Popover open={isEndDateOpen} onOpenChange={setIsEndDateOpen}>
             <PopoverTrigger asChild>
               <Button
+                id="end-date"
                 type="button"
                 variant="dateTrigger"
                 className={cn(

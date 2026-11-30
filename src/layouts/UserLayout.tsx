@@ -19,7 +19,7 @@ export default function UserLayout({
     <div className="flex flex-1 items-center justify-center">
       <div className="w-full max-w-sm">
         {/* Header */}
-        <div className="mb-8 text-center">
+        <header className="mb-8 text-center">
           {/* TODO(optional): 로고 클릭 시 "/"(홈)으로 이동 처리 */}
           <img
             src={MainSymbol}
@@ -35,13 +35,13 @@ export default function UserLayout({
           {subtitle && (
             <p className="typo-label-sm text-text-secondary mt-2">{subtitle}</p>
           )}
-        </div>
+        </header>
 
         {/* Form/Card */}
-        {children}
+        <main>{children}</main>
 
         {/* Footer */}
-        {footer && <div className="w-full max-w-sm">{footer}</div>}
+        {footer && <footer className="w-full max-w-sm">{footer}</footer>}
       </div>
     </div>
   );

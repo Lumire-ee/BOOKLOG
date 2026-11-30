@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils";
 import { toProxiedThumbnailSrc } from "@/features/books/lib/thumbnailProxy";
 import { THUMB_SIZES } from "@/shared/constants/thumbnail";
+import { formatAuthor } from "@/shared/utils/formatAuthor";
 import type { ReactNode } from "react";
 
 type BookListRowProps = {
@@ -32,6 +33,7 @@ function BookListRowContent({
   rating,
   right,
   titleClassName,
+  onClick,
   hasTopRight,
 }: Pick<
   BookListRowProps,
@@ -45,27 +47,30 @@ function BookListRowContent({
   | "rating"
   | "right"
   | "titleClassName"
+  | "onClick"
 > & {
   hasTopRight: boolean;
 }) {
   return (
     <>
-      {leading ? (
-        <div className="shrink-0">
-          {leading}
-        </div>
-      ) : null}
+      {leading ? <div className="shrink-0">{leading}</div> : null}
       <div
         className={cn(
           "relative shrink-0",
           hideThumbnailOnMobile ? "hidden sm:block" : undefined,
         )}
       >
-        <img
-          src={toProxiedThumbnailSrc(thumbnail, THUMB_SIZES.SMALL)}
-          alt={title}
-          className="bg-bg-surface-subtitle h-16 w-12 rounded-md object-cover"
-        />
+        {thumbnail ? (
+          <img
+            src={toProxiedThumbnailSrc(thumbnail, THUMB_SIZES.SMALL)}
+            alt={title}
+            loading="lazy"
+            decoding="async"
+            className="bg-bg-surface-subtitle h-16 w-12 rounded-md object-cover"
+          />
+        ) : (
+          <div className="bg-bg-surface-subtitle h-16 w-12 rounded-md" />
+        )}
         {thumbnailOverlay ? (
           <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
             {thumbnailOverlay}
@@ -74,21 +79,35 @@ function BookListRowContent({
       </div>
 
       <div className="min-w-0 flex-1">
-        <p
-          className={cn(
-            "typo-label-md text-text-primary truncate",
-            titleClassName,
-          )}
-        >
-          {title}
-        </p>
+        {onClick ? (
+          <button
+            type="button"
+            data-row-trigger="true"
+            onClick={onClick}
+            className={cn(
+              "typo-label-md text-text-primary block w-full cursor-pointer truncate text-left outline-none after:absolute after:inset-0 after:z-10 after:content-['']",
+              titleClassName,
+            )}
+          >
+            {title}
+          </button>
+        ) : (
+          <p
+            className={cn(
+              "typo-label-md text-text-primary truncate",
+              titleClassName,
+            )}
+          >
+            {title}
+          </p>
+        )}
         <p
           className={cn(
             "typo-label-sm text-text-secondary truncate",
             hideAuthorOnMobile ? "hidden sm:block" : undefined,
           )}
         >
-          {author}
+          {formatAuthor(author)}
         </p>
         {rating ? <div className="mt-1">{rating}</div> : null}
       </div>
@@ -98,7 +117,7 @@ function BookListRowContent({
           className={cn(
             "ml-auto flex shrink-0 flex-col items-end",
             hasTopRight
-              ? "transition-[margin] duration-150 ease-out sm:group-hover:mr-10 sm:group-focus-within:mr-10"
+              ? "mr-9 transition-[margin] duration-150 ease-out sm:mr-0 sm:group-hover:mr-10 sm:group-focus-within:mr-10"
               : "",
           )}
         >
@@ -126,57 +145,17 @@ export default function BookListRow({
   className,
   titleClassName,
 }: BookListRowProps) {
-  const rowClassName = cn(
-    "group hover:bg-bg-surface-hover has-[button[data-item-menu='true']:hover]:bg-transparent focus-visible:ring-ring flex items-center gap-4 rounded-md px-2 py-3 text-left transition-colors w-full min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
-    className,
-  );
-
-  if (onClick) {
-    return (
-      <div
-        role="button"
-        tabIndex={0}
-        onClick={onClick}
-        onMouseEnter={onHover}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            onClick();
-          }
-        }}
-        className={cn("relative cursor-pointer whitespace-normal", rowClassName)}
-      >
-        {topRight ? (
-          <div className="absolute top-1/2 right-1 z-10 -translate-y-1/2">
-            {topRight}
-          </div>
-        ) : null}
-        {centerOverlay ? (
-          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
-            {centerOverlay}
-          </div>
-        ) : null}
-        <BookListRowContent
-          leading={leading}
-          thumbnail={thumbnail}
-          thumbnailOverlay={thumbnailOverlay}
-          hideThumbnailOnMobile={hideThumbnailOnMobile}
-          hideAuthorOnMobile={hideAuthorOnMobile}
-          title={title}
-          author={author}
-          rating={rating}
-          right={right}
-          titleClassName={titleClassName}
-          hasTopRight={Boolean(topRight)}
-        />
-      </div>
-    );
-  }
-
   return (
-    <div onMouseEnter={onHover} className={cn("relative", rowClassName)}>
+    <div
+      onMouseEnter={onHover}
+      className={cn(
+        "group hover:bg-bg-surface-hover has-[button[data-item-menu='true']:hover]:bg-transparent has-[button[data-row-trigger='true']:focus-visible]:ring-ring relative flex w-full min-w-0 items-center gap-4 rounded-md px-2 py-3 text-left transition-colors has-[button[data-row-trigger='true']:focus-visible]:ring-2 has-[button[data-row-trigger='true']:focus-visible]:ring-offset-2",
+        onClick ? "cursor-pointer whitespace-normal" : undefined,
+        className,
+      )}
+    >
       {topRight ? (
-        <div className="absolute top-1/2 right-1 z-10 -translate-y-1/2">
+        <div className="absolute top-1/2 right-1 z-20 -translate-y-1/2">
           {topRight}
         </div>
       ) : null}
@@ -196,6 +175,7 @@ export default function BookListRow({
         rating={rating}
         right={right}
         titleClassName={titleClassName}
+        onClick={onClick}
         hasTopRight={Boolean(topRight)}
       />
     </div>

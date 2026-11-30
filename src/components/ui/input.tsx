@@ -4,12 +4,12 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const inputVariants = cva(
-  "file:text-foreground placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground dark:bg-input/30 text-base leading-relaxed font-normal md:text-sm md:leading-relaxed text-text-primary h-9 w-full min-w-0 rounded-md bg-transparent px-3 py-1 transition-[background-color,color,box-shadow] outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50",
+  "file:text-foreground placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground text-base leading-relaxed font-normal md:text-sm md:leading-relaxed text-text-primary h-9 w-full min-w-0 rounded-md bg-transparent px-3 py-1 transition-[background-color,color,box-shadow] outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50",
   {
     variants: {
       variant: {
         default:
-          "border border-input focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-2",
+          "border border-input dark:bg-input/30 focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-2",
         interactiveRow:
           "border-0 bg-bg-surface hover:bg-bg-surface-hover focus-visible:shadow-sm",
       },
@@ -40,4 +40,4 @@ function Input({
   );
 }
 
-export { Input, inputVariants };
+export { Input };

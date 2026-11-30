@@ -1,9 +1,11 @@
 import { useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { updatePassword } from "@/features/auth/api/authApi";
+import { Logout, updatePassword } from "@/features/auth/api/authApi";
 import ResetPasswordFields from "@/features/auth/components/ResetPasswordFields";
+import { useAuth } from "@/features/auth/hooks/useAuth";
 import { mapAuthErrorToKorean } from "@/features/auth/lib/mapAuthErrorToKorean";
 import type {
   Feedback,
@@ -19,12 +21,15 @@ const INVALID_RECOVERY_TITLE =
   "유효하지 않거나 만료된 비밀번호 재설정 링크입니다.";
 const INVALID_RECOVERY_DESCRIPTION =
   "비밀번호 재설정 메일을 다시 요청해 주세요.";
+
 export default function ResetPasswordPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { session, loading: authLoading, isPasswordRecovery } = useAuth();
   const [feedback, setFeedback] = useState<Feedback>(null);
 
-  // 재설정 링크를 통해서 들어왔는지 판별
-  const hasRecoveryContext = useMemo(() => {
+  // URL 파라미터 또는 Supabase PASSWORD_RECOVERY 세션으로 유효한 재설정 진입 판별
+  const hasUrlRecoveryParams = useMemo(() => {
     const searchParams = new URLSearchParams(window.location.search);
     const hashParams = new URLSearchParams(
       window.location.hash.replace("#", ""),
@@ -37,6 +42,9 @@ export default function ResetPasswordPage() {
       hashParams.has("access_token")
     );
   }, []);
+
+  const hasRecoveryContext =
+    isPasswordRecovery || hasUrlRecoveryParams || Boolean(session);
 
   const {
     register,
@@ -69,7 +77,13 @@ export default function ResetPasswordPage() {
     }
 
     reset();
+    await Logout();
+    queryClient.clear();
     navigate("/login", { replace: true });
+  }
+
+  if (authLoading) {
+    return null;
   }
 
   if (!hasRecoveryContext) {
@@ -114,6 +128,7 @@ export default function ResetPasswordPage() {
 
         {feedback ? (
           <p
+            role={feedback.type === "error" ? "alert" : "status"}
             className={`typo-label-sm ${
               feedback.type === "error"
                 ? "text-status-danger"

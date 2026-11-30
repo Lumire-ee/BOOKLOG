@@ -124,6 +124,11 @@ export function applyCurrentPageChange(
   return next;
 }
 
+function normalizeNotes(value: string | null): string | null {
+  if (value === null) return null;
+  return value.trim() === "" ? null : value;
+}
+
 export function buildUpdateUserBookPatch(
   form: EditableUserBookFields,
   initial: EditableUserBookFields,
@@ -136,7 +141,13 @@ export function buildUpdateUserBookPatch(
     patch.page_count_override = form.page_count_override;
   }
   if (form.rating !== initial.rating) patch.rating = form.rating;
-  if (form.notes_md !== initial.notes_md) patch.notes_md = form.notes_md;
+
+  const normalizedFormNotes = normalizeNotes(form.notes_md);
+  const normalizedInitialNotes = normalizeNotes(initial.notes_md);
+  if (normalizedFormNotes !== normalizedInitialNotes) {
+    patch.notes_md = normalizedFormNotes;
+  }
+
   if (form.start_date !== initial.start_date) patch.start_date = form.start_date;
   if (form.end_date !== initial.end_date) patch.end_date = form.end_date;
 

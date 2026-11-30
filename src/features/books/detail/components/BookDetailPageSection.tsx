@@ -41,6 +41,7 @@ export default function BookDetailPageSection({
         <BookDetailFormContent>
           <Input
             id="current-page"
+            name="currentPage"
             variant="interactiveRow"
             type="text"
             inputMode="numeric"
@@ -64,6 +65,7 @@ export default function BookDetailPageSection({
         <BookDetailFormContent>
           <Input
             id="page-count"
+            name="pageCount"
             variant="interactiveRow"
             type="text"
             inputMode="numeric"
@@ -88,18 +90,19 @@ export default function BookDetailPageSection({
       ) : null}
 
       <BookDetailFormRow>
-        <BookDetailFormLabel
-          htmlFor="progress"
-          className="inline-flex items-center gap-1.5"
+        <span
+          id="progress-label"
+          className="typo-label-sm text-text-secondary inline-flex items-center gap-1.5"
         >
           <Activity className="size-3.5" aria-hidden="true" />
           진행도
-        </BookDetailFormLabel>
+        </span>
         <BookDetailFormContent className="flex h-10 items-center">
           <span className="typo-label-sm text-text-primary w-10 shrink-0 pl-3">
             {progressValue}%
           </span>
           <Progress
+            aria-labelledby="progress-label"
             value={progressValue}
             className="bg-bg-surface-subtitle mx-2 h-2 flex-1"
           />

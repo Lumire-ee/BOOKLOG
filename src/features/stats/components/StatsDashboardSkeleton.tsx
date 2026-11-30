@@ -1,7 +1,7 @@
 export default function StatsDashboardSkeleton() {
   return (
     <div className="space-y-8">
-      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {Array.from({ length: 4 }).map((_, index) => (
           <div
             key={index}

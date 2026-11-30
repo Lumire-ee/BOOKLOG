@@ -26,3 +26,6 @@ dist-ssr
 # environment files
 .env
 .env.*
+
+# QA reports (untracked)
+qa-reports/

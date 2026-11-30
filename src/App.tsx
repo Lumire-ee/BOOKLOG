@@ -6,7 +6,14 @@ import AppRouter from "./router";
 import { Toaster } from "./components/ui/sonner";
 import BookDetailModalHost from "./features/books/detail/components/BookDetailModalHost";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
+      retry: 1,
+    },
+  },
+});
 
 function App() {
   return (
@@ -18,9 +25,9 @@ function App() {
             <BookDetailModalHost />
             <div className="bg-bg-base min-h-screen w-full">
               <div className="flex min-h-screen flex-col">
-                <main className="flex flex-1 items-center justify-center">
+                <div className="flex flex-1 items-center justify-center">
                   <AppRouter />
-                </main>
+                </div>
               </div>
             </div>
           </AuthProvider>

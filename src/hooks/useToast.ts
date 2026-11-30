@@ -20,8 +20,10 @@ export function useToast() {
     const { userBookId, isNew } = await registerBook(book);
 
     if (isNew) {
-      await queryClient.invalidateQueries({ queryKey: ["userBooks"] });
-      await queryClient.invalidateQueries({ queryKey: ["libraryFolders"] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["userBooks"] }),
+        queryClient.invalidateQueries({ queryKey: ["libraryFolders"] }),
+      ]);
     }
 
     const message = isNew ? "책이 추가되었습니다." : "이미 등록된 책입니다.";
@@ -42,13 +44,6 @@ export function useToast() {
     return userBookId;
   }
 
-  // 회원가입 성공 Toast
-  function signupSuccessToast(nickname: string) {
-    toast.success(`${nickname}님, 회원가입을 축하합니다!`, {
-      duration: 4000,
-    });
-  }
-
   // 에러 toast
   function errorToast(message: string) {
     toast.error(message, {
@@ -64,7 +59,6 @@ export function useToast() {
 
   return {
     registerBookToast,
-    signupSuccessToast,
     bookSaveSuccessToast,
     errorToast,
   };

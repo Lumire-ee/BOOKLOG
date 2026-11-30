@@ -16,7 +16,6 @@ import {
 import { useAuthForm } from "../features/auth/hooks/useAuthForm";
 
 export default function SignupPage() {
-  const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>(null);
 
   const navigate = useNavigate();
@@ -24,21 +23,24 @@ export default function SignupPage() {
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useAuthForm();
 
   async function onSignup(values: FormValues) {
-    setLoading(true);
+    setFeedback(null);
 
     const { data, error } = await SignupWithEmail(
       values.email,
       values.password,
     );
 
-    setLoading(false);
-
     if (error) {
       setFeedback({ type: "error", message: mapAuthErrorToKorean(error) });
+      return;
+    }
+
+    if (data.session) {
+      navigate("/onboarding", { replace: true });
       return;
     }
 
@@ -56,7 +58,7 @@ export default function SignupPage() {
 
   return (
     <UserLayout
-      title="booklog 회원가입"
+      title="BookLog 회원가입"
       subtitle="독서 기록을 시작해보세요"
       footer={
         <>
@@ -104,7 +106,7 @@ export default function SignupPage() {
           </p>
         )}
 
-        <Button type="submit" variant="authPrimary" disabled={loading}>
+        <Button type="submit" variant="authPrimary" disabled={isSubmitting}>
           회원가입
         </Button>
       </form>

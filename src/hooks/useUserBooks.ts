@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchUserBooks } from "@/features/books/detail/api/userBookApi";
 import type { UserBookWithInfo } from "@/shared/types/db";
 
+const EMPTY_USER_BOOKS: UserBookWithInfo[] = [];
+
 type UseUserBooksResult = {
   data: UserBookWithInfo[];
   loading: boolean;
@@ -18,7 +20,7 @@ export function useUserBooks(userId: string | null): UseUserBooksResult {
   });
 
   return {
-    data: data ?? [],
+    data: data ?? EMPTY_USER_BOOKS,
     loading: !!userId && isLoading,
     isError,
     refetch,

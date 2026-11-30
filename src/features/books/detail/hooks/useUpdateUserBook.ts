@@ -11,11 +11,13 @@ export function useUpdateUserBook(userBookId: string) {
   return useMutation({
     mutationFn: async (patch: UpdateUserBookPatch) =>
       updateUserBook(userBookId, patch),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["userBookDetail", userBookId] });
-      qc.invalidateQueries({ queryKey: ["userBooks"] });
-      qc.invalidateQueries({ queryKey: ["libraryFolders"] });
+    onSuccess: async (updatedBook) => {
+      qc.setQueryData(["userBookDetail", userBookId], updatedBook);
       bookSaveSuccessToast();
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["userBooks"] }),
+        qc.invalidateQueries({ queryKey: ["libraryFolders"] }),
+      ]);
     },
     onError: (error) => {
       errorToast(mapSupabaseErrorToKorean(error));

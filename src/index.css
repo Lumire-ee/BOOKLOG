@@ -4,13 +4,50 @@
 @custom-variant dark (&:is(.dark *));
 
 @layer base {
+  :root {
+    color-scheme: light;
+    --radius: 0.625rem;
+  }
 
   html,
   body,
   #root {
-    font-family: "Apple SD Gothic Neo", sans-serif;
+    font-family:
+      "Apple SD Gothic Neo",
+      "Pretendard",
+      "Malgun Gothic",
+      system-ui,
+      -apple-system,
+      sans-serif;
     height: 100%;
   }
+}
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  /* shadcn/ui 호환 시맨틱 토큰 매핑 (단일 진실 공급원: index.css) */
+  --color-background: var(--color-bg-elevated);
+  --color-foreground: var(--color-text-primary);
+  --color-card: var(--color-bg-surface);
+  --color-card-foreground: var(--color-text-primary);
+  --color-popover: var(--color-bg-elevated);
+  --color-popover-foreground: var(--color-text-primary);
+  --color-primary: var(--color-action-primary);
+  --color-primary-foreground: var(--color-text-inverse);
+  --color-secondary: var(--color-bg-surface-hover);
+  --color-secondary-foreground: var(--color-text-primary);
+  --color-muted: var(--color-bg-surface-hover);
+  --color-muted-foreground: var(--color-text-secondary);
+  --color-accent: var(--color-bg-surface-hover);
+  --color-accent-foreground: var(--color-text-primary);
+  --color-destructive: var(--color-status-danger);
+  --color-border: var(--color-border-default);
+  --color-input: var(--color-border-default);
+  --color-ring: var(--color-accent-indigo);
 }
 
 @theme {
@@ -82,6 +119,8 @@
 }
 
 .dark {
+  color-scheme: dark;
+
   /* Base (Dark) */
   --color-white: #ffffff;
   --color-black: #000000;
@@ -102,7 +141,7 @@
   --color-label-quaternary: rgba(255, 255, 255, 0.1);
 
   /* Accent Colors (Dark) */
-  --color-accent-red: #ff4245;
+  --color-accent-red: #ff7a7d;
   --color-accent-blue: #0091ff;
   --color-accent-orange: #ff9230;
   --color-accent-yellow: #ffd600;

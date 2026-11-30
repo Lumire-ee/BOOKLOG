@@ -1,3 +1,4 @@
+import { generateBookKey } from "../lib/merge";
 import type { SearchBook } from "../lib/types";
 import SearchResultRow from "./SearchResultRow";
 
@@ -14,9 +15,9 @@ export default function SearchResultList({
 }: SearchResultListProps) {
   return (
     <div>
-      {results.map((book) => (
+      {results.map((book, index) => (
         <SearchResultRow
-          key={book.isbn}
+          key={`${generateBookKey(book)}-${book.source}-${index}`}
           book={book}
           onHover={() => onHover(book)}
           onSelect={() => onSelect(book)}

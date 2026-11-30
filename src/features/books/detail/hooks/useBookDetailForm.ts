@@ -56,6 +56,29 @@ export function useBookDetailForm({
   );
   const [pageCountError, setPageCountError] = useState<string | null>(null);
 
+  const [prevInitial, setPrevInitial] = useState<EditableUserBookFields>(initial);
+  const [prevBookPageCount, setPrevBookPageCount] = useState<number | null>(
+    data.book.page_count,
+  );
+
+  // React Query 재조회 시 사용자가 폼을 수정하지 않은 상태라면 최신 서버 데이터로 동기화
+  if (prevInitial !== initial || prevBookPageCount !== data.book.page_count) {
+    const wasClean =
+      Object.keys(buildUpdateUserBookPatch(form, prevInitial)).length === 0 &&
+      currentPageText === createCurrentPageText(prevInitial) &&
+      pageCountText === createPageCountText(prevInitial, prevBookPageCount);
+
+    setPrevInitial(initial);
+    setPrevBookPageCount(data.book.page_count);
+
+    if (wasClean) {
+      setForm(initial);
+      setCurrentPageText(createCurrentPageText(initial));
+      setPageCountText(createPageCountText(initial, data.book.page_count));
+      setPageCountError(null);
+    }
+  }
+
   const totalPageCount = useMemo(
     () => getTotalPageCount(form, data.book.page_count),
     [form, data.book.page_count],
@@ -107,20 +130,29 @@ export function useBookDetailForm({
     (text: string) => {
       if (!/^\d*$/.test(text)) return;
       setCurrentPageText(text);
-      setPageCountError(null);
 
-      const nextPage = text.trim() === "" ? null : Number(text);
-      if (
-        totalPageCount !== null &&
-        nextPage !== null &&
-        nextPage > totalPageCount
-      ) {
+      const error = getPageCountError(pageCountText, text);
+      setPageCountError(error);
+      if (error) {
         return;
       }
 
-      setForm((prev) => applyCurrentPageChange(prev, nextPage, totalPageCount));
+      const nextPage = toIntOrNull(text);
+      const parsedPageCount = toIntOrNull(pageCountText);
+
+      setForm((prev) => {
+        const nextOverride =
+          prev.page_count_override === null &&
+          parsedPageCount === data.book.page_count
+            ? null
+            : parsedPageCount;
+        const nextTotalPageCount = nextOverride ?? data.book.page_count ?? null;
+        const base = { ...prev, page_count_override: nextOverride };
+
+        return applyCurrentPageChange(base, nextPage, nextTotalPageCount);
+      });
     },
-    [totalPageCount],
+    [data.book.page_count, getPageCountError, pageCountText],
   );
 
   const onCurrentPageBlur = useCallback(
@@ -134,20 +166,23 @@ export function useBookDetailForm({
     (text: string) => {
       if (!/^\d*$/.test(text)) return;
       setPageCountText(text);
-      setPageCountError(null);
+
+      const error = getPageCountError(text, currentPageText);
+      setPageCountError(error);
+      if (error) {
+        return;
+      }
 
       const nextOverride = toIntOrNull(text);
       const nextTotalPageCount = nextOverride ?? data.book.page_count ?? null;
-      if (getPageCountError(text, currentPageText)) {
-        return;
-      }
+      const nextCurrentPage = toIntOrNull(currentPageText);
 
       setForm((prev) => {
         const base = { ...prev, page_count_override: nextOverride };
 
         return applyCurrentPageChange(
           base,
-          base.current_page,
+          nextCurrentPage,
           nextTotalPageCount,
         );
       });
@@ -186,7 +221,7 @@ export function useBookDetailForm({
   const onNotesChange = useCallback((value: string) => {
     setForm((prev) => ({
       ...prev,
-      notes_md: value.trim() === "" ? null : value,
+      notes_md: value,
     }));
   }, []);
 

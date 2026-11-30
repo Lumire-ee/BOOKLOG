@@ -22,7 +22,10 @@ interface GoogleBookItem {
  * @param query 검색어
  * @returns 검색된 책 목록
  */
-export async function searchGoogleBooks(query: string): Promise<SearchBook[]> {
+export async function searchGoogleBooks(
+  query: string,
+  signal?: AbortSignal,
+): Promise<SearchBook[]> {
   const normalizedQuery = normalizeText(query);
   const compactQuery = normalizeCompactText(query);
   if (!normalizedQuery) return [];
@@ -38,7 +41,7 @@ export async function searchGoogleBooks(query: string): Promise<SearchBook[]> {
 
   const data = await fetchJson<{ items?: GoogleBookItem[] }>(
     url,
-    undefined,
+    signal ? { signal } : undefined,
     "Google Books API",
   );
 

@@ -1,11 +1,9 @@
 ﻿import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
-import { Textarea } from "@/components/ui/textarea";
 import {
   BookDetailFormContent,
   BookDetailFormFullRow,
-  BookDetailFormLabel,
   BookDetailFormRow,
 } from "@/features/books/detail/components/BookDetailFormLayout";
 import DemoBookCover from "@/features/landing/components/DemoBookCover";
@@ -90,10 +88,10 @@ export default function DetailFlowScene({
             <div className="space-y-4">
               <div className="space-y-3">
                 <BookDetailFormRow>
-                  <BookDetailFormLabel className="inline-flex items-center gap-1.5">
+                  <span className="typo-label-sm text-text-secondary inline-flex items-center gap-1.5 select-none">
                     <Tag className="size-3.5" aria-hidden="true" />
                     상태
-                  </BookDetailFormLabel>
+                  </span>
                   <BookDetailFormContent>
                     <div className="bg-bg-surface flex h-10 w-full items-center justify-between rounded-md px-3">
                       <Badge variant="reading">
@@ -109,13 +107,10 @@ export default function DetailFlowScene({
                 </BookDetailFormRow>
 
                 <BookDetailFormRow>
-                  <BookDetailFormLabel
-                    htmlFor="demo-current-page"
-                    className="inline-flex items-center gap-1.5"
-                  >
+                  <span className="typo-label-sm text-text-secondary inline-flex items-center gap-1.5 select-none">
                     <Hash className="size-3.5" aria-hidden="true" />
                     읽은 페이지
-                  </BookDetailFormLabel>
+                  </span>
                   <BookDetailFormContent>
                     <div className="bg-bg-surface h-10 w-full rounded-md px-3">
                       <span className="typo-label-sm text-text-primary inline-flex h-full items-center">
@@ -126,12 +121,9 @@ export default function DetailFlowScene({
                 </BookDetailFormRow>
 
                 <BookDetailFormRow>
-                  <BookDetailFormLabel
-                    htmlFor="demo-total-page"
-                    className="inline-flex items-center gap-1.5"
-                  >
+                  <span className="typo-label-sm text-text-secondary inline-flex items-center gap-1.5 select-none">
                     <Hash className="size-3.5" aria-hidden="true" />총 페이지
-                  </BookDetailFormLabel>
+                  </span>
                   <BookDetailFormContent>
                     <div className="bg-bg-surface h-10 w-full rounded-md px-3">
                       <span className="typo-label-sm text-text-primary inline-flex h-full items-center">
@@ -142,10 +134,10 @@ export default function DetailFlowScene({
                 </BookDetailFormRow>
 
                 <BookDetailFormRow>
-                  <BookDetailFormLabel className="inline-flex items-center gap-1.5">
+                  <span className="typo-label-sm text-text-secondary inline-flex items-center gap-1.5 select-none">
                     <Activity className="size-3.5" aria-hidden="true" />
                     진행률
-                  </BookDetailFormLabel>
+                  </span>
                   <BookDetailFormContent className="flex h-10 items-center">
                     <span className="typo-label-sm text-text-primary w-10 shrink-0 pl-3">
                       {displayProgress}%
@@ -158,10 +150,10 @@ export default function DetailFlowScene({
                 </BookDetailFormRow>
 
                 <BookDetailFormRow>
-                  <BookDetailFormLabel className="inline-flex items-center gap-1.5">
+                  <span className="typo-label-sm text-text-secondary inline-flex items-center gap-1.5 select-none">
                     <Star className="size-3.5" aria-hidden="true" />
                     평점
-                  </BookDetailFormLabel>
+                  </span>
                   <BookDetailFormContent className="flex h-10 items-center gap-1 pl-1">
                     {Array.from({ length: 5 }, (_, index) => {
                       const active = index + 1 <= ratingValue;
@@ -185,10 +177,10 @@ export default function DetailFlowScene({
                 </BookDetailFormRow>
 
                 <BookDetailFormRow>
-                  <BookDetailFormLabel className="inline-flex items-center gap-1.5">
+                  <span className="typo-label-sm text-text-secondary inline-flex items-center gap-1.5 select-none">
                     <CalendarPlus className="size-3.5" aria-hidden="true" />
                     시작일
-                  </BookDetailFormLabel>
+                  </span>
                   <BookDetailFormContent>
                     <div className="bg-bg-surface h-10 w-full rounded-md px-3">
                       <span className="typo-label-sm text-text-primary inline-flex h-full items-center">
@@ -199,10 +191,10 @@ export default function DetailFlowScene({
                 </BookDetailFormRow>
 
                 <BookDetailFormRow>
-                  <BookDetailFormLabel className="inline-flex items-center gap-1.5">
+                  <span className="typo-label-sm text-text-secondary inline-flex items-center gap-1.5 select-none">
                     <CalendarCheck2 className="size-3.5" aria-hidden="true" />
                     종료일
-                  </BookDetailFormLabel>
+                  </span>
                   <BookDetailFormContent>
                     <div className="bg-bg-surface h-10 w-full rounded-md px-3">
                       <span className="typo-label-sm text-text-secondary inline-flex h-full items-center">
@@ -215,11 +207,9 @@ export default function DetailFlowScene({
                 <BookDetailFormRow>
                   <BookDetailFormFullRow>
                     <Separator className="mb-5" />
-                    <Textarea
-                      className="max-h-48 min-h-24 resize-none overflow-hidden"
-                      readOnly
-                      value={detailNotes}
-                    />
+                    <div className="bg-bg-surface text-text-primary max-h-48 min-h-24 w-full overflow-hidden rounded-md px-3 py-2 text-base leading-relaxed font-normal whitespace-pre-wrap md:text-sm md:leading-relaxed">
+                      {detailNotes}
+                    </div>
                   </BookDetailFormFullRow>
                 </BookDetailFormRow>
               </div>

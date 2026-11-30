@@ -42,7 +42,7 @@ export default function BookDetailStatusSection({
         상태
       </BookDetailFormLabel>
       <BookDetailFormContent>
-        <Select value={status} onValueChange={onStatusChange}>
+        <Select name="status" value={status} onValueChange={onStatusChange}>
           <SelectTrigger id="status" className="h-10 w-full px-3">
             <SelectValue placeholder="상태">
               {currentStatus ? (

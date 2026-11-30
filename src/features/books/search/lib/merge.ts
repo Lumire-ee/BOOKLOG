@@ -101,10 +101,11 @@ export function mergeBooks(books: ReadonlyArray<SearchBook>): SearchBook[] {
         book: { ...book, pageCount: mergedPageCount },
         originalIndex: existing.originalIndex,
       });
-    } else {
-      if (!existing.book.pageCount && mergedPageCount) {
-        existing.book.pageCount = mergedPageCount;
-      }
+    } else if (!existing.book.pageCount && mergedPageCount) {
+      map.set(key, {
+        book: { ...existing.book, pageCount: mergedPageCount },
+        originalIndex: existing.originalIndex,
+      });
     }
   });
 

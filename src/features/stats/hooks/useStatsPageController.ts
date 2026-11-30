@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { useNavigate } from "react-router-dom";
 
@@ -32,18 +32,14 @@ export function useStatsPageController(): UseStatsPageControllerResult {
 
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
-  useEffect(() => {
-    if (authLoading) return;
-    if (!user) {
-      navigate("/", { replace: true });
-    }
-  }, [authLoading, user, navigate]);
-
   async function onLogout() {
     setIsLoggingOut(true);
-    await Logout();
-    setIsLoggingOut(false);
-    navigate("/", { replace: true });
+    try {
+      await Logout();
+      navigate("/", { replace: true });
+    } finally {
+      setIsLoggingOut(false);
+    }
   }
 
   const stats = useMemo(() => computeReadingStats(userBooks), [userBooks]);

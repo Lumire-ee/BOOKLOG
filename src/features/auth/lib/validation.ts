@@ -12,44 +12,39 @@ const EMAIL_REQUIRED_MESSAGE = "이메일을 입력해 주세요.";
 const EMAIL_PATTERN_MESSAGE = "올바른 이메일 형식이 아닙니다.";
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export const emailRules: RegisterOptions<FormValues, "email"> = {
+const BASE_EMAIL_RULES = {
   required: EMAIL_REQUIRED_MESSAGE,
   pattern: {
     value: EMAIL_PATTERN,
     message: EMAIL_PATTERN_MESSAGE,
   },
-};
+} as const;
 
-export const emailOnlyRules: RegisterOptions<EmailOnlyFormValues, "email"> = {
-  required: EMAIL_REQUIRED_MESSAGE,
-  pattern: {
-    value: EMAIL_PATTERN,
-    message: EMAIL_PATTERN_MESSAGE,
+const BASE_MIN_LENGTH_PASSWORD_RULES = {
+  required: PASSWORD_REQUIRED_MESSAGE,
+  minLength: {
+    value: 6,
+    message: PASSWORD_MIN_LENGTH_MESSAGE,
   },
-};
+} as const;
+
+export const emailRules: RegisterOptions<FormValues, "email"> =
+  BASE_EMAIL_RULES;
+
+export const emailOnlyRules: RegisterOptions<EmailOnlyFormValues, "email"> =
+  BASE_EMAIL_RULES;
 
 export const loginPasswordRules: RegisterOptions<FormValues, "password"> = {
   required: PASSWORD_REQUIRED_MESSAGE,
 };
 
-export const signupPasswordRules: RegisterOptions<FormValues, "password"> = {
-  required: PASSWORD_REQUIRED_MESSAGE,
-  minLength: {
-    value: 6,
-    message: PASSWORD_MIN_LENGTH_MESSAGE,
-  },
-};
+export const signupPasswordRules: RegisterOptions<FormValues, "password"> =
+  BASE_MIN_LENGTH_PASSWORD_RULES;
 
 export const resetPasswordRules: RegisterOptions<
   ResetPasswordFormValues,
   "password"
-> = {
-  required: PASSWORD_REQUIRED_MESSAGE,
-  minLength: {
-    value: 6,
-    message: PASSWORD_MIN_LENGTH_MESSAGE,
-  },
-};
+> = BASE_MIN_LENGTH_PASSWORD_RULES;
 
 export function passwordConfirmRules(
   getValues: UseFormGetValues<ResetPasswordFormValues>,

@@ -2,7 +2,7 @@ import HomeLayout from "@/layouts/HomeLayout";
 import HomeHeader from "@/features/home/components/HomeHeader";
 import SearchWidget from "@/features/books/search/components/SearchWidget";
 import { useAuth } from "@/features/auth/hooks/useAuth";
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Logout } from "@/features/auth/api/authApi";
 import { useToast } from "@/hooks/useToast";
@@ -26,18 +26,23 @@ export default function HomePage() {
 
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
-  useEffect(() => {
-    if (loading) return;
-    if (!user) {
-      navigate("/login", { replace: true });
-    }
-  }, [loading, user, navigate]);
+  const section1 = useMemo(
+    () => userBooks.filter((item) => item.status === "reading"),
+    [userBooks],
+  );
+  const section2 = useMemo(
+    () => userBooks.filter((item) => item.status !== "reading"),
+    [userBooks],
+  );
 
   async function handleLogout() {
     setIsLoggingOut(true);
-    await Logout();
-    setIsLoggingOut(false);
-    navigate("/", { replace: true });
+    try {
+      await Logout();
+      navigate("/", { replace: true });
+    } finally {
+      setIsLoggingOut(false);
+    }
   }
 
   async function handleRegister(book: SearchBook) {
@@ -49,9 +54,6 @@ export default function HomePage() {
   }
 
   if (loading) return null;
-
-  const section1 = userBooks.filter((item) => item.status === "reading");
-  const section2 = userBooks.filter((item) => item.status !== "reading");
 
   return (
     <HomeLayout

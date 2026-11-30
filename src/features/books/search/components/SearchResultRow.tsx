@@ -25,7 +25,13 @@ export default function SearchResultRow({
       }
       onHover={onHover}
       right={
-        <Button variant="iconGhost" size="sm" onClick={onSelect}>
+        <Button
+          type="button"
+          variant="iconGhost"
+          size="sm"
+          aria-label={`${book.title} 추가`}
+          onClick={onSelect}
+        >
           {/* TODO(Optional): Row에 이벤트 추가 시, 이벤트 버블링 방지 필요 */}
           {/* TODO: shadcn tooltip 추가, border 추가 */}
           <BookPlus />

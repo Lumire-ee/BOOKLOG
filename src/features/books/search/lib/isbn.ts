@@ -16,8 +16,6 @@ export function parseKakaoIsbn(isbn?: string): string | undefined {
   return isbn13 ?? normalizedList[0];
 }
 
-export const parseNaverIsbn = parseKakaoIsbn;
-
 export function extractIsbn(
   identifiers?: { type: string; identifier: string }[],
 ): string | undefined {

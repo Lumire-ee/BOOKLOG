@@ -10,7 +10,7 @@ function resolveCoverTone(bookId?: string) {
     return "from-[#2e2a5f] via-[#7b3f99] to-[#d18b2f] from-10% via-50% to-95%";
   }
 
-  return "from-accent-green via-bg-black to-accent-red from-45% via-50% to-55%";
+  return "from-accent-green via-black to-accent-red from-45% via-50% to-55%";
 }
 
 export default function DemoBookCover({ className, bookId }: Props) {

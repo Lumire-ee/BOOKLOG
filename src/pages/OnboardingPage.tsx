@@ -1,69 +1,88 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import {
-  getProfileNickname,
-  upsertProfileNickname,
-} from "../features/profile/api/profileApi";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Navigate, useNavigate } from "react-router-dom";
+import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/hooks/useAuth";
-import SetNicknameModal from "../features/profile/components/SetNicknameModal";
+import { upsertProfileNickname } from "@/features/profile/api/profileApi";
+import SetNicknameModal from "@/features/profile/components/SetNicknameModal";
+import { useProfileNickname } from "@/features/profile/hooks/useProfileNickname";
+import { normalizeNickname } from "@/features/profile/lib/validation";
 
 type SubmitResult = { ok: true } | { ok: false; message: string };
 
 export default function OnboardingPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { user, loading: authLoading } = useAuth();
 
-  const [checking, setChecking] = useState(true);
-  const [needsNickname, setNeedsNickname] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
+  const {
+    data: nickname,
+    isLoading: isNicknameLoading,
+    isError: isNicknameError,
+    refetch,
+  } = useProfileNickname(user?.id ?? null);
 
-  useEffect(() => {
-    if (authLoading) return;
-
-    if (!user) {
-      navigate("/login", { replace: true });
-      return;
-    }
-
-    (async () => {
-      setChecking(true);
-
-      const { nickname, error } = await getProfileNickname(user.id);
-      if (error) {
-        setNeedsNickname(false);
-        setChecking(false);
-        return;
+  const upsertMutation = useMutation({
+    mutationFn: async (nextNickname: string) => {
+      if (!user) throw new Error("로그인 정보가 없습니다.");
+      const normalized = normalizeNickname(nextNickname);
+      const { error } = await upsertProfileNickname(user.id, normalized);
+      if (error) throw error;
+      return normalized;
+    },
+    onSuccess: (normalized) => {
+      if (user) {
+        queryClient.setQueryData(["profileNickname", user.id], normalized);
       }
+      navigate("/home", { replace: true });
+    },
+  });
 
-      if (nickname) {
-        navigate("/home", { replace: true });
-        return;
-      }
+  if (authLoading || isNicknameLoading) {
+    return null;
+  }
 
-      setNeedsNickname(true);
-      setChecking(false);
-    })();
-  }, [authLoading, user, navigate]);
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
 
-  const open = !authLoading && !!user && !checking && needsNickname;
+  if (isNicknameError) {
+    return (
+      <div className="flex min-h-screen w-full items-center justify-center p-4">
+        <div className="border-border-default bg-bg-surface w-full max-w-sm space-y-4 rounded-xl border p-6 text-center">
+          <p className="typo-body-sm text-text-primary">
+            프로필 정보를 불러오지 못했습니다.
+          </p>
+          <Button
+            type="button"
+            variant="authPrimary"
+            onClick={() => refetch()}
+          >
+            다시 시도
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
-  async function handleSubmit(nickname: string): Promise<SubmitResult> {
+  if (nickname) {
+    return <Navigate to="/home" replace />;
+  }
+
+  async function handleSubmit(nextNickname: string): Promise<SubmitResult> {
     if (!user) return { ok: false, message: "로그인 정보가 없습니다." };
 
-    setSubmitting(true);
-    const { error } = await upsertProfileNickname(user.id, nickname);
-    setSubmitting(false);
-
-    if (error) return { ok: false, message: "닉네임 저장에 실패했습니다." };
-
-    navigate("/home", { replace: true });
-    return { ok: true };
+    try {
+      await upsertMutation.mutateAsync(nextNickname);
+      return { ok: true };
+    } catch {
+      return { ok: false, message: "닉네임 저장에 실패했습니다." };
+    }
   }
 
   return (
     <SetNicknameModal
-      open={open}
-      loading={submitting}
+      open={true}
+      loading={upsertMutation.isPending}
       onSubmit={handleSubmit}
     />
   );

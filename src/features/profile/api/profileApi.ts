@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabaseClient";
 import type { PostgrestError } from "@supabase/supabase-js";
 import { API_BASE_URL } from "@/shared/constants/apiBaseUrl";
+import { ApiError, fetchJson } from "@/shared/utils/fetchJson";
 
 export async function getProfileNickname(
   userId: string,
@@ -39,10 +40,8 @@ export class DeleteMyAccountError extends Error {
   }
 }
 
-type DeleteAccountErrorPayload = {
-  code?: string;
-  error?: string;
-};
+const DELETE_ACCOUNT_FALLBACK_MESSAGE =
+  "회원 탈퇴 요청에 실패했습니다. 잠시 후 다시 시도해주세요";
 
 export async function deleteMyAccount() {
   const { data, error } = await supabase.auth.getSession();
@@ -58,25 +57,34 @@ export async function deleteMyAccount() {
   }
 
   const url = new URL("/api/account", API_BASE_URL);
-  const response = await fetch(url, {
-    method: "DELETE",
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
-  });
+  const label = "Delete account";
 
-  if (response.status === 204) return;
-
-  let payload: DeleteAccountErrorPayload = {};
   try {
-    payload = (await response.json()) as DeleteAccountErrorPayload;
-  } catch {
-    payload = {};
-  }
+    await fetchJson<void>(
+      url,
+      {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      },
+      label,
+    );
+  } catch (err) {
+    if (err instanceof ApiError) {
+      const defaultErrorMessage = `${label} failed: ${err.status}`;
+      const message =
+        err.message && err.message !== defaultErrorMessage
+          ? err.message
+          : DELETE_ACCOUNT_FALLBACK_MESSAGE;
 
-  throw new DeleteMyAccountError(
-    payload.code ?? "delete_account_failed",
-    response.status,
-    payload.error ?? "회원 탈퇴 요청에 실패했습니다. 잠시 후 다시 시도해주세요",
-  );
+      throw new DeleteMyAccountError(
+        err.code ?? "delete_account_failed",
+        err.status,
+        message,
+      );
+    }
+
+    throw err;
+  }
 }

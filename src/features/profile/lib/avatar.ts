@@ -36,11 +36,18 @@ function getUserBaseName(user: User | null) {
   );
 }
 
+function toHttpsAvatarUrl(url: string | null): string | null {
+  if (!url) return null;
+  return url.replace(/^http:\/\//i, "https://");
+}
+
 export function getUserAvatarImageUrl(user: User | null) {
   const oauthProvider = getPrimaryOAuthProvider(user);
 
   const metadata = getObject(user?.user_metadata) ?? {};
-  return oauthProvider !== null ? getAvatarImageFromMetadata(metadata) : null;
+  return oauthProvider !== null
+    ? toHttpsAvatarUrl(getAvatarImageFromMetadata(metadata))
+    : null;
 }
 
 export function getPrimaryOAuthProvider(user: User | null): OAuthProvider | null {

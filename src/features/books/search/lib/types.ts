@@ -1,4 +1,4 @@
-export type BookSource = "kakao" | "google" | "naver";
+export type BookSource = "kakao" | "google";
 
 export interface SearchBook {
   title: string;

@@ -244,10 +244,10 @@ export default function PrivacyPolicyPage() {
 
         <section className="space-y-2">
           <h2 className="typo-heading-sm text-text-primary">
-            10. 개인정보의 안정성 확보조치
+            10. 개인정보의 안전성 확보조치
           </h2>
           <p className="typo-body-sm">
-            서비스는 개인정보의 안정성 확보를 위하여 다음과 같은 조치를 취하고
+            서비스는 개인정보의 안전성 확보를 위하여 다음과 같은 조치를 취하고
             있습니다.
           </p>
           <ul className="typo-body-sm list-disc space-y-1 pl-5">
@@ -312,7 +312,7 @@ export default function PrivacyPolicyPage() {
           <ul className="typo-body-sm list-disc space-y-1 pl-5">
             <li>개인정보침해신고센터: 118 / (www.1336.or.kr / 1336)</li>
             <li>
-              개인정보분쟁조정위원회: 1833-6972 / (https://www.kipico.go.kr)
+              개인정보분쟁조정위원회: 1833-6972 / (https://www.kopico.go.kr)
             </li>
             <li>대검찰청: 1301 / (www.spo.go.kr / 1301)</li>
             <li>경찰청: 182 / (www.police.go.kr / 182)</li>

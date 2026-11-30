@@ -21,11 +21,6 @@ export function isSetBook(title: string): boolean {
   return SET_REGEX.test(title);
 }
 
-/** 판본 변종 여부 판별 */
-export function isEditionVariant(title: string): boolean {
-  return PURE_EDITION_PATTERNS.some((pattern) => pattern.test(title));
-}
-
 /**
  * 권수(1권, 2권, 상/하권)나 고유 부제는 철저히 보존하고,
  * 순수 판본 수식어(양장본, 개정판 등)만 안전하게 핀셋 제거합니다.
@@ -101,7 +96,8 @@ export function groupByBaseTitle(
     if (!best.pageCount) {
       const found = variants.find((v) => v.pageCount && v.pageCount > 0);
       if (found?.pageCount) {
-        best.pageCount = found.pageCount;
+        winners.push({ ...best, pageCount: found.pageCount });
+        continue;
       }
     }
 

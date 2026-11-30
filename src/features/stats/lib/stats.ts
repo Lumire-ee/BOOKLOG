@@ -104,6 +104,22 @@ function computeMonthlyCompleted(
   return points;
 }
 
+export function computeRatingCountAxisMax(
+  ratingDistribution: RatingDistributionPoint[],
+): number {
+  return Math.max(1, ...ratingDistribution.map((point) => point.count));
+}
+
+export function computeMonthlyCountAxisMax(
+  monthlyCompleted: MonthlyCompletedPoint[],
+): number {
+  const maxMonthlyCount = Math.max(
+    0,
+    ...monthlyCompleted.map((point) => point.count),
+  );
+  return Math.max(4, maxMonthlyCount + 1);
+}
+
 export function computeReadingStats(
   userBooks: UserBookWithInfo[],
 ): ReadingStats {

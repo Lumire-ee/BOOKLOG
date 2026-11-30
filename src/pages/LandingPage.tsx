@@ -5,21 +5,13 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import ThemeToggleButton from "@/features/home/components/ThemeToggleButton";
 import LandingSearchFlowDemo from "@/features/landing/components/LandingSearchFlowDemo";
-import { useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 
 export default function LandingPage() {
-  const navigate = useNavigate();
   const { user, loading } = useAuth();
 
-  useEffect(() => {
-    if (loading) return;
-    if (user) {
-      navigate("/home", { replace: true });
-    }
-  }, [loading, user, navigate]);
-
-  if (loading || user) return null;
+  if (loading) return null;
+  if (user) return <Navigate to="/home" replace />;
 
   return (
     <div className="min-h-screen w-full">
@@ -28,39 +20,29 @@ export default function LandingPage() {
           <Link to="/" className="flex items-center gap-3">
             <img
               src={MainSymbol}
-              alt="Booklog"
+              alt="BookLog"
               className="h-8 w-auto select-none in-[.dark]:hidden"
             />
             <img
               src={MainSymbolDark}
-              alt="Booklog"
+              alt="BookLog"
               className="hidden h-8 w-auto select-none in-[.dark]:block"
             />
           </Link>
 
           <div className="flex items-center gap-2">
+            <ThemeToggleButton />
             <Button
               asChild
               variant="outline"
-              className="bg-text-primary text-text-inverse hover:bg-action-primary-hover rounded-full border-0 md:hidden"
+              className="bg-text-primary text-text-inverse hover:bg-action-primary-hover rounded-full border-0"
             >
               <Link to="/login">시작하기</Link>
             </Button>
-
-            <div className="hidden items-center gap-2 md:flex">
-              <ThemeToggleButton />
-              <Button
-                asChild
-                variant="outline"
-                className="bg-text-primary text-text-inverse hover:bg-action-primary-hover rounded-full border-0"
-              >
-                <Link to="/login">시작하기</Link>
-              </Button>
-            </div>
           </div>
         </header>
 
-        <div className="flex flex-1 items-center">
+        <main className="flex flex-1 items-center">
           <section className="relative h-[90%] w-full self-center overflow-hidden p-2 md:p-4 lg:p-6 xl:min-w-5xl">
             <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-8">
               <div className="order-1 min-w-0 space-y-8 text-center lg:text-left">
@@ -88,12 +70,12 @@ export default function LandingPage() {
                 </div>
               </div>
 
-              <article className="order-2 min-w-0 overflow-hidden rounded-2xl border border-none">
+              <article className="order-2 min-w-0 overflow-hidden rounded-2xl border-none">
                 <LandingSearchFlowDemo />
               </article>
             </div>
           </section>
-        </div>
+        </main>
         <AppFooter />
       </div>
     </div>

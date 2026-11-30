@@ -34,20 +34,22 @@ export default function SearchFlowScene({
   return (
     <div className="relative h-full overflow-hidden">
       <motion.div
-        className="absolute inset-x-0 z-10"
+        className="pointer-events-none absolute inset-x-0 top-0 z-10 h-full"
         initial={false}
-        animate={
-          isBarCentered
-            ? { top: "50%", y: "-50%" }
-            : { top: "0.25rem", y: "0%" }
-        }
+        animate={{ y: isBarCentered ? "50%" : "0%" }}
         transition={{ duration: 0.4, ease: "easeInOut" }}
       >
-        <DemoSearchBar
-          query={query}
-          showCaret={showCaret}
-          isSearchPressing={isSearchPressing}
-        />
+        <motion.div
+          initial={false}
+          animate={{ y: isBarCentered ? "-50%" : "0.25rem" }}
+          transition={{ duration: 0.4, ease: "easeInOut" }}
+        >
+          <DemoSearchBar
+            query={query}
+            showCaret={showCaret}
+            isSearchPressing={isSearchPressing}
+          />
+        </motion.div>
       </motion.div>
 
       <AnimatePresence>

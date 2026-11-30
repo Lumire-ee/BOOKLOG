@@ -29,10 +29,6 @@ export async function updatePassword(password: string) {
   return supabase.auth.updateUser({ password });
 }
 
-export async function getUser() {
-  return supabase.auth.getUser();
-}
-
 export async function signInWithOAuth(provider: "google" | "kakao") {
   return supabase.auth.signInWithOAuth({
     provider,

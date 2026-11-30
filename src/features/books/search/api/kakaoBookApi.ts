@@ -18,24 +18,31 @@ interface KakaoBookItem {
  * @param query 검색어
  * @returns 검색된 책 목록
  */
-export async function searchKakaoBooks(query: string): Promise<SearchBook[]> {
+export async function searchKakaoBooks(
+  query: string,
+  signal?: AbortSignal,
+): Promise<SearchBook[]> {
   const normalizedQuery = normalizeText(query);
   if (!normalizedQuery) return [];
 
   const url = new URL("/api/books", API_BASE_URL);
   url.searchParams.set("query", query);
 
-  console.log(`[KakaoBookApi] 요청 전송: ${url.toString()}`);
+  if (import.meta.env.DEV) {
+    console.log(`[KakaoBookApi] 요청 전송: ${url.toString()}`);
+  }
   try {
     const data = await fetchJson<{ items?: KakaoBookItem[] }>(
       url,
-      undefined,
+      signal ? { signal } : undefined,
       "Kakao API",
     );
 
-    console.log(
-      `[KakaoBookApi] 응답 수신 성공: ${data.items?.length ?? 0}건 반환됨`,
-    );
+    if (import.meta.env.DEV) {
+      console.log(
+        `[KakaoBookApi] 응답 수신 성공: ${data.items?.length ?? 0}건 반환됨`,
+      );
+    }
 
     return (
       data.items

@@ -30,12 +30,9 @@ export function clearAccountDeletePending() {
   window.sessionStorage.removeItem(ACCOUNT_DELETE_PENDING_STORAGE_KEY);
 }
 
-export function getAccountDeletePending(): AccountDeletePendingPayload | null {
-  if (!canUseSessionStorage()) return null;
-
-  const raw = window.sessionStorage.getItem(ACCOUNT_DELETE_PENDING_STORAGE_KEY);
-  if (!raw) return null;
-
+function parseAccountDeletePending(
+  raw: string,
+): AccountDeletePendingPayload | null {
   try {
     const parsed = JSON.parse(raw) as Partial<AccountDeletePendingPayload>;
     const provider = parsed.provider;
@@ -46,27 +43,51 @@ export function getAccountDeletePending(): AccountDeletePendingPayload | null {
       typeof requestedAt !== "number" ||
       !Number.isFinite(requestedAt)
     ) {
-      clearAccountDeletePending();
       return null;
     }
 
     return { provider, requestedAt };
   } catch {
-    clearAccountDeletePending();
     return null;
   }
+}
+
+export function getAccountDeletePending(): AccountDeletePendingPayload | null {
+  if (!canUseSessionStorage()) return null;
+
+  const raw = window.sessionStorage.getItem(ACCOUNT_DELETE_PENDING_STORAGE_KEY);
+  if (!raw) return null;
+
+  return parseAccountDeletePending(raw);
+}
+
+export function pruneExpiredAccountDeletePending(
+  provider?: OAuthProvider | null,
+  now = Date.now(),
+): boolean {
+  if (!canUseSessionStorage()) return false;
+
+  const raw = window.sessionStorage.getItem(ACCOUNT_DELETE_PENDING_STORAGE_KEY);
+  if (!raw) return false;
+
+  const pending = parseAccountDeletePending(raw);
+  if (
+    !pending ||
+    now - pending.requestedAt > ACCOUNT_DELETE_REAUTH_WINDOW_MS ||
+    (provider && pending.provider !== provider)
+  ) {
+    clearAccountDeletePending();
+    return true;
+  }
+
+  return false;
 }
 
 export function hasFreshAccountDeletePending(now = Date.now()) {
   const pending = getAccountDeletePending();
   if (!pending) return false;
 
-  if (now - pending.requestedAt > ACCOUNT_DELETE_REAUTH_WINDOW_MS) {
-    clearAccountDeletePending();
-    return false;
-  }
-
-  return true;
+  return now - pending.requestedAt <= ACCOUNT_DELETE_REAUTH_WINDOW_MS;
 }
 
 export function getFreshAccountDeletePending(
@@ -77,12 +98,10 @@ export function getFreshAccountDeletePending(
   if (!pending) return null;
 
   if (now - pending.requestedAt > ACCOUNT_DELETE_REAUTH_WINDOW_MS) {
-    clearAccountDeletePending();
     return null;
   }
 
   if (provider && pending.provider !== provider) {
-    clearAccountDeletePending();
     return null;
   }
 

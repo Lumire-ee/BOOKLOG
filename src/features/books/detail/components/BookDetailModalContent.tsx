@@ -2,6 +2,7 @@ import BookDetailForm from "./BookDetailForm";
 import { useBookDetail } from "@/hooks/useBookDetail";
 import { toProxiedThumbnailSrc } from "@/features/books/lib/thumbnailProxy";
 import { THUMB_SIZES } from "@/shared/constants/thumbnail";
+import { formatAuthor } from "@/shared/utils/formatAuthor";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, Loader } from "lucide-react";
 
@@ -71,7 +72,7 @@ export default function BookDetailModalContent({
           </div>
           <div>
             <p className="typo-label-sm text-text-secondary truncate">
-              {data.book.author}
+              {formatAuthor(data.book.author)}
             </p>
             <p className="typo-label-sm text-text-secondary truncate">
               {data.book.publisher ?? "출판사 정보 없음"}
