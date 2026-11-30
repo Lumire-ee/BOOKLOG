@@ -1,10 +1,13 @@
 import express from "express";
-import { getSupabaseAdmin } from "./supabaseAdmin.js";
 import crypto from "crypto";
+import { getSupabaseAdmin } from "./supabaseAdmin.js";
 
 export const thumbRoute = express.Router();
 
 const THUMB_BUCKET = process.env.THUMB_BUCKET || "thumbnails";
+const UPSTREAM_TIMEOUT_MS = 8_000;
+const MAX_REDIRECT_HOPS = 3;
+const MAX_THUMB_BYTES = 5 * 1024 * 1024; // 5MB
 
 const ALLOW_HOSTS = [
   "books.google.com",
@@ -17,6 +20,18 @@ const ALLOW_HOSTS = [
   "daumcdn.net",
 ];
 
+const ALLOWED_IMAGE_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "image/avif",
+]);
+
+/** @type {Map<string, Promise<string>>} */
+const inFlightThumbs = new Map();
+
 function assertAllowedSrc(src) {
   let url;
   try {
@@ -25,13 +40,18 @@ function assertAllowedSrc(src) {
     throw new Error("invalid_src");
   }
 
-  const host = url.hostname.toLowerCase();
-  const allowed = ALLOW_HOSTS.some((h) => host === h || host.endsWith(`.${h}`));
-
-  if (!allowed) throw new Error("src_not_allowed");
-
   if (url.protocol !== "http:" && url.protocol !== "https:") {
     throw new Error("invalid_protocol");
+  }
+
+  if (url.port !== "") {
+    throw new Error("port_not_allowed");
+  }
+
+  const host = url.hostname.toLowerCase();
+  const allowed = ALLOW_HOSTS.some((h) => host === h || host.endsWith(`.${h}`));
+  if (!allowed) {
+    throw new Error("src_not_allowed");
   }
 
   return url.toString();
@@ -47,75 +67,151 @@ function makeThumbPath(src) {
   return `thumb/${hash}`;
 }
 
+async function fetchWithValidatedRedirects(initialUrl) {
+  let currentUrl = initialUrl;
+
+  for (let hop = 0; hop <= MAX_REDIRECT_HOPS; hop += 1) {
+    const response = await fetch(currentUrl, {
+      redirect: "manual",
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+      headers: {
+        accept: "image/avif,image/webp,image/png,image/jpeg,image/gif,*/*;q=0.5",
+        "user-agent": "BookLogThumbProxy/1.0",
+      },
+    });
+
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get("location");
+      if (!location || hop === MAX_REDIRECT_HOPS) {
+        throw Object.assign(new Error("too_many_redirects"), { status: 502 });
+      }
+      const nextUrl = new URL(location, currentUrl).toString();
+      currentUrl = assertAllowedSrc(nextUrl);
+      continue;
+    }
+
+    return response;
+  }
+
+  throw Object.assign(new Error("too_many_redirects"), { status: 502 });
+}
+
+async function readBoundedBuffer(response, maxBytes) {
+  const contentLengthHeader = response.headers.get("content-length");
+  if (contentLengthHeader) {
+    const declaredLength = Number(contentLengthHeader);
+    if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+      throw Object.assign(new Error("upstream_too_large"), { status: 502 });
+    }
+  }
+
+  if (!response.body) {
+    const buffer = Buffer.from(await response.arrayBuffer());
+    if (buffer.length > maxBytes) {
+      throw Object.assign(new Error("upstream_too_large"), { status: 502 });
+    }
+    return buffer;
+  }
+
+  const reader = response.body.getReader();
+  const chunks = [];
+  let totalBytes = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel();
+        throw Object.assign(new Error("upstream_too_large"), { status: 502 });
+      }
+      chunks.push(Buffer.from(value));
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  return Buffer.concat(chunks, totalBytes);
+}
+
+async function resolveOrCacheThumb(allowedSrc, storagePath) {
+  const supabaseAdmin = getSupabaseAdmin();
+  const bucket = supabaseAdmin.storage.from(THUMB_BUCKET);
+
+  try {
+    const { data: exists, error: existsError } = await bucket.exists(storagePath);
+    if (!existsError && exists) {
+      return bucket.getPublicUrl(storagePath).data.publicUrl;
+    }
+    if (existsError) {
+      console.warn("[thumbRoute] storage exists check warning:", existsError.message);
+    }
+  } catch (err) {
+    console.warn("[thumbRoute] storage exists check failed:", err);
+  }
+
+  const upstream = await fetchWithValidatedRedirects(allowedSrc);
+
+  if (!upstream.ok) {
+    throw Object.assign(new Error(`upstream_${upstream.status}`), { status: 502 });
+  }
+
+  const rawContentType = upstream.headers.get("content-type") || "";
+  const mimeType = rawContentType.split(";")[0].trim().toLowerCase();
+  if (!ALLOWED_IMAGE_MIME_TYPES.has(mimeType)) {
+    throw Object.assign(new Error("upstream_not_image"), { status: 502 });
+  }
+
+  const buffer = await readBoundedBuffer(upstream, MAX_THUMB_BYTES);
+  const { error: uploadError } = await bucket.upload(storagePath, buffer, {
+    upsert: true,
+    contentType: mimeType,
+    cacheControl: "31536000",
+  });
+
+  if (uploadError) {
+    console.error("[thumbRoute] storage upload failed:", uploadError);
+    throw Object.assign(new Error("storage_upload_failed"), { status: 500 });
+  }
+
+  return bucket.getPublicUrl(storagePath).data.publicUrl;
+}
+
 thumbRoute.get("/thumb", async (req, res) => {
   const src = req.query.src;
 
   if (!src || typeof src !== "string") {
-    return res.status(400).json({ message: "src query is required" });
+    return res.status(400).json({ code: "invalid_src", error: "src query is required" });
   }
 
   let allowedSrc;
   try {
     allowedSrc = assertAllowedSrc(src);
-  } catch (e) {
-    return res.status(400).json({ message: "invalid_src" });
-  }
-
-  const path = makeThumbPath(allowedSrc);
-
-  const supabaseAdmin = getSupabaseAdmin();
-
-  try {
-    const { data: file } = await supabaseAdmin.storage
-      .from(THUMB_BUCKET)
-      .download(path);
-
-    if (file) {
-      const { data } = supabaseAdmin.storage
-        .from(THUMB_BUCKET)
-        .getPublicUrl(path);
-
-      return res.redirect(302, data.publicUrl);
-    }
-  } catch {}
-
-  let upstream;
-  try {
-    upstream = await fetch(allowedSrc, {
-      redirect: "follow",
-      headers: {
-        accept: "image/*",
-        "user-agent": "BookLogThumbProxy/1.0",
-      },
-    });
   } catch {
-    return res.status(502).json({ message: "upstream_fetch_failed" });
+    return res.status(400).json({ code: "invalid_src", error: "Invalid thumbnail source" });
   }
 
-  if (!upstream.ok) {
-    return res.status(502).json({ message: `upstream_${upstream.status}` });
-  }
+  const storagePath = makeThumbPath(allowedSrc);
 
-  const contentType = upstream.headers.get("content-type") || "";
-  if (!contentType.startsWith("image/")) {
-    return res.status(502).json({ message: "upstream_not_image" });
-  }
-
-  const buffer = Buffer.from(await upstream.arrayBuffer());
-
-  const { error: uploadError } = await supabaseAdmin.storage
-    .from(THUMB_BUCKET)
-    .upload(path, buffer, {
-      upsert: true,
-      contentType,
-      cacheControl: "31536000",
+  let pending = inFlightThumbs.get(storagePath);
+  if (!pending) {
+    pending = resolveOrCacheThumb(allowedSrc, storagePath).finally(() => {
+      inFlightThumbs.delete(storagePath);
     });
-
-  if (uploadError) {
-    return res.status(500).json({ message: "storage_upload_failed" });
+    inFlightThumbs.set(storagePath, pending);
   }
 
-  const { data } = supabaseAdmin.storage.from(THUMB_BUCKET).getPublicUrl(path);
-
-  return res.redirect(302, data.publicUrl);
+  try {
+    const publicUrl = await pending;
+    res.setHeader("Cache-Control", "public, max-age=86400");
+    return res.redirect(302, publicUrl);
+  } catch (err) {
+    if (err?.name === "TimeoutError") {
+      return res.status(504).json({ code: "upstream_timeout", error: "Thumbnail request timed out" });
+    }
+    const status = typeof err?.status === "number" ? err.status : 502;
+    const message = status === 500 ? "Thumbnail storage failed" : "Failed to load thumbnail";
+    return res.status(status).json({ code: err?.message || "thumb_error", error: message });
+  }
 });

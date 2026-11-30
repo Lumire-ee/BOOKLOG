@@ -1,41 +1,10 @@
 import express from "express";
 import { getSupabaseAdmin } from "./supabaseAdmin.js";
+import { requireAuth } from "./middleware/requireAuth.js";
 
 export const accountRoute = express.Router();
 
 const REAUTH_WINDOW_MS = 5 * 60 * 1000;
-
-async function getAuthUser(req, res) {
-  const authHeader = req.headers.authorization ?? "";
-  if (!authHeader.startsWith("Bearer ")) {
-    res.status(401).json({
-      code: "missing_bearer_token",
-      error: "Missing bearer token",
-    });
-    return null;
-  }
-
-  const token = authHeader.slice("Bearer ".length).trim();
-  if (!token) {
-    res.status(401).json({
-      code: "missing_access_token",
-      error: "Missing access token",
-    });
-    return null;
-  }
-
-  const supabaseAdmin = getSupabaseAdmin();
-  const { data, error } = await supabaseAdmin.auth.getUser(token);
-  if (error || !data.user) {
-    res.status(401).json({
-      code: "invalid_access_token",
-      error: "Invalid access token",
-    });
-    return null;
-  }
-
-  return data.user;
-}
 
 function isWithinReauthWindow(lastSignInAt) {
   if (typeof lastSignInAt !== "string") return false;
@@ -43,12 +12,12 @@ function isWithinReauthWindow(lastSignInAt) {
   const lastSignInTime = new Date(lastSignInAt).getTime();
   if (!Number.isFinite(lastSignInTime)) return false;
 
-  return Date.now() - lastSignInTime <= REAUTH_WINDOW_MS;
+  const elapsed = Date.now() - lastSignInTime;
+  return elapsed >= 0 && elapsed <= REAUTH_WINDOW_MS;
 }
 
-accountRoute.delete("/account", async (req, res) => {
-  const user = await getAuthUser(req, res);
-  if (!user) return;
+accountRoute.delete("/account", requireAuth, async (req, res) => {
+  const user = req.user;
 
   if (!isWithinReauthWindow(user.last_sign_in_at)) {
     res.status(401).json({
@@ -65,9 +34,10 @@ accountRoute.delete("/account", async (req, res) => {
     .delete()
     .eq("user_id", user.id);
   if (deleteFoldersError) {
+    console.error("[accountRoute] delete library_folders failed:", deleteFoldersError);
     res.status(500).json({
       code: "delete_data_failed",
-      error: deleteFoldersError.message,
+      error: "Failed to delete user data",
     });
     return;
   }
@@ -77,9 +47,10 @@ accountRoute.delete("/account", async (req, res) => {
     .delete()
     .eq("user_id", user.id);
   if (deleteBooksError) {
+    console.error("[accountRoute] delete user_books failed:", deleteBooksError);
     res.status(500).json({
       code: "delete_data_failed",
-      error: deleteBooksError.message,
+      error: "Failed to delete user data",
     });
     return;
   }
@@ -89,9 +60,10 @@ accountRoute.delete("/account", async (req, res) => {
     .delete()
     .eq("user_id", user.id);
   if (deleteProfileError) {
+    console.error("[accountRoute] delete profiles failed:", deleteProfileError);
     res.status(500).json({
       code: "delete_data_failed",
-      error: deleteProfileError.message,
+      error: "Failed to delete user data",
     });
     return;
   }
@@ -100,9 +72,10 @@ accountRoute.delete("/account", async (req, res) => {
     user.id,
   );
   if (deleteUserError) {
+    console.error("[accountRoute] deleteUser failed:", deleteUserError);
     res.status(500).json({
       code: "delete_account_failed",
-      error: deleteUserError.message,
+      error: "Failed to delete account",
     });
     return;
   }

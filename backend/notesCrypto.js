@@ -1,8 +1,16 @@
 import crypto from "crypto";
 
 const ENCRYPTED_PREFIX = "enc:v1";
+const IV_LENGTH = 12;
+const AUTH_TAG_LENGTH = 16;
+
+let cachedKey = null;
 
 function getKey() {
+  if (cachedKey) {
+    return cachedKey;
+  }
+
   const raw = process.env.NOTES_ENCRYPTION_KEY;
   if (!raw) {
     throw new Error("NOTES_ENCRYPTION_KEY is required");
@@ -13,13 +21,16 @@ function getKey() {
     throw new Error("NOTES_ENCRYPTION_KEY must be base64-encoded 32 bytes");
   }
 
-  return key;
+  cachedKey = key;
+  return cachedKey;
 }
 
 export function encryptNote(plainText) {
   const key = getKey();
-  const iv = crypto.randomBytes(12);
-  const cipher = crypto.createCipheriv("aes-256-gcm", key, iv);
+  const iv = crypto.randomBytes(IV_LENGTH);
+  const cipher = crypto.createCipheriv("aes-256-gcm", key, iv, {
+    authTagLength: AUTH_TAG_LENGTH,
+  });
   const encrypted = Buffer.concat([
     cipher.update(plainText, "utf8"),
     cipher.final(),
@@ -54,7 +65,13 @@ export function decryptNote(value) {
   const tag = Buffer.from(tagB64, "base64");
   const encrypted = Buffer.from(encryptedB64, "base64");
 
-  const decipher = crypto.createDecipheriv("aes-256-gcm", key, iv);
+  if (iv.length !== IV_LENGTH || tag.length !== AUTH_TAG_LENGTH) {
+    throw new Error("Invalid encrypted note parameters");
+  }
+
+  const decipher = crypto.createDecipheriv("aes-256-gcm", key, iv, {
+    authTagLength: AUTH_TAG_LENGTH,
+  });
   decipher.setAuthTag(tag);
 
   const decrypted = Buffer.concat([
