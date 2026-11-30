@@ -64,10 +64,26 @@ export default function HomeBookSection({
                     isUpdatingStatus={isUpdatingStatus}
                     pendingUserBookId={pendingVariables?.userBookId}
                     onComplete={(userBookId) =>
-                      updateStatus({ userBookId, status: "completed" })
+                      updateStatus({
+                        userBookId,
+                        status: "completed",
+                        previousSnapshot: {
+                          status: item.status,
+                          start_date: item.start_date,
+                          end_date: item.end_date,
+                        },
+                      })
                     }
                     onQuit={(userBookId) =>
-                      updateStatus({ userBookId, status: "quit" })
+                      updateStatus({
+                        userBookId,
+                        status: "quit",
+                        previousSnapshot: {
+                          status: item.status,
+                          start_date: item.start_date,
+                          end_date: item.end_date,
+                        },
+                      })
                     }
                     onDelete={(userBookId) => removeBook(userBookId)}
                     isDeleting={isDeleting}
@@ -91,7 +107,7 @@ export default function HomeBookSection({
                         onEdit={() => onOpenBook(item.id)}
                         onDelete={() => removeBook(item.id)}
                         isDeleting={isDeleting && deletingBookId === item.id}
-                        triggerClassName="opacity-0 pointer-events-none transition-opacity group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto"
+                        triggerClassName="opacity-100 pointer-events-auto transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-hover:pointer-events-auto [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-focus-within:pointer-events-auto"
                       />
                     }
                   />

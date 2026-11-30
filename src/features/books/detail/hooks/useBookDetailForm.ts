@@ -1,4 +1,4 @@
-﻿import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type {
   EditableUserBookFields,
   UpdateUserBookPatch,
@@ -40,6 +40,11 @@ type UseBookDetailFormResult = {
   onStartDateChange: (value: string) => void;
   onEndDateChange: (value: string) => void;
   onNotesChange: (value: string) => void;
+  restoreStatusSnapshot: (snapshot: {
+    status: EditableUserBookFields["status"];
+    start_date: string | null;
+    end_date: string | null;
+  }) => void;
 };
 
 export function useBookDetailForm({
@@ -225,6 +230,22 @@ export function useBookDetailForm({
     }));
   }, []);
 
+  const restoreStatusSnapshot = useCallback(
+    (snapshot: {
+      status: EditableUserBookFields["status"];
+      start_date: string | null;
+      end_date: string | null;
+    }) => {
+      setForm((prev) => ({
+        ...prev,
+        status: snapshot.status,
+        start_date: snapshot.start_date,
+        end_date: snapshot.end_date,
+      }));
+    },
+    [],
+  );
+
   return {
     form,
     currentPageText,
@@ -243,5 +264,6 @@ export function useBookDetailForm({
     onStartDateChange,
     onEndDateChange,
     onNotesChange,
+    restoreStatusSnapshot,
   };
 }

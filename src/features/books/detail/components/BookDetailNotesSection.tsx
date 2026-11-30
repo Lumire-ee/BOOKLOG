@@ -1,4 +1,4 @@
-﻿import { Label } from "@/components/ui/label";
+import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -9,11 +9,13 @@ import {
 type Props = {
   notes: string | null;
   onNotesChange: (value: string) => void;
+  onNotesBlur?: () => void;
 };
 
 export default function BookDetailNotesSection({
   notes,
   onNotesChange,
+  onNotesBlur,
 }: Props) {
   return (
     <BookDetailFormRow>
@@ -29,6 +31,7 @@ export default function BookDetailNotesSection({
           value={notes ?? ""}
           placeholder="읽으면서 남기고 싶은 메모를 작성해보세요."
           onChange={(e) => onNotesChange(e.target.value)}
+          onBlur={onNotesBlur}
         />
       </BookDetailFormFullRow>
     </BookDetailFormRow>
