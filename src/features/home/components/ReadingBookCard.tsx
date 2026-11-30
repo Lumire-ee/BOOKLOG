@@ -43,15 +43,16 @@ export default function ReadingBookCard({
   const isDeletingCurrent = isDeleting && deletingUserBookId === item.id;
 
   return (
-    <article className="group border-border-default bg-bg-elevated hover:bg-bg-surface-hover has-[button[data-quick-action='true']:hover]:bg-bg-elevated has-[button[data-item-menu='true']:hover]:bg-bg-elevated has-[button[data-card-trigger='true']:focus-visible]:ring-ring relative h-100 w-full cursor-pointer overflow-hidden rounded-xl border p-0 text-left whitespace-normal has-[button[data-card-trigger='true']:focus-visible]:ring-2 has-[button[data-card-trigger='true']:focus-visible]:ring-offset-2">
+    <article className="group border-border-default bg-bg-elevated hover:bg-bg-surface-hover active:bg-bg-surface-hover/80 has-[button[data-quick-action='true']:hover]:bg-bg-elevated has-[button[data-item-menu='true']:hover]:bg-bg-elevated has-[button[data-card-trigger='true']:focus-visible]:ring-ring relative h-100 w-full cursor-pointer overflow-hidden rounded-lg border p-0 text-left whitespace-normal transition-[background-color,transform] duration-150 active:scale-[0.99] has-[button[data-card-trigger='true']:focus-visible]:ring-2 has-[button[data-card-trigger='true']:focus-visible]:ring-offset-2">
       <div className="grid h-full w-full grid-rows-5">
         <div className="bg-bg-surface-subtitle relative row-span-3 w-full overflow-hidden">
-          <div className="pointer-events-auto absolute top-2 right-2 z-20 opacity-100 transition-opacity sm:pointer-events-none sm:opacity-0 sm:group-focus-within:pointer-events-auto sm:group-focus-within:opacity-100 sm:group-hover:pointer-events-auto sm:group-hover:opacity-100">
+          <div className="absolute top-2 right-2 z-20">
             <BookItemMenu
               bookTitle={item.book.title}
               onEdit={() => onOpenBook(item.id)}
               onDelete={() => onDelete(item.id)}
               isDeleting={isDeletingCurrent}
+              triggerClassName="opacity-100 pointer-events-auto transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-hover:pointer-events-auto [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-focus-within:pointer-events-auto"
             />
           </div>
 

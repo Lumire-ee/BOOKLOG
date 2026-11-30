@@ -17,7 +17,7 @@ export default function ReadingQuickActions({
       <Button
         type="button"
         size="sm"
-        variant="outline"
+        variant="secondary"
         data-quick-action="true"
         disabled={disabled}
         onClick={(event) => {
@@ -32,7 +32,7 @@ export default function ReadingQuickActions({
       <Button
         type="button"
         size="sm"
-        variant="outline"
+        variant="secondary"
         data-quick-action="true"
         disabled={disabled}
         onClick={(event) => {

@@ -66,10 +66,10 @@ export default function LibraryFolderCard({
   return (
     <div
       className={cn(
-        "border-border-default bg-bg-elevated hover:bg-bg-surface-hover has-[button[data-item-menu='true']:hover]:bg-transparent has-[button[data-folder-trigger='true']:focus-visible]:ring-ring group relative flex w-full cursor-pointer items-center gap-3 rounded-lg border p-3 text-left transition-colors has-[button[data-folder-trigger='true']:focus-visible]:ring-2 has-[button[data-folder-trigger='true']:focus-visible]:ring-offset-2",
+        "border-border-default bg-bg-elevated hover:bg-bg-surface-hover has-[button[data-folder-trigger='true']:focus-visible]:ring-ring group relative flex w-full cursor-pointer items-center gap-3 rounded-lg border p-3 text-left transition-[background-color,transform] duration-150 active:scale-[0.99] has-[button[data-folder-trigger='true']:focus-visible]:ring-2 has-[button[data-folder-trigger='true']:focus-visible]:ring-offset-2",
         isExpanded
           ? "bg-bg-surface-hover ring-accent-indigo/40 ring-1"
-          : undefined,
+          : "has-[button[data-item-menu='true']:hover]:bg-bg-elevated",
       )}
     >
       <FolderCover folder={folder} books={books} />
@@ -124,7 +124,7 @@ export default function LibraryFolderCard({
                 size="icon-sm"
                 data-item-menu="true"
                 aria-label={`${folder.name} 메뉴 열기`}
-                className="hover:bg-bg-surface-hover text-text-primary pointer-events-auto border-0 bg-transparent opacity-100 shadow-none transition-opacity sm:pointer-events-none sm:opacity-0 sm:group-focus-within:pointer-events-auto sm:group-focus-within:opacity-100 sm:group-hover:pointer-events-auto sm:group-hover:opacity-100"
+                className="hover:bg-bg-surface-hover text-text-primary pointer-events-auto size-9 border-0 bg-transparent opacity-100 shadow-none transition-opacity sm:pointer-events-none sm:size-8 sm:opacity-0 sm:group-focus-within:pointer-events-auto sm:group-focus-within:opacity-100 sm:group-hover:pointer-events-auto sm:group-hover:opacity-100"
               >
                 <EllipsisVertical className="size-4" />
               </Button>

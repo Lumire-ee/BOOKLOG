@@ -53,15 +53,15 @@ export default function BookDetailModalContent({
 
   return (
     <div className="flex w-full min-w-0 flex-1 flex-col space-y-4">
-      <div className="flex gap-10 px-3">
+      <div className="flex gap-4 px-1 sm:gap-6 sm:px-3">
         {data.book.thumbnail ? (
           <img
             src={toProxiedThumbnailSrc(data.book.thumbnail, THUMB_SIZES.SMALL)}
             alt={data.book.title}
-            className="h-20 w-14 rounded-sm object-cover"
+            className="h-20 w-14 rounded-md object-cover"
           />
         ) : (
-          <div className="bg-bg-surface-subtitle h-20 w-14 rounded-sm" />
+          <div className="bg-bg-surface-subtitle h-20 w-14 rounded-md" />
         )}
 
         <div className="flex min-w-0 flex-col justify-between py-1">

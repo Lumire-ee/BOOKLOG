@@ -32,7 +32,7 @@ function DropdownMenuContent({
         sideOffset={sideOffset}
         align={align}
         className={cn(
-          "typo-label-sm bg-bg-elevated text-text-primary border-border-default z-50 min-w-32 overflow-hidden rounded-md border p-1 shadow-md",
+          "typo-label-sm bg-bg-elevated text-text-primary border-border-default data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 z-50 min-w-32 overflow-hidden rounded-lg border p-1 shadow-md",
           className,
         )}
         {...props}
@@ -53,7 +53,7 @@ function DropdownMenuItem({
       data-slot="dropdown-menu-item"
       data-inset={inset}
       className={cn(
-        "focus:bg-bg-surface-hover focus:text-text-primary relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 outline-none select-none data-[inset]:pl-8",
+        "focus:bg-bg-surface-hover focus:text-text-primary active:bg-bg-surface-hover relative flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 transition-colors outline-none select-none data-[inset]:pl-8",
         className,
       )}
       {...props}

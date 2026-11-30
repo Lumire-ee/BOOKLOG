@@ -33,7 +33,7 @@ type HomeHeaderProps = {
 
 function headerNavLinkClass(isActive: boolean): string {
   return cn(
-    "typo-label-sm shrink-0 rounded-md px-2 py-1 transition-colors sm:typo-label-md sm:px-3 sm:py-1.5",
+    "typo-label-sm inline-flex min-h-9 shrink-0 items-center rounded-md px-2 py-1 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:typo-label-md sm:min-h-0 sm:px-3 sm:py-1.5",
     isActive
       ? "text-text-primary"
       : "text-text-secondary hover:text-text-primary",
@@ -59,7 +59,7 @@ export default function HomeHeader({
         <div className="flex items-center">
           <Link
             to="/home"
-            className="typo-heading-md sm:typo-heading-lg text-accent-indigo shrink-0"
+            className="typo-heading-md sm:typo-heading-lg text-accent-indigo shrink-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             BookLog
           </Link>
@@ -137,7 +137,7 @@ export default function HomeHeader({
 
                 <div className="w-full space-y-2">
                   <DropdownMenuItem
-                    className="border-border-default hover:bg-bg-surface-hover focus:bg-bg-surface-hover typo-label-sm h-9 justify-center gap-1.5 rounded-xl border"
+                    className="hover:bg-bg-surface-hover focus:bg-bg-surface-hover typo-label-sm h-9 justify-center gap-1.5 rounded-md"
                     onSelect={() => setIsEditModalOpen(true)}
                   >
                     <UserPen className="size-4" />
@@ -145,7 +145,7 @@ export default function HomeHeader({
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     disabled={isLoggingOut}
-                    className="border-border-default hover:bg-bg-surface-hover focus:bg-bg-surface-hover typo-label-sm hover:text-accent-red focus:text-accent-red h-9 justify-center gap-1.5 rounded-xl border"
+                    className="hover:bg-bg-surface-hover focus:bg-bg-surface-hover typo-label-sm hover:text-accent-red focus:text-accent-red h-9 justify-center gap-1.5 rounded-md"
                     onSelect={() => {
                       onLogout();
                     }}

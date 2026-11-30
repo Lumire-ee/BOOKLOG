@@ -40,13 +40,14 @@ export default function BookDetailRatingSection({
               type="button"
               variant="iconGhost"
               size="icon-sm"
+              className="size-9 sm:size-8"
               aria-label={`${value}점`}
               aria-pressed={rating === value}
               onClick={() => onRatingToggle(value)}
             >
               <Star
                 aria-hidden="true"
-                className={`h-5 w-5 transition ${
+                className={`h-5 w-5 transition-colors duration-150 ${
                   active
                     ? "fill-accent-yellow text-accent-yellow"
                     : "text-text-tertiary"

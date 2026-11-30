@@ -69,7 +69,7 @@ export default function HomePage() {
         <SearchWidget onRegister={handleRegister} />
       </section>
 
-      <section className="border-border-default bg-bg-surface rounded-xl border p-6">
+      <section className="border-border-default bg-bg-surface rounded-xl border p-4 sm:p-6">
         <HomeBookSection
           title="나의 독서"
           loading={booksLoading}
@@ -82,7 +82,7 @@ export default function HomePage() {
         />
       </section>
 
-      <section className="border-border-default bg-bg-surface rounded-xl border p-6">
+      <section className="border-border-default bg-bg-surface rounded-xl border p-4 sm:p-6">
         <HomeLibrarySection
           userId={user?.id ?? null}
           loading={booksLoading}

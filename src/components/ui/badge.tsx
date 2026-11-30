@@ -13,12 +13,12 @@ const badgeVariants = cva(
         secondary:
           "bg-secondary text-secondary-foreground [a&]:hover:bg-secondary/90",
         to_read:
-          "bg-accent-indigo/65 text-white [&>svg]:text-accent-indigo hover:bg-accent-indigo/75 group-hover:bg-accent-indigo/75 group-data-[highlighted]:bg-accent-indigo/75",
+          "bg-accent-indigo/18 text-[color-mix(in_srgb,var(--color-accent-indigo)_72%,black)] dark:bg-accent-indigo/25 dark:text-[color-mix(in_srgb,var(--color-accent-indigo)_45%,white)] [&>svg]:text-current hover:bg-accent-indigo/24 dark:hover:bg-accent-indigo/32",
         reading:
-          "bg-accent-blue/65 text-white [&>svg]:text-accent-blue hover:bg-accent-blue/75 group-hover:bg-accent-blue/75 group-data-[highlighted]:bg-accent-blue/75",
+          "bg-accent-blue/18 text-[color-mix(in_srgb,var(--color-accent-blue)_68%,black)] dark:bg-accent-blue/25 dark:text-[color-mix(in_srgb,var(--color-accent-blue)_45%,white)] [&>svg]:text-current hover:bg-accent-blue/24 dark:hover:bg-accent-blue/32",
         completed:
-          "bg-accent-green/65 text-white [&>svg]:text-accent-green hover:bg-accent-green/75 group-hover:bg-accent-green/75 group-data-[highlighted]:bg-accent-green/75",
-        quit: "bg-accent-orange/65 text-white [&>svg]:text-accent-orange hover:bg-accent-orange/75 group-hover:bg-accent-orange/75 group-data-[highlighted]:bg-accent-orange/75",
+          "bg-accent-green/18 text-[color-mix(in_srgb,var(--color-accent-green)_58%,black)] dark:bg-accent-green/25 dark:text-[color-mix(in_srgb,var(--color-accent-green)_45%,white)] [&>svg]:text-current hover:bg-accent-green/24 dark:hover:bg-accent-green/32",
+        quit: "bg-accent-orange/18 text-[color-mix(in_srgb,var(--color-accent-orange)_62%,black)] dark:bg-accent-orange/25 dark:text-[color-mix(in_srgb,var(--color-accent-orange)_45%,white)] [&>svg]:text-current hover:bg-accent-orange/24 dark:hover:bg-accent-orange/32",
         destructive:
           "bg-destructive text-white [a&]:hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
         outline:

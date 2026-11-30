@@ -149,8 +149,10 @@ export default function BookListRow({
     <div
       onMouseEnter={onHover}
       className={cn(
-        "group hover:bg-bg-surface-hover has-[button[data-item-menu='true']:hover]:bg-transparent has-[button[data-row-trigger='true']:focus-visible]:ring-ring relative flex w-full min-w-0 items-center gap-4 rounded-md px-2 py-3 text-left transition-colors has-[button[data-row-trigger='true']:focus-visible]:ring-2 has-[button[data-row-trigger='true']:focus-visible]:ring-offset-2",
-        onClick ? "cursor-pointer whitespace-normal" : undefined,
+        "group hover:bg-bg-surface-hover has-[button[data-item-menu='true']:hover]:bg-transparent has-[button[data-row-trigger='true']:focus-visible]:ring-ring relative flex w-full min-w-0 items-center gap-4 rounded-md px-2 py-3 text-left transition-[background-color,transform] duration-150 has-[button[data-row-trigger='true']:focus-visible]:ring-2 has-[button[data-row-trigger='true']:focus-visible]:ring-offset-2",
+        onClick
+          ? "active:bg-bg-surface-hover/80 cursor-pointer whitespace-normal active:scale-[0.995]"
+          : undefined,
         className,
       )}
     >

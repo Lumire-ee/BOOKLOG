@@ -20,7 +20,7 @@ export default function BookDetailModalHost() {
         if (!nextOpen) closeBook();
       }}
     >
-      <DialogContent className="bg-bg-elevated inset-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-y-auto overscroll-contain rounded-none border-0 p-0 sm:inset-auto sm:top-[50%] sm:left-[50%] sm:grid sm:h-auto sm:w-full sm:max-w-[420px] sm:translate-x-[-50%] sm:translate-y-[-50%] sm:gap-4 sm:overflow-visible sm:rounded-lg sm:border sm:p-6 md:max-w-[560px] lg:max-w-[640px] [&>[data-slot=dialog-close]]:hidden sm:[&>[data-slot=dialog-close]]:inline-flex">
+      <DialogContent className="bg-bg-elevated inset-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-y-auto overscroll-contain rounded-none border-0 p-0 sm:inset-auto sm:top-[50%] sm:left-[50%] sm:grid sm:h-auto sm:w-full sm:max-w-[420px] sm:translate-x-[-50%] sm:translate-y-[-50%] sm:gap-4 sm:overflow-visible sm:rounded-xl sm:border sm:p-6 md:max-w-[560px] lg:max-w-[640px] [&>[data-slot=dialog-close]]:hidden sm:[&>[data-slot=dialog-close]]:inline-flex">
         <DialogTitle className="sr-only">책 상세 정보</DialogTitle>
         <DialogDescription className="sr-only">
           선택한 책의 상태와 메모를 확인하거나 수정합니다.

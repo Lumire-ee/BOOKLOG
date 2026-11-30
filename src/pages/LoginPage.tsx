@@ -139,21 +139,23 @@ export default function LoginPage() {
               </span>
             </div>
           </Button>
-          <div className="flex items-center gap-3">
-            <Separator className="flex-1" />
-            <span className="typo-label-sm text-text-tertiary">OR</span>
-            <Separator className="flex-1" />
-          </div>
-
-          <EmailField register={register} errors={errors} rules={emailRules} />
         </div>
 
-        <PasswordField
-          register={register}
-          errors={errors}
-          rules={loginPasswordRules}
-          autoComplete="current-password"
-        />
+        <div className="flex items-center gap-3">
+          <Separator className="flex-1" />
+          <span className="typo-label-sm text-text-tertiary">OR</span>
+          <Separator className="flex-1" />
+        </div>
+
+        <div className="space-y-4">
+          <EmailField register={register} errors={errors} rules={emailRules} />
+          <PasswordField
+            register={register}
+            errors={errors}
+            rules={loginPasswordRules}
+            autoComplete="current-password"
+          />
+        </div>
 
         {feedback && (
           <p

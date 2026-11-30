@@ -8,7 +8,7 @@ export function BookDetailFormRow({ className, ...props }: DivProps) {
   return (
     <div
       className={cn(
-        "grid w-full min-w-0 grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-3",
+        "grid w-full min-w-0 grid-cols-[6rem_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[6.5rem_minmax(0,1fr)]",
         className,
       )}
       {...props}

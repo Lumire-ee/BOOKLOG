@@ -29,7 +29,7 @@ export default function MonthlyCompletedSection({
     .join(", ");
 
   return (
-    <article className="border-border-default bg-bg-surface rounded-xl border p-6">
+    <article className="border-border-default bg-bg-surface rounded-xl border p-4 sm:p-6">
       <h2 className="typo-heading-sm text-text-primary">월별 완독 권수</h2>
       <p className="typo-caption text-text-secondary mt-1">
         전체 기간 기준, 완독일 월별 집계

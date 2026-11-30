@@ -66,8 +66,8 @@
   /* Label Colors (Light) */
   --color-label-primary: rgba(0, 0, 0, 0.85);
   --color-label-primary-hover: rgba(0, 0, 0, 0.8);
-  --color-label-secondary: rgba(0, 0, 0, 0.5);
-  --color-label-tertiary: rgba(0, 0, 0, 0.25);
+  --color-label-secondary: rgba(0, 0, 0, 0.6);
+  --color-label-tertiary: rgba(0, 0, 0, 0.45);
   --color-label-quaternary: rgba(0, 0, 0, 0.1);
 
   /* Accent Colors (Light) */
@@ -137,7 +137,7 @@
   --color-label-primary: rgba(255, 255, 255, 0.85);
   --color-label-primary-hover: rgba(255, 255, 255, 0.92);
   --color-label-secondary: rgba(255, 255, 255, 0.55);
-  --color-label-tertiary: rgba(255, 255, 255, 0.25);
+  --color-label-tertiary: rgba(255, 255, 255, 0.45);
   --color-label-quaternary: rgba(255, 255, 255, 0.1);
 
   /* Accent Colors (Dark) */
@@ -150,7 +150,7 @@
 
   /* Semantic - Background (Dark) */
   --color-bg-base: var(--color-gray-6);
-  --color-bg-surface: var(--color-gray-4);
+  --color-bg-surface: var(--color-gray-5);
   --color-bg-elevated: var(--color-gray-4);
   --color-bg-inverse: var(--color-label-primary);
 
@@ -168,12 +168,12 @@
 
   /* Semantic - Background (Dark) */
   --color-bg-surface-subtitle: var(--color-gray-3);
-  --color-bg-surface-hover: var(--color-gray-5);
+  --color-bg-surface-hover: rgb(66, 66, 70);
   --color-bg-overlay: rgba(0, 0, 0, 0.6);
 
   /* Semantic - Border/Divider (Dark) */
-  --color-border-default: var(--color-gray-3);
-  --color-border-subtitle: var(--color-gray-2);
+  --color-border-default: var(--color-gray-2);
+  --color-border-subtitle: var(--color-gray-3);
   --color-border-skeleton: color-mix(in srgb, var(--color-border-default), transparent 55%);
   --color-divider: var(--color-gray-3);
 
@@ -210,11 +210,16 @@
     color: var(--color-text-inverse);
     transition:
       background-color 0.15s ease,
-      filter 0.15s ease;
+      filter 0.15s ease,
+      transform 0.15s ease;
   }
 
   .btn-primary:hover {
     background-color: var(--color-action-primary-hover);
+  }
+
+  .btn-primary:active:not(:disabled) {
+    transform: scale(0.98);
   }
 
   .btn-primary:disabled {
