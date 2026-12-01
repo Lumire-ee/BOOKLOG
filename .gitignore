@@ -30,3 +30,6 @@ dist-ssr
 # QA reports (untracked)
 qa-reports/
 research-reports/
+
+# Separate mobile native app repository
+/mobile/

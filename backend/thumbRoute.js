@@ -20,6 +20,21 @@ const ALLOW_HOSTS = [
   "daumcdn.net",
 ];
 
+function isOwnStoragePublicUrl(src) {
+  const supabaseUrl = process.env.SUPABASE_URL?.trim();
+  if (!supabaseUrl) return false;
+  try {
+    const target = new URL(src);
+    const own = new URL(supabaseUrl);
+    return (
+      target.origin === own.origin &&
+      target.pathname.startsWith("/storage/v1/object/public/")
+    );
+  } catch {
+    return false;
+  }
+}
+
 const ALLOWED_IMAGE_MIME_TYPES = new Set([
   "image/jpeg",
   "image/jpg",
@@ -212,6 +227,12 @@ thumbRoute.get("/thumb", async (req, res) => {
 
   if (!src || typeof src !== "string") {
     return res.status(400).json({ code: "invalid_src", error: "src query is required" });
+  }
+
+  // 이미 자체 Supabase Storage 공개 URL인 경우 즉시 리다이렉트(구버전 프론트 하위 호환)
+  if (isOwnStoragePublicUrl(src)) {
+    res.setHeader("Cache-Control", "public, max-age=86400");
+    return res.redirect(302, src);
   }
 
   let allowedSrc;

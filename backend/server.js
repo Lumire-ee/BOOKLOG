@@ -11,6 +11,8 @@ const __dirname = path.dirname(__filename);
 dotenv.config({ path: path.join(__dirname, ".env") });
 
 const DEFAULT_ALLOWED_ORIGINS = [
+  "https://daily-booklog.cloud",
+  "https://www.daily-booklog.cloud",
   "https://daily-booklog.vercel.app",
   "http://localhost:5173",
   "http://127.0.0.1:5173",
