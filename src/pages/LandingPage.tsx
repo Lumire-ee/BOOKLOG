@@ -1,16 +1,34 @@
-﻿import MainSymbol from "@/assets/main_symbol.svg";
+import { Suspense, lazy } from "react";
+import MainSymbol from "@/assets/main_symbol.svg";
 import MainSymbolDark from "@/assets/main_symbol_dark.svg";
 import AppFooter from "@/components/AppFooter";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import ThemeToggleButton from "@/features/home/components/ThemeToggleButton";
-import LandingSearchFlowDemo from "@/features/landing/components/LandingSearchFlowDemo";
 import { Link, Navigate } from "react-router-dom";
+
+const LandingSearchFlowDemo = lazy(
+  () => import("@/features/landing/components/LandingSearchFlowDemo"),
+);
+
+function hasStoredSupabaseSession(): boolean {
+  try {
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const key = window.localStorage.key(i);
+      if (key && key.startsWith("sb-") && key.endsWith("-auth-token")) {
+        return true;
+      }
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
 
 export default function LandingPage() {
   const { user, loading } = useAuth();
 
-  if (loading) return null;
+  if (loading && hasStoredSupabaseSession()) return null;
   if (user) return <Navigate to="/home" replace />;
 
   return (
@@ -71,7 +89,16 @@ export default function LandingPage() {
               </div>
 
               <article className="order-2 min-w-0 overflow-hidden rounded-2xl border-none">
-                <LandingSearchFlowDemo />
+                <Suspense
+                  fallback={
+                    <div
+                      aria-hidden="true"
+                      className="h-[clamp(420px,70vh,720px)] rounded-2xl"
+                    />
+                  }
+                >
+                  <LandingSearchFlowDemo />
+                </Suspense>
               </article>
             </div>
           </section>

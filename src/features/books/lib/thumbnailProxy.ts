@@ -1,9 +1,23 @@
 import { API_BASE_URL } from "@/shared/constants/apiBaseUrl";
 
-export function toProxiedThumbnailSrc(src: string | null | undefined, w = 0) {
+function isDirectStorageThumbnail(src: string): boolean {
+  try {
+    const parsed = new URL(src);
+    return (
+      parsed.protocol === "https:" &&
+      parsed.hostname.endsWith(".supabase.co") &&
+      parsed.pathname.startsWith("/storage/v1/object/public/")
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function toProxiedThumbnailSrc(src: string | null | undefined, _w = 0) {
+  void _w;
   if (!src) return "";
+  if (isDirectStorageThumbnail(src)) return src;
   const url = new URL("/api/thumb", API_BASE_URL);
   url.searchParams.set("src", src);
-  if (w > 0) url.searchParams.set("w", String(w));
   return url.toString();
 }

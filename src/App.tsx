@@ -1,10 +1,32 @@
+import { Suspense, lazy, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "next-themes";
-import { BrowserRouter } from "react-router-dom";
+import { BrowserRouter, useSearchParams } from "react-router-dom";
 import { AuthProvider } from "./features/auth/provider/AuthProvider";
 import AppRouter from "./router";
 import { Toaster } from "./components/ui/sonner";
-import BookDetailModalHost from "./features/books/detail/components/BookDetailModalHost";
+
+const BookDetailModalHost = lazy(
+  () => import("./features/books/detail/components/BookDetailModalHost"),
+);
+
+function BookDetailModalGate() {
+  const [searchParams] = useSearchParams();
+  const hasBookId = Boolean(searchParams.get("bookId"));
+  const [shouldMount, setShouldMount] = useState(hasBookId);
+
+  if (hasBookId && !shouldMount) {
+    setShouldMount(true);
+  }
+
+  if (!shouldMount) return null;
+
+  return (
+    <Suspense fallback={null}>
+      <BookDetailModalHost />
+    </Suspense>
+  );
+}
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -22,7 +44,7 @@ function App() {
         <BrowserRouter>
           <AuthProvider>
             <Toaster position="top-center" />
-            <BookDetailModalHost />
+            <BookDetailModalGate />
             <div className="bg-bg-base min-h-dvh w-full">
               <div className="flex min-h-dvh flex-col">
                 <div className="flex flex-1 items-center justify-center">

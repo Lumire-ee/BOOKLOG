@@ -46,10 +46,34 @@ export async function updateUserBook(
   );
 }
 
+const USER_BOOK_LIST_SELECT = `
+  id,
+  user_id,
+  book_id,
+  folder_id,
+  status,
+  start_date,
+  end_date,
+  current_page,
+  rating,
+  created_at,
+  page_count_override,
+  book:books(
+    id,
+    isbn,
+    title,
+    author,
+    thumbnail,
+    publisher,
+    page_count,
+    created_at
+  )
+`;
+
 export async function fetchUserBooks(userId: string) {
   const { data, error } = await supabase
     .from("user_books")
-    .select(`*, book:books(*)`)
+    .select(USER_BOOK_LIST_SELECT)
     .eq("user_id", userId)
     .order("created_at", { ascending: false });
 

@@ -2,15 +2,36 @@ import { Suspense, lazy } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import AuthGuard from "./AuthGuard";
 import GuestGuard from "./GuestGuard";
+import LandingPage from "./pages/LandingPage";
+
+const loadHomePage = () => import("./pages/HomePage");
+
+function hasStoredSupabaseSession(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const key = window.localStorage.key(i);
+      if (key && key.startsWith("sb-") && key.endsWith("-auth-token")) {
+        return true;
+      }
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
+if (hasStoredSupabaseSession()) {
+  void loadHomePage();
+}
 
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 const SignupPage = lazy(() => import("./pages/SignupPage"));
 const ForgotPasswordPage = lazy(() => import("./pages/ForgotPasswordPage"));
 const OnboardingPage = lazy(() => import("./pages/OnboardingPage"));
-const HomePage = lazy(() => import("./pages/HomePage"));
+const HomePage = lazy(loadHomePage);
 const StatsPage = lazy(() => import("./pages/StatsPage"));
 const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"));
-const LandingPage = lazy(() => import("./pages/LandingPage"));
 const PrivacyPolicyPage = lazy(() => import("./pages/PrivacyPolicyPage"));
 
 function RouteFallback() {

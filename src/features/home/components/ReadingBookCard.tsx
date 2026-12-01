@@ -1,7 +1,6 @@
 import { Progress } from "@/components/ui/progress";
 import { calculateProgressValue } from "@/features/books/detail/lib/bookDetailFormRules";
 import { toProxiedThumbnailSrc } from "@/features/books/lib/thumbnailProxy";
-import { THUMB_SIZES } from "@/shared/constants/thumbnail";
 import type { UserBookWithInfo } from "@/shared/types/db";
 import { formatAuthor } from "@/shared/utils/formatAuthor";
 import BookItemMenu from "./BookItemMenu";
@@ -9,6 +8,7 @@ import ReadingQuickActions from "./ReadingQuickActions";
 
 type ReadingBookCardProps = {
   item: UserBookWithInfo;
+  isPriority?: boolean;
   onOpenBook: (userBookId: string) => void;
   showQuickActions: boolean;
   isUpdatingStatus: boolean;
@@ -22,6 +22,7 @@ type ReadingBookCardProps = {
 
 export default function ReadingBookCard({
   item,
+  isPriority = false,
   onOpenBook,
   showQuickActions,
   isUpdatingStatus,
@@ -41,6 +42,7 @@ export default function ReadingBookCard({
     totalPageCount,
   );
   const isDeletingCurrent = isDeleting && deletingUserBookId === item.id;
+  const thumbnailSrc = toProxiedThumbnailSrc(item.book.thumbnail);
 
   return (
     <article className="group border-border-default bg-bg-elevated hover:bg-bg-surface-hover active:bg-bg-surface-hover/80 has-[button[data-quick-action='true']:hover]:bg-bg-elevated has-[button[data-item-menu='true']:hover]:bg-bg-elevated has-[button[data-card-trigger='true']:focus-visible]:ring-ring relative h-100 w-full cursor-pointer overflow-hidden rounded-lg border p-0 text-left whitespace-normal transition-[background-color,transform] duration-150 active:scale-[0.99] has-[button[data-card-trigger='true']:focus-visible]:ring-2 has-[button[data-card-trigger='true']:focus-visible]:ring-offset-2">
@@ -56,20 +58,22 @@ export default function ReadingBookCard({
             />
           </div>
 
-          {item.book.thumbnail ? (
+          {thumbnailSrc ? (
             <>
               <img
-                src={toProxiedThumbnailSrc(item.book.thumbnail, THUMB_SIZES.SMALL)}
+                src={thumbnailSrc}
                 alt=""
                 aria-hidden="true"
                 loading="lazy"
+                fetchPriority="low"
                 decoding="async"
                 className="absolute inset-0 h-full w-full scale-110 object-cover blur-xl"
               />
               <img
-                src={toProxiedThumbnailSrc(item.book.thumbnail, THUMB_SIZES.LARGE)}
+                src={thumbnailSrc}
                 alt={item.book.title}
-                loading="lazy"
+                loading={isPriority ? "eager" : "lazy"}
+                fetchPriority={isPriority ? "high" : "auto"}
                 decoding="async"
                 className="relative h-full w-full object-contain"
               />

@@ -31,6 +31,35 @@ const ALLOWED_IMAGE_MIME_TYPES = new Set([
 
 /** @type {Map<string, Promise<string>>} */
 const inFlightThumbs = new Map();
+/** @type {Set<string>} */
+const syncedThumbUrls = new Set();
+const MAX_SYNCED_THUMB_CACHE = 2000;
+
+function syncBookThumbnailToStorage(originalSrc, publicUrl) {
+  if (!originalSrc || !publicUrl || originalSrc === publicUrl) return;
+  if (syncedThumbUrls.has(originalSrc)) return;
+
+  if (syncedThumbUrls.size >= MAX_SYNCED_THUMB_CACHE) {
+    syncedThumbUrls.clear();
+  }
+  syncedThumbUrls.add(originalSrc);
+
+  const supabaseAdmin = getSupabaseAdmin();
+  void supabaseAdmin
+    .from("books")
+    .update({ thumbnail: publicUrl })
+    .eq("thumbnail", originalSrc)
+    .then(({ error }) => {
+      if (error) {
+        syncedThumbUrls.delete(originalSrc);
+        console.warn("[thumbRoute] book thumbnail sync warning:", error.message);
+      }
+    })
+    .catch((err) => {
+      syncedThumbUrls.delete(originalSrc);
+      console.warn("[thumbRoute] book thumbnail sync failed:", err);
+    });
+}
 
 function assertAllowedSrc(src) {
   let url;
@@ -204,6 +233,7 @@ thumbRoute.get("/thumb", async (req, res) => {
 
   try {
     const publicUrl = await pending;
+    syncBookThumbnailToStorage(allowedSrc, publicUrl);
     res.setHeader("Cache-Control", "public, max-age=86400");
     return res.redirect(302, publicUrl);
   } catch (err) {

@@ -1,9 +1,15 @@
-import DetailFlowScene from "@/features/landing/components/DetailFlowScene";
-import HomeFlowScene from "@/features/landing/components/HomeFlowScene";
+import { Suspense, lazy } from "react";
 import SearchFlowScene from "@/features/landing/components/SearchFlowScene";
 import { useHeroSearchFlowMachine } from "@/features/landing/hooks/useHeroSearchFlowMachine";
 import { SCENE_VARIANTS } from "@/features/landing/lib/heroSearchFlowConstants";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+
+const HomeFlowScene = lazy(
+  () => import("@/features/landing/components/HomeFlowScene"),
+);
+const DetailFlowScene = lazy(
+  () => import("@/features/landing/components/DetailFlowScene"),
+);
 
 export default function LandingSearchFlowDemo() {
   const prefersReducedMotion = Boolean(useReducedMotion());
@@ -48,19 +54,23 @@ export default function LandingSearchFlowDemo() {
               />
             ) : null}
             {renderScene === "homeFlow" ? (
-              <HomeFlowScene
-                selectedBook={selectedBook}
-                homePhase={renderHomePhase}
-              />
+              <Suspense fallback={null}>
+                <HomeFlowScene
+                  selectedBook={selectedBook}
+                  homePhase={renderHomePhase}
+                />
+              </Suspense>
             ) : null}
             {renderScene === "detailFlow" ? (
-              <DetailFlowScene
-                selectedBook={selectedBook}
-                detailPhase={renderDetailPhase}
-                detailCurrentPageText={renderDetailCurrentPageText}
-                detailRating={renderDetailRating}
-                detailNotes={renderDetailNotes}
-              />
+              <Suspense fallback={null}>
+                <DetailFlowScene
+                  selectedBook={selectedBook}
+                  detailPhase={renderDetailPhase}
+                  detailCurrentPageText={renderDetailCurrentPageText}
+                  detailRating={renderDetailRating}
+                  detailNotes={renderDetailNotes}
+                />
+              </Suspense>
             ) : null}
           </motion.section>
         </AnimatePresence>

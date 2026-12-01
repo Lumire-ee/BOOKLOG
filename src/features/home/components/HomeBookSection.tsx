@@ -55,10 +55,11 @@ export default function HomeBookSection({
           <>
             {isCardLayout ? (
               <div className="grid w-full min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {items.map((item) => (
+                {items.map((item, index) => (
                   <ReadingBookCard
                     key={item.id}
                     item={item}
+                    isPriority={index < 3}
                     onOpenBook={onOpenBook}
                     showQuickActions={showQuickActions}
                     isUpdatingStatus={isUpdatingStatus}
