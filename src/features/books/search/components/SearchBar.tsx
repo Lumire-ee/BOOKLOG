@@ -7,6 +7,7 @@ interface SearchBarProps {
   onChange: (value: string) => void;
   onSubmit: () => void;
   onFocus: () => void;
+  autoFocus?: boolean;
 }
 
 export default function SearchBar({
@@ -14,6 +15,7 @@ export default function SearchBar({
   onChange,
   onSubmit,
   onFocus,
+  autoFocus = false,
 }: SearchBarProps) {
   return (
     <div className="border-accent-indigo/65 bg-bg-surface flex items-center rounded-full border-2 px-3 py-1.5 sm:px-4 sm:py-2">
@@ -29,6 +31,7 @@ export default function SearchBar({
         autoCorrect="off"
         autoCapitalize="off"
         spellCheck={false}
+        autoFocus={autoFocus}
         placeholder="책 제목 또는 저자를 입력해주세요."
         value={query}
         onChange={(e) => onChange(e.target.value)}

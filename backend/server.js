@@ -79,11 +79,13 @@ const { thumbRoute } = await import("./thumbRoute.js");
 const { userBookRoute } = await import("./userBookRoute.js");
 const { accountRoute } = await import("./accountRoute.js");
 const { bookSearchRoute } = await import("./bookSearchRoute.js");
+const { nearbyLibraryRoute } = await import("./nearbyLibraryRoute.js");
 
 app.use("/api", thumbRoute);
 app.use("/api", userBookRoute);
 app.use("/api", accountRoute);
 app.use("/api", bookSearchRoute);
+app.use("/api", nearbyLibraryRoute);
 
 app.use((_req, res) => {
   res.status(404).json({ code: "not_found", error: "Not found" });

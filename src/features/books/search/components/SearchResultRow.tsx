@@ -5,12 +5,14 @@ import { BookPlus } from "lucide-react";
 
 interface SearchResultRowProps {
   book: SearchBook;
+  isActive?: boolean;
   onHover: () => void;
   onSelect: () => void;
 }
 
 export default function SearchResultRow({
   book,
+  isActive = false,
   onHover,
   onSelect,
 }: SearchResultRowProps) {
@@ -24,6 +26,11 @@ export default function SearchResultRow({
           : book.author
       }
       onHover={onHover}
+      className={
+        isActive
+          ? "bg-bg-surface-hover ring-accent-indigo/35 rounded-lg ring-1"
+          : undefined
+      }
       right={
         <Button
           type="button"
