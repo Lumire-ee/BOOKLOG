@@ -4,6 +4,39 @@ export const bookSearchRoute = express.Router();
 
 const KAKAO_TIMEOUT_MS = 5_000;
 const MAX_QUERY_LENGTH = 100;
+const SEARCH_CACHE_TTL_MS = 15 * 60 * 1000; // 15분
+const MAX_SEARCH_CACHE_ENTRIES = 500;
+
+/** @type {Map<string, { expiresAt: number, value: { items: unknown[], total: number } }>} */
+const searchCache = new Map();
+
+function getSearchCache(key) {
+  const entry = searchCache.get(key);
+  if (!entry) return undefined;
+  if (Date.now() > entry.expiresAt) {
+    searchCache.delete(key);
+    return undefined;
+  }
+  // LRU 갱신: 최근 조회된 항목을 Map 끝으로 이동
+  searchCache.delete(key);
+  searchCache.set(key, entry);
+  return entry.value;
+}
+
+function setSearchCache(key, value) {
+  if (searchCache.has(key)) {
+    searchCache.delete(key);
+  } else if (searchCache.size >= MAX_SEARCH_CACHE_ENTRIES) {
+    const oldestKey = searchCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      searchCache.delete(oldestKey);
+    }
+  }
+  searchCache.set(key, {
+    expiresAt: Date.now() + SEARCH_CACHE_TTL_MS,
+    value,
+  });
+}
 
 bookSearchRoute.get("/books", async (req, res) => {
   const rawQuery = req.query.query;
@@ -20,6 +53,13 @@ bookSearchRoute.get("/books", async (req, res) => {
       code: "invalid_query",
       error: `Query must be between 1 and ${MAX_QUERY_LENGTH} characters`,
     });
+  }
+
+  const cacheKey = query.toLowerCase();
+  const cached = getSearchCache(cacheKey);
+  if (cached) {
+    res.setHeader("X-Search-Cache", "HIT");
+    return res.json(cached);
   }
 
   const kakaoApiKey = process.env.KAKAO_REST_API_KEY;
@@ -68,10 +108,14 @@ bookSearchRoute.get("/books", async (req, res) => {
       isbn: doc.isbn || "",
     }));
 
-    return res.json({
+    const payload = {
       items: mappedItems,
       total: data?.meta?.total_count || 0,
-    });
+    };
+
+    setSearchCache(cacheKey, payload);
+    res.setHeader("X-Search-Cache", "MISS");
+    return res.json(payload);
   } catch (err) {
     if (err?.name === "TimeoutError") {
       console.error("[bookSearchRoute] Kakao API timeout");

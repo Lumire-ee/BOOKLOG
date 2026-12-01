@@ -33,3 +33,11 @@ research-reports/
 
 # Separate mobile native app repository
 /mobile/
+
+# Markdown docs (keep README.md)
+*.md
+!README.md
+
+# E2E test screenshots
+artifacts/e2e-screenshots/*.png
+

@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -15,6 +15,7 @@ import { useToast } from "@/hooks/useToast";
 import { useBookDetailNavigation } from "@/features/books/detail/hooks/useBookDetailNavigation";
 import { toProxiedThumbnailSrc } from "@/features/books/lib/thumbnailProxy";
 import { searchCombinedBooks } from "@/features/books/search/api/searchCombinedBooks";
+import { useDebouncedValue } from "@/features/books/search/hooks/useDebouncedValue";
 import { generateBookKey } from "@/features/books/search/lib/merge";
 import type { SearchBook } from "@/features/books/search/lib/types";
 import SearchBar from "@/features/books/search/components/SearchBar";
@@ -24,6 +25,8 @@ import { useNearbyLibraryPreference } from "@/features/books/search/hooks/useNea
 
 const INITIAL_VISIBLE_COUNT = 10;
 const LOAD_MORE_STEP = 10;
+const AUTO_SEARCH_DEBOUNCE_MS = 350;
+const AUTO_SEARCH_MIN_LENGTH = 2;
 const RECENT_SEARCH_STORAGE_KEY = "booklog:recent-search-queries";
 const MAX_RECENT_QUERIES = 6;
 
@@ -68,8 +71,14 @@ export default function SearchPage() {
   const { openBook: openBookDetail } = useBookDetailNavigation();
   const { registerBookToast, errorToast } = useToast();
 
-  const submittedQuery = (searchParams.get("q") ?? "").trim();
-  const [query, setQuery] = useState(submittedQuery);
+  const urlQuery = (searchParams.get("q") ?? "").trim();
+  const [query, setQuery] = useState(urlQuery);
+  const [settledQuery, setSettledQuery] = useState(urlQuery);
+  const [manualQuery, setManualQuery] = useState<string | null>(
+    urlQuery || null,
+  );
+  const queryRef = useRef(urlQuery);
+  const isComposingRef = useRef(false);
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_COUNT);
   const [recentQueries, setRecentQueries] = useState<string[]>(() =>
@@ -77,23 +86,43 @@ export default function SearchPage() {
   );
   const nearbyLibrary = useNearbyLibraryPreference();
 
+  const trimmedQuery = query.trim();
+  const debouncedQuery = useDebouncedValue(
+    settledQuery,
+    AUTO_SEARCH_DEBOUNCE_MS,
+  );
+  const autoQuery =
+    trimmedQuery.length >= AUTO_SEARCH_MIN_LENGTH &&
+    debouncedQuery.length >= AUTO_SEARCH_MIN_LENGTH
+      ? debouncedQuery
+      : "";
+  const activeQuery = manualQuery !== null ? manualQuery : autoQuery;
+
+  useEffect(() => {
+    if (manualQuery !== null || !autoQuery || autoQuery === urlQuery) return;
+    setSearchParams({ q: autoQuery }, { replace: true });
+  }, [autoQuery, manualQuery, setSearchParams, urlQuery]);
+
   const {
     data: books = [],
     isFetching,
+    isPlaceholderData,
     isError,
     error: queryError,
     refetch,
   } = useQuery({
-    queryKey: ["bookSearch", submittedQuery, false],
+    queryKey: ["bookSearch", activeQuery, false],
     queryFn: ({ signal }) =>
-      searchCombinedBooks(submittedQuery, { includeVariants: false, signal }),
-    enabled: Boolean(submittedQuery),
+      searchCombinedBooks(activeQuery, { includeVariants: false, signal }),
+    enabled: Boolean(activeQuery),
+    placeholderData: keepPreviousData,
     staleTime: 60_000,
   });
 
-  const loading = Boolean(submittedQuery) && isFetching;
-  const visibleBooks = books.slice(0, visibleCount);
-  const hasMore = books.length > visibleCount;
+  const resultBooks = activeQuery ? books : [];
+  const loading = Boolean(activeQuery) && isFetching && resultBooks.length === 0;
+  const visibleBooks = resultBooks.slice(0, visibleCount);
+  const hasMore = resultBooks.length > visibleCount;
 
   function handleBack() {
     if (window.history.length > 1) {
@@ -127,16 +156,44 @@ export default function SearchPage() {
     saveRecentQueries([]);
   }
 
+  function handleQueryChange(nextValue: string) {
+    queryRef.current = nextValue;
+    setQuery(nextValue);
+    setManualQuery(null);
+    setExpandedKey(null);
+    setVisibleCount(INITIAL_VISIBLE_COUNT);
+
+    const nextTrimmed = nextValue.trim();
+    if (!isComposingRef.current) {
+      setSettledQuery(nextTrimmed);
+    }
+    if (!nextTrimmed && urlQuery) {
+      setSearchParams({}, { replace: true });
+    }
+  }
+
+  function handleCompositionStart() {
+    isComposingRef.current = true;
+  }
+
+  function handleCompositionEnd() {
+    isComposingRef.current = false;
+    setSettledQuery(queryRef.current.trim());
+  }
+
   function runSearch(rawQuery: string) {
     const trimmed = rawQuery.trim();
     if (!trimmed) return;
 
-    const isSameErrorRetry = trimmed === submittedQuery && isError;
+    const isSameErrorRetry = trimmed === activeQuery && isError;
+    queryRef.current = trimmed;
     setQuery(trimmed);
+    setSettledQuery(trimmed);
+    setManualQuery(trimmed);
     recordRecentQuery(trimmed);
     setExpandedKey(null);
     setVisibleCount(INITIAL_VISIBLE_COUNT);
-    setSearchParams({ q: trimmed }, { replace: Boolean(submittedQuery) });
+    setSearchParams({ q: trimmed }, { replace: Boolean(urlQuery) });
 
     if (isSameErrorRetry) {
       void refetch();
@@ -147,7 +204,17 @@ export default function SearchPage() {
     runSearch(query);
   }
 
+  function handleToggleExpand(key: string) {
+    if (expandedKey !== key && activeQuery) {
+      recordRecentQuery(activeQuery);
+    }
+    setExpandedKey((prev) => (prev === key ? null : key));
+  }
+
   async function handleRegister(book: SearchBook) {
+    if (activeQuery) {
+      recordRecentQuery(activeQuery);
+    }
     try {
       await registerBookToast(book, {
         onOpenDetail: (userBookId) => {
@@ -178,9 +245,11 @@ export default function SearchPage() {
             <div className="min-w-0 flex-1">
               <SearchBar
                 query={query}
-                onChange={setQuery}
+                onChange={handleQueryChange}
                 onSubmit={handleSubmit}
                 onFocus={() => {}}
+                onCompositionStart={handleCompositionStart}
+                onCompositionEnd={handleCompositionEnd}
                 autoFocus
               />
             </div>
@@ -197,7 +266,7 @@ export default function SearchPage() {
       </header>
 
       <main className="mx-auto w-full max-w-3xl min-w-0 flex-1 px-4 pt-4 pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(1.5rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))]">
-        {!submittedQuery ? (
+        {!activeQuery ? (
           recentQueries.length > 0 ? (
             <section aria-label="최근 검색어" className="min-w-0 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
@@ -281,16 +350,20 @@ export default function SearchPage() {
               다시 시도
             </Button>
           </div>
-        ) : books.length === 0 ? (
+        ) : resultBooks.length === 0 ? (
           <div className="py-20 text-center">
             <p className="typo-label-md text-text-secondary whitespace-pre-line">
               {"검색 결과가 없습니다.\n다른 키워드로 다시 시도해보세요."}
             </p>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div
+            className={`space-y-3 transition-opacity ${
+              isPlaceholderData ? "opacity-70" : ""
+            }`}
+          >
             <p className="typo-caption text-text-tertiary px-1">
-              검색 결과 {books.length}건
+              검색 결과 {resultBooks.length}건
             </p>
 
             <ul className="space-y-2.5">
@@ -308,9 +381,7 @@ export default function SearchPage() {
                       <button
                         type="button"
                         aria-expanded={isExpanded}
-                        onClick={() =>
-                          setExpandedKey((prev) => (prev === key ? null : key))
-                        }
+                        onClick={() => handleToggleExpand(key)}
                         className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left focus-visible:outline-none"
                       >
                         {thumbnailSrc ? (
@@ -402,7 +473,7 @@ export default function SearchPage() {
                   }
                   className="w-full max-w-xs"
                 >
-                  더 보기 ({visibleBooks.length} / {books.length})
+                  더 보기 ({visibleBooks.length} / {resultBooks.length})
                 </Button>
               </div>
             ) : null}

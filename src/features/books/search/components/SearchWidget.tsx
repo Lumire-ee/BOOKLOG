@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/useToast";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { searchCombinedBooks } from "../api/searchCombinedBooks";
+import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import type { SearchBook } from "../lib/types";
 import SearchBar from "./SearchBar";
 import SearchDropdownSkeleton from "./SearchDropdownSkeleton";
@@ -15,6 +16,8 @@ import NearbyLibraryToggle from "./NearbyLibraryToggle";
 import { useNearbyLibraryPreference } from "../hooks/useNearbyLibraryPreference";
 
 const PAGE_SIZE = 5;
+const AUTO_SEARCH_DEBOUNCE_MS = 350;
+const AUTO_SEARCH_MIN_LENGTH = 2;
 const EMPTY_QUERY_ERROR =
   "찾으시는 책이 무엇인가요?\n제목이나 저자를 입력해보세요";
 
@@ -31,7 +34,10 @@ export default function SearchWidget({
 }: Props) {
   const { errorToast } = useToast();
   const [query, setQuery] = useState("");
-  const [submittedQuery, setSubmittedQuery] = useState("");
+  const [settledQuery, setSettledQuery] = useState("");
+  const [manualQuery, setManualQuery] = useState<string | null>(null);
+  const queryRef = useRef("");
+  const isComposingRef = useRef(false);
   const includeVariants = false;
   const [open, setOpen] = useState(false);
   const [hasSubmitted, setHasSubmitted] = useState(false);
@@ -39,53 +45,68 @@ export default function SearchWidget({
   const [hoveredBook, setHoveredBook] = useState<SearchBook | null>(null);
   const nearbyLibrary = useNearbyLibraryPreference();
 
+  const trimmedQuery = query.trim();
+  const debouncedQuery = useDebouncedValue(
+    settledQuery,
+    AUTO_SEARCH_DEBOUNCE_MS,
+  );
+  const autoQuery =
+    trimmedQuery.length >= AUTO_SEARCH_MIN_LENGTH &&
+    debouncedQuery.length >= AUTO_SEARCH_MIN_LENGTH
+      ? debouncedQuery
+      : "";
+  const activeQuery = manualQuery !== null ? manualQuery : autoQuery;
+
   const {
     data: books = [],
     isFetching,
+    isPlaceholderData,
     isError,
     error: queryError,
     refetch,
   } = useQuery({
-    queryKey: ["bookSearch", submittedQuery, includeVariants],
+    queryKey: ["bookSearch", activeQuery, includeVariants],
     queryFn: ({ signal }) =>
-      searchCombinedBooks(submittedQuery, { includeVariants, signal }),
-    enabled: Boolean(submittedQuery),
+      searchCombinedBooks(activeQuery, { includeVariants, signal }),
+    enabled: Boolean(activeQuery),
+    placeholderData: keepPreviousData,
     staleTime: 60_000,
   });
 
-  const loading = Boolean(submittedQuery) && isFetching;
+  const hasActiveQuery = Boolean(activeQuery);
+  const resultBooks = hasActiveQuery ? books : [];
+  const loading = hasActiveQuery && isFetching && resultBooks.length === 0;
   const error =
-    hasSubmitted && !submittedQuery
+    hasSubmitted && !activeQuery
       ? EMPTY_QUERY_ERROR
-      : isError
+      : hasActiveQuery && isError
         ? queryError instanceof Error
           ? queryError.message
           : "검색 중 오류가 발생했습니다."
         : undefined;
 
-  const hasResults = Boolean(submittedQuery) && books.length > 0;
-  const activeBook = hoveredBook ?? (hasResults ? books[0] : null);
-  const isViewingSubmittedQuery = query.trim() === submittedQuery;
+  const hasResults = hasActiveQuery && resultBooks.length > 0;
+  const activeBook = hoveredBook ?? (hasResults ? resultBooks[0] : null);
   const showErrorState =
-    hasSubmitted &&
-    isViewingSubmittedQuery &&
+    (hasSubmitted || hasActiveQuery) &&
     !loading &&
     Boolean(error) &&
     !hasResults;
   const showEmptyState =
-    hasSubmitted &&
-    isViewingSubmittedQuery &&
-    !loading &&
+    hasActiveQuery &&
+    !isFetching &&
     !error &&
     !hasResults &&
-    submittedQuery.length > 0;
+    activeQuery.length > 0;
   const shouldShowDropdown =
     open && (loading || hasResults || showErrorState || showEmptyState);
 
-  const totalPages = Math.ceil(books.length / PAGE_SIZE);
-  const visibleBooks = books.slice(
-    pageIndex * PAGE_SIZE,
-    (pageIndex + 1) * PAGE_SIZE,
+  const totalPages = Math.ceil(resultBooks.length / PAGE_SIZE);
+  const safePageIndex =
+    totalPages > 0 ? Math.min(pageIndex, totalPages - 1) : 0;
+  const visibleBooks = resultBooks.slice(
+    safePageIndex * PAGE_SIZE,
+    (safePageIndex + 1) * PAGE_SIZE,
   );
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -121,12 +142,37 @@ export default function SearchWidget({
     };
   }, [open]);
 
-  function handleSubmit() {
-    const trimmedQuery = query.trim();
-    const shouldRefetchSameQuery =
-      Boolean(trimmedQuery) && trimmedQuery === submittedQuery && isError;
+  function handleQueryChange(nextValue: string) {
+    queryRef.current = nextValue;
+    setQuery(nextValue);
+    setManualQuery(null);
+    setHasSubmitted(false);
+    setPageIndex(0);
+    setHoveredBook(null);
+    if (!isComposingRef.current) {
+      setSettledQuery(nextValue.trim());
+    }
+    if (nextValue.trim().length > 0) {
+      setOpen(true);
+    }
+  }
 
-    setSubmittedQuery(trimmedQuery);
+  function handleCompositionStart() {
+    isComposingRef.current = true;
+  }
+
+  function handleCompositionEnd() {
+    isComposingRef.current = false;
+    setSettledQuery(queryRef.current.trim());
+  }
+
+  function handleSubmit() {
+    const trimmed = query.trim();
+    const shouldRefetchSameQuery =
+      Boolean(trimmed) && trimmed === activeQuery && isError;
+
+    setManualQuery(trimmed);
+    setSettledQuery(trimmed);
     setHasSubmitted(true);
     setPageIndex(0);
     setHoveredBook(null);
@@ -172,9 +218,11 @@ export default function SearchWidget({
       <div className="hidden md:block">
         <SearchBar
           query={query}
-          onChange={setQuery}
+          onChange={handleQueryChange}
           onSubmit={handleSubmit}
           onFocus={() => setOpen(true)}
+          onCompositionStart={handleCompositionStart}
+          onCompositionEnd={handleCompositionEnd}
         />
 
         <NearbyLibraryToggle
@@ -199,7 +247,11 @@ export default function SearchWidget({
           ) : hasResults ? (
             <>
               {/* Left / List, Pagination */}
-              <div className="flex w-full min-w-0 flex-col md:w-[55%]">
+              <div
+                className={`flex w-full min-w-0 flex-col transition-opacity md:w-[55%] ${
+                  isPlaceholderData ? "opacity-70" : ""
+                }`}
+              >
                 <div className="flex-1 overflow-y-auto md:overflow-hidden md:pr-2">
                   <SearchResultList
                     results={visibleBooks}
@@ -216,20 +268,20 @@ export default function SearchWidget({
                         type="button"
                         aria-label="이전 페이지"
                         className="cursor-pointer"
-                        disabled={pageIndex === 0}
-                        onClick={() => setPageIndex((p) => p - 1)}
+                        disabled={safePageIndex === 0}
+                        onClick={() => setPageIndex(safePageIndex - 1)}
                       >
                         <ChevronLeft />
                       </Button>
                       <span className="typo-body-sm flex px-2">
-                        {pageIndex + 1} - {totalPages}
+                        {safePageIndex + 1} - {totalPages}
                       </span>
                       <Button
                         type="button"
                         aria-label="다음 페이지"
                         className="cursor-pointer"
-                        disabled={pageIndex === totalPages - 1}
-                        onClick={() => setPageIndex((p) => p + 1)}
+                        disabled={safePageIndex === totalPages - 1}
+                        onClick={() => setPageIndex(safePageIndex + 1)}
                       >
                         <ChevronRight />
                       </Button>

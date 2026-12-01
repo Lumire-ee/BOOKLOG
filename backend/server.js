@@ -60,7 +60,7 @@ app.use(
       }
       callback(Object.assign(new Error("CORS origin not allowed"), { status: 403 }));
     },
-    methods: ["GET", "PATCH", "DELETE", "OPTIONS"],
+    methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
   }),
 );
@@ -80,12 +80,14 @@ const { userBookRoute } = await import("./userBookRoute.js");
 const { accountRoute } = await import("./accountRoute.js");
 const { bookSearchRoute } = await import("./bookSearchRoute.js");
 const { nearbyLibraryRoute } = await import("./nearbyLibraryRoute.js");
+const { discoverRoute } = await import("./discoverRoute.js");
 
 app.use("/api", thumbRoute);
 app.use("/api", userBookRoute);
 app.use("/api", accountRoute);
 app.use("/api", bookSearchRoute);
 app.use("/api", nearbyLibraryRoute);
+app.use("/api", discoverRoute);
 
 app.use((_req, res) => {
   res.status(404).json({ code: "not_found", error: "Not found" });

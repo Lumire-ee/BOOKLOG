@@ -30,6 +30,7 @@ const SignupPage = lazy(() => import("./pages/SignupPage"));
 const ForgotPasswordPage = lazy(() => import("./pages/ForgotPasswordPage"));
 const OnboardingPage = lazy(() => import("./pages/OnboardingPage"));
 const HomePage = lazy(loadHomePage);
+const DiscoverPage = lazy(() => import("./pages/DiscoverPage"));
 const SearchPage = lazy(() => import("./pages/SearchPage"));
 const StatsPage = lazy(() => import("./pages/StatsPage"));
 const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"));
@@ -97,6 +98,14 @@ export default function AppRouter() {
           element={
             <AuthGuard redirectTo="/">
               <HomePage />
+            </AuthGuard>
+          }
+        />
+        <Route
+          path="/discover"
+          element={
+            <AuthGuard redirectTo="/">
+              <DiscoverPage />
             </AuthGuard>
           }
         />

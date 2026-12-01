@@ -14,6 +14,7 @@ import {
   fetchNearbyLibraries,
   formatDistance,
 } from "../api/nearbyLibraryApi";
+import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import type {
   GeolocationStatus,
   UserCoordinates,
@@ -36,18 +37,20 @@ export default function NearbyLibraryPanel({
   geoError,
 }: NearbyLibraryPanelProps) {
   const isbn13 = extractIsbn13(book?.isbn);
-  const canQuery = Boolean(enabled && isbn13 && coords);
+  const debouncedIsbn13 = useDebouncedValue(isbn13, 300);
+  const isDebouncingIsbn = Boolean(isbn13) && isbn13 !== debouncedIsbn13;
+  const canQuery = Boolean(enabled && debouncedIsbn13 && coords);
 
   const { data, isFetching, isError, error } = useQuery({
     queryKey: [
       "nearbyLibraries",
-      isbn13,
+      debouncedIsbn13,
       coords ? coords.lat.toFixed(2) : null,
       coords ? coords.lng.toFixed(2) : null,
     ],
     queryFn: ({ signal }) =>
       fetchNearbyLibraries({
-        isbn13,
+        isbn13: debouncedIsbn13,
         lat: coords!.lat,
         lng: coords!.lng,
         limit: 5,
@@ -93,7 +96,7 @@ export default function NearbyLibraryPanel({
         <p className="typo-caption text-status-danger">
           {geoError ?? "위치 정보를 확인할 수 없습니다."}
         </p>
-      ) : isFetching ? (
+      ) : isFetching || isDebouncingIsbn ? (
         <div className="typo-caption text-text-secondary flex items-center gap-1.5 py-2">
           <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
           근처 도서관 소장 정보를 조회 중입니다...

@@ -155,9 +155,49 @@ function calculateDistanceMeters(lat1, lng1, lat2, lng2) {
   return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
 }
 
+const SIDO_CENTROIDS = [
+  { regionCode: "11", sido: "서울특별시", lat: 37.5665, lng: 126.978 },
+  { regionCode: "21", sido: "부산광역시", lat: 35.1796, lng: 129.0756 },
+  { regionCode: "22", sido: "대구광역시", lat: 35.8714, lng: 128.6014 },
+  { regionCode: "23", sido: "인천광역시", lat: 37.4563, lng: 126.7052 },
+  { regionCode: "24", sido: "광주광역시", lat: 35.1595, lng: 126.8526 },
+  { regionCode: "25", sido: "대전광역시", lat: 36.3504, lng: 127.3845 },
+  { regionCode: "26", sido: "울산광역시", lat: 35.5384, lng: 129.3114 },
+  { regionCode: "29", sido: "세종특별자치시", lat: 36.4801, lng: 127.289 },
+  { regionCode: "31", sido: "경기도", lat: 37.2752, lng: 127.0095 },
+  { regionCode: "32", sido: "강원특별자치도", lat: 37.8854, lng: 127.7298 },
+  { regionCode: "33", sido: "충청북도", lat: 36.6357, lng: 127.4917 },
+  { regionCode: "34", sido: "충청남도", lat: 36.6588, lng: 126.6728 },
+  { regionCode: "35", sido: "전북특별자치도", lat: 35.8203, lng: 127.1088 },
+  { regionCode: "36", sido: "전라남도", lat: 34.8161, lng: 126.4629 },
+  { regionCode: "37", sido: "경상북도", lat: 36.576, lng: 128.5056 },
+  { regionCode: "38", sido: "경상남도", lat: 35.2383, lng: 128.6924 },
+  { regionCode: "39", sido: "제주특별자치도", lat: 33.4996, lng: 126.5312 },
+];
+
+function resolveRegionFallbackByCoords(lat, lng) {
+  // 대한민국 대략적 영역(위도 33~39, 경도 124~132) 밖이면 null
+  if (lat < 33 || lat > 39 || lng < 124 || lng > 132) return null;
+
+  let nearest = SIDO_CENTROIDS[0];
+  let minDistance = Infinity;
+  for (const item of SIDO_CENTROIDS) {
+    const dist = calculateDistanceMeters(lat, lng, item.lat, item.lng);
+    if (dist < minDistance) {
+      minDistance = dist;
+      nearest = item;
+    }
+  }
+  return {
+    sido: nearest.sido,
+    gungu: "",
+    regionCode: nearest.regionCode,
+  };
+}
+
 async function resolveRegionByKakao(lat, lng) {
   const kakaoApiKey = process.env.KAKAO_REST_API_KEY;
-  if (!kakaoApiKey) return null;
+  if (!kakaoApiKey) return resolveRegionFallbackByCoords(lat, lng);
 
   const roundedKey = `region:${lat.toFixed(2)},${lng.toFixed(2)}`;
   const cached = getCached(roundedKey);
@@ -167,25 +207,32 @@ async function resolveRegionByKakao(lat, lng) {
     String(lng),
   )}&y=${encodeURIComponent(String(lat))}`;
 
-  const response = await fetch(url, {
-    headers: { Authorization: `KakaoAK ${kakaoApiKey}` },
-    signal: AbortSignal.timeout(EXTERNAL_TIMEOUT_MS),
-  });
-  if (!response.ok) return null;
+  try {
+    const response = await fetch(url, {
+      headers: { Authorization: `KakaoAK ${kakaoApiKey}` },
+      signal: AbortSignal.timeout(EXTERNAL_TIMEOUT_MS),
+    });
+    if (!response.ok) {
+      return resolveRegionFallbackByCoords(lat, lng);
+    }
 
-  const data = await response.json();
-  const doc =
-    data?.documents?.find((d) => d.region_type === "H") ??
-    data?.documents?.[0];
-  if (!doc) return null;
+    const data = await response.json();
+    const doc =
+      data?.documents?.find((d) => d.region_type === "H") ??
+      data?.documents?.[0];
+    if (!doc) return resolveRegionFallbackByCoords(lat, lng);
 
-  const sido = doc.region_1depth_name || "";
-  const gungu = doc.region_2depth_name || "";
-  const regionCode = SIDO_TO_REGION_CODE.get(sido) ?? null;
+    const sido = doc.region_1depth_name || "";
+    const gungu = doc.region_2depth_name || "";
+    const regionCode = SIDO_TO_REGION_CODE.get(sido) ?? null;
+    if (!regionCode) return resolveRegionFallbackByCoords(lat, lng);
 
-  const result = { sido, gungu, regionCode };
-  setCached(roundedKey, result);
-  return result;
+    const result = { sido, gungu, regionCode };
+    setCached(roundedKey, result);
+    return result;
+  } catch {
+    return resolveRegionFallbackByCoords(lat, lng);
+  }
 }
 
 async function fetchLibrariesHoldingBook(authKey, isbn13, regionCode) {
@@ -206,6 +253,12 @@ async function fetchLibrariesHoldingBook(authKey, isbn13, regionCode) {
   }
 
   const data = await response.json();
+  if (data?.response?.error) {
+    throw Object.assign(new Error(String(data.response.error)), {
+      status: 502,
+      code: data.response.errCode || "data4library_error",
+    });
+  }
   const rawLibs = data?.response?.libs;
   const libs = Array.isArray(rawLibs) ? rawLibs : rawLibs ? [rawLibs] : [];
   return libs
@@ -534,8 +587,11 @@ nearbyLibraryRoute.get("/libraries/nearby", async (req, res) => {
     }
     console.error("[nearbyLibraryRoute] Failed to fetch nearby libraries:", err);
     return res.status(502).json({
-      code: "upstream_error",
-      error: "근처 도서관 정보를 불러오지 못했습니다.",
+      code: err?.code || "upstream_error",
+      error:
+        err?.code && err?.message
+          ? `도서관 정보나루 오류: ${err.message}`
+          : "근처 도서관 정보를 불러오지 못했습니다.",
     });
   }
 });

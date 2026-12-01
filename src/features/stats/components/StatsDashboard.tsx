@@ -4,13 +4,16 @@ import {
   computeRatingCountAxisMax,
 } from "@/features/stats/lib/stats";
 import type { ReadingStats } from "@/features/stats/lib/types";
+import GenreDistributionSection from "@/features/stats/components/GenreDistributionSection";
 import MonthlyCompletedSection from "@/features/stats/components/MonthlyCompletedSection";
 import RatingDistributionSection from "@/features/stats/components/RatingDistributionSection";
 import StatsDashboardSkeleton from "@/features/stats/components/StatsDashboardSkeleton";
 import SummaryCardsSection from "@/features/stats/components/SummaryCardsSection";
+import type { UserBookWithInfo } from "@/shared/types/db";
 
 type StatsDashboardProps = {
   stats: ReadingStats;
+  userBooks: UserBookWithInfo[];
   hasBooks: boolean;
   loading: boolean;
   isError: boolean;
@@ -19,6 +22,7 @@ type StatsDashboardProps = {
 
 export default function StatsDashboard({
   stats,
+  userBooks,
   hasBooks,
   loading,
   isError,
@@ -68,6 +72,8 @@ export default function StatsDashboard({
           countAxisMax={monthlyCountAxisMax}
         />
       </section>
+
+      <GenreDistributionSection userBooks={userBooks} />
     </div>
   );
 }

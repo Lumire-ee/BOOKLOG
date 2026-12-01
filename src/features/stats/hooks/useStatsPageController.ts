@@ -7,12 +7,14 @@ import { useAuth } from "@/features/auth/hooks/useAuth";
 import { computeReadingStats } from "@/features/stats/lib/stats";
 import type { ReadingStats } from "@/features/stats/lib/types";
 import { useUserBooks } from "@/hooks/useUserBooks";
+import type { UserBookWithInfo } from "@/shared/types/db";
 
 type UseStatsPageControllerResult = {
   user: User | null;
   authLoading: boolean;
   isLoggingOut: boolean;
   onLogout: () => Promise<void>;
+  userBooks: UserBookWithInfo[];
   stats: ReadingStats;
   hasBooks: boolean;
   booksLoading: boolean;
@@ -50,6 +52,7 @@ export function useStatsPageController(): UseStatsPageControllerResult {
     authLoading,
     isLoggingOut,
     onLogout,
+    userBooks,
     stats,
     hasBooks,
     booksLoading,

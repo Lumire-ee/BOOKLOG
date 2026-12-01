@@ -66,9 +66,46 @@ const USER_BOOK_LIST_SELECT = `
     thumbnail,
     publisher,
     page_count,
+    kdc_code,
+    genre,
     created_at
   )
 `;
+
+const USER_BOOK_LIST_FALLBACK_SELECT = `
+  id,
+  user_id,
+  book_id,
+  folder_id,
+  status,
+  start_date,
+  end_date,
+  current_page,
+  rating,
+  created_at,
+  page_count_override,
+  book:books(
+    id,
+    isbn,
+    title,
+    author,
+    thumbnail,
+    publisher,
+    page_count,
+    created_at
+  )
+`;
+
+function isMissingColumnError(
+  error: { code?: string; message?: string } | null,
+): boolean {
+  if (!error) return false;
+  if (error.code === "42703") return true;
+  return (
+    typeof error.message === "string" &&
+    /does not exist/i.test(error.message)
+  );
+}
 
 export async function fetchUserBooks(userId: string) {
   const { data, error } = await supabase
@@ -76,6 +113,17 @@ export async function fetchUserBooks(userId: string) {
     .select(USER_BOOK_LIST_SELECT)
     .eq("user_id", userId)
     .order("created_at", { ascending: false });
+
+  if (error && isMissingColumnError(error)) {
+    const fallbackResult = await supabase
+      .from("user_books")
+      .select(USER_BOOK_LIST_FALLBACK_SELECT)
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false });
+
+    if (fallbackResult.error) throw fallbackResult.error;
+    return (fallbackResult.data ?? []) as unknown as UserBookWithInfo[];
+  }
 
   if (error) throw error;
 

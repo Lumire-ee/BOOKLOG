@@ -66,7 +66,7 @@ export default function HomeHeader({
 
           <nav
             aria-label="주요 메뉴"
-            className="absolute left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 p-0.5 sm:static sm:ml-6 sm:translate-x-0 sm:gap-4 sm:p-1"
+            className="absolute left-1/2 z-10 flex -translate-x-1/2 items-center gap-0.5 p-0.5 sm:static sm:ml-6 sm:translate-x-0 sm:gap-4 sm:p-1"
           >
             <NavLink
               to="/home"
@@ -74,6 +74,12 @@ export default function HomeHeader({
               className={({ isActive }) => headerNavLinkClass(isActive)}
             >
               홈
+            </NavLink>
+            <NavLink
+              to="/discover"
+              className={({ isActive }) => headerNavLinkClass(isActive)}
+            >
+              추천
             </NavLink>
             <NavLink
               to="/stats"
@@ -84,7 +90,7 @@ export default function HomeHeader({
           </nav>
         </div>
 
-        <div className="flex shrink-0 items-center justify-end gap-2">
+        <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-2">
           <ThemeToggleButton />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

@@ -7,6 +7,8 @@ interface SearchBarProps {
   onChange: (value: string) => void;
   onSubmit: () => void;
   onFocus: () => void;
+  onCompositionStart?: () => void;
+  onCompositionEnd?: () => void;
   autoFocus?: boolean;
 }
 
@@ -15,6 +17,8 @@ export default function SearchBar({
   onChange,
   onSubmit,
   onFocus,
+  onCompositionStart,
+  onCompositionEnd,
   autoFocus = false,
 }: SearchBarProps) {
   return (
@@ -35,6 +39,8 @@ export default function SearchBar({
         placeholder="책 제목 또는 저자를 입력해주세요."
         value={query}
         onChange={(e) => onChange(e.target.value)}
+        onCompositionStart={onCompositionStart}
+        onCompositionEnd={onCompositionEnd}
         onKeyDown={(e) => {
           if (e.key === "Enter") {
             if (e.nativeEvent.isComposing) return;

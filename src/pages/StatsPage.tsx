@@ -9,6 +9,7 @@ export default function StatsPage() {
     authLoading,
     isLoggingOut,
     onLogout,
+    userBooks,
     stats,
     hasBooks,
     booksLoading,
@@ -30,6 +31,7 @@ export default function StatsPage() {
     >
       <StatsDashboard
         stats={stats}
+        userBooks={userBooks}
         hasBooks={hasBooks}
         loading={booksLoading}
         isError={booksError}

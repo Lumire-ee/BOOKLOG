@@ -7,6 +7,9 @@ export interface Book {
   publisher: string | null;
   page_count: number | null;
   created_at: string;
+  description?: string | null;
+  kdc_code?: string | null;
+  genre?: string | null;
 }
 
 export type BookStatus = "to_read" | "reading" | "completed" | "quit";

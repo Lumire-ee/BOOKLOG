@@ -9,6 +9,8 @@ export interface SearchBook {
   isbn?: string;
   source: BookSource;
   pageCount?: number;
+  kdcCode?: string;
+  genre?: string;
 }
 
 export interface SearchOptions {
