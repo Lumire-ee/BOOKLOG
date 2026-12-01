@@ -461,10 +461,11 @@ export default function HomeLibrarySection({
                     </p>
                     {visibleUnfiledBooks.length > 0 ? (
                       <>
-                        <div className="grid gap-2 md:grid-cols-2">
+                        <div className="grid min-w-0 gap-2 md:grid-cols-2">
                           {visibleUnfiledBooks.map((item, index) => (
                             <div
                               key={item.id}
+                              className="min-w-0"
                               style={
                                 index >= LIBRARY_PAGE_SIZE
                                   ? {
