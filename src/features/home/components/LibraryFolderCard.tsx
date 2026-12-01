@@ -103,7 +103,7 @@ export default function LibraryFolderCard({
         className={cn(
           "text-text-secondary ml-auto flex shrink-0 items-center transition-[margin] duration-150 ease-out",
           !isEditMode
-            ? "mr-10 sm:mr-0 sm:group-focus-within:mr-10 sm:group-hover:mr-10"
+            ? "mr-10 [@media(hover:hover)]:mr-0 [@media(hover:hover)]:group-focus-within:mr-10 [@media(hover:hover)]:group-hover:mr-10"
             : undefined,
         )}
       >
@@ -124,7 +124,7 @@ export default function LibraryFolderCard({
                 size="icon-sm"
                 data-item-menu="true"
                 aria-label={`${folder.name} 메뉴 열기`}
-                className="hover:bg-bg-surface-hover text-text-primary pointer-events-auto size-9 border-0 bg-transparent opacity-100 shadow-none transition-opacity sm:pointer-events-none sm:size-8 sm:opacity-0 sm:group-focus-within:pointer-events-auto sm:group-focus-within:opacity-100 sm:group-hover:pointer-events-auto sm:group-hover:opacity-100"
+                className="hover:bg-bg-surface-hover text-text-primary pointer-events-auto size-9 border-0 bg-transparent opacity-100 shadow-none transition-opacity sm:size-8 [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:pointer-events-auto [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:pointer-events-auto [@media(hover:hover)]:group-focus-within:opacity-100"
               >
                 <EllipsisVertical className="size-4" />
               </Button>

@@ -42,7 +42,8 @@ export default function ResetPasswordFields({
         <Input
           id="new-password"
           type="password"
-          className="border-border-subtitle text-base sm:typo-label-sm w-full rounded-md border px-3 py-2"
+          enterKeyHint="next"
+          className="border-border-subtitle text-base [@media(hover:hover)_and_(pointer:fine)]:text-sm w-full rounded-md border px-3 py-2"
           autoComplete="new-password"
           aria-invalid={Boolean(errors.password)}
           aria-describedby={
@@ -74,7 +75,8 @@ export default function ResetPasswordFields({
         <Input
           id="new-password-confirm"
           type="password"
-          className="border-border-subtitle text-base sm:typo-label-sm w-full rounded-md border px-3 py-2"
+          enterKeyHint="done"
+          className="border-border-subtitle text-base [@media(hover:hover)_and_(pointer:fine)]:text-sm w-full rounded-md border px-3 py-2"
           autoComplete="new-password"
           aria-invalid={Boolean(errors.passwordConfirm)}
           aria-describedby={

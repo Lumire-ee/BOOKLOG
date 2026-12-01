@@ -154,10 +154,16 @@ export default function LibraryFilterBar({
             id="library-quick-search"
             name="librarySearch"
             type="text"
+            inputMode="search"
+            enterKeyHint="search"
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="off"
+            spellCheck={false}
             value={filter.keyword}
             onChange={(e) => onKeywordChange(e.target.value)}
             placeholder="서재 내 제목·저자 검색"
-            className="border-border-default bg-bg-base dark:bg-bg-base h-8 rounded-lg pr-8 pl-8 text-xs"
+            className="border-border-default bg-bg-base dark:bg-bg-base h-9 rounded-lg pr-8 pl-8 text-base sm:h-8 [@media(hover:hover)_and_(pointer:fine)]:text-xs"
           />
           {filter.keyword ? (
             <button

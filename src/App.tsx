@@ -23,8 +23,8 @@ function App() {
           <AuthProvider>
             <Toaster position="top-center" />
             <BookDetailModalHost />
-            <div className="bg-bg-base min-h-screen w-full">
-              <div className="flex min-h-screen flex-col">
+            <div className="bg-bg-base min-h-dvh w-full">
+              <div className="flex min-h-dvh flex-col">
                 <div className="flex flex-1 items-center justify-center">
                   <AppRouter />
                 </div>

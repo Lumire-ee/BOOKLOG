@@ -87,7 +87,7 @@ export default function SearchWidget({
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
+    function handleClickOutside(event: PointerEvent) {
       if (
         containerRef.current &&
         !containerRef.current.contains(event.target as Node)
@@ -96,9 +96,9 @@ export default function SearchWidget({
       }
     }
 
-    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("pointerdown", handleClickOutside);
     return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("pointerdown", handleClickOutside);
     };
   }, []);
 
@@ -161,7 +161,7 @@ export default function SearchWidget({
         <div
           className="fixed inset-0 z-40"
           aria-hidden="true"
-          onMouseDown={() => setOpen(false)}
+          onPointerDown={() => setOpen(false)}
         />
       ) : null}
 

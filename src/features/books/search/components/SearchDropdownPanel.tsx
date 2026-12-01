@@ -19,7 +19,7 @@ export default function SearchDropdownPanel({
         "border-accent-indigo/65 rounded-xl border-2",
         "bg-bg-elevated",
         "flex flex-col gap-4 p-4 md:h-[550px] md:flex-row md:gap-6 md:p-6",
-        "max-h-[70vh] overflow-hidden md:max-h-none",
+        "max-h-[70dvh] overflow-hidden md:max-h-none",
       )}
     >
       {children}

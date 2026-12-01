@@ -16,7 +16,7 @@ export default function UserLayout({
   footer,
 }: UserLayoutProps) {
   return (
-    <div className="flex flex-1 items-center justify-center">
+    <div className="flex flex-1 items-center justify-center pt-6 pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(1.5rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))]">
       <div className="w-full max-w-sm">
         {/* Header */}
         <header className="mb-8 text-center">

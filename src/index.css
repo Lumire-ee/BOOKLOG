@@ -9,6 +9,19 @@
     --radius: 0.625rem;
   }
 
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  a,
+  [role="button"],
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
+  }
+
   html,
   body,
   #root {
@@ -214,8 +227,10 @@
       transform 0.15s ease;
   }
 
-  .btn-primary:hover {
-    background-color: var(--color-action-primary-hover);
+  @media (hover: hover) {
+    .btn-primary:hover {
+      background-color: var(--color-action-primary-hover);
+    }
   }
 
   .btn-primary:active:not(:disabled) {

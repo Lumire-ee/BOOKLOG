@@ -117,7 +117,7 @@ function BookListRowContent({
           className={cn(
             "ml-auto flex shrink-0 flex-col items-end",
             hasTopRight
-              ? "mr-9 transition-[margin] duration-150 ease-out sm:mr-0 sm:group-hover:mr-10 sm:group-focus-within:mr-10"
+              ? "mr-9 transition-[margin] duration-150 ease-out [@media(hover:hover)]:mr-0 [@media(hover:hover)]:group-hover:mr-10 [@media(hover:hover)]:group-focus-within:mr-10"
               : "",
           )}
         >

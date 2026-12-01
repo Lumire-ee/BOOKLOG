@@ -64,7 +64,11 @@ export default function BookDetailDateSection({
                 {startDate ? format(startDate, "yyyy-MM-dd") : "비어 있음"}
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="start">
+            <PopoverContent
+              className="w-auto p-0"
+              align="center"
+              collisionPadding={16}
+            >
               <Calendar
                 mode="single"
                 selected={startDate ?? undefined}
@@ -102,7 +106,11 @@ export default function BookDetailDateSection({
                 {endDate ? format(endDate, "yyyy-MM-dd") : "비어 있음"}
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="start">
+            <PopoverContent
+              className="w-auto p-0"
+              align="center"
+              collisionPadding={16}
+            >
               <Calendar
                 mode="single"
                 selected={endDate ?? undefined}

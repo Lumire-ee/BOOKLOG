@@ -18,7 +18,7 @@ export default function AuthGuard({
       <div
         role="status"
         aria-live="polite"
-        className="flex min-h-screen w-full items-center justify-center"
+        className="flex min-h-dvh w-full items-center justify-center"
       >
         <div className="flex items-center gap-2 text-text-secondary">
           <span

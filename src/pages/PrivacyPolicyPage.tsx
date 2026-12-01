@@ -3,7 +3,7 @@ import { CONTACT_EMAIL } from "@/shared/constants/contact";
 
 export default function PrivacyPolicyPage() {
   return (
-    <div className="bg-bg-base min-h-screen w-full px-4 py-6 md:px-6 md:py-8">
+    <div className="bg-bg-base min-h-dvh w-full px-4 py-6 md:px-6 md:py-8">
       <article className="border-border-default bg-bg-surface text-text-secondary mx-auto w-full max-w-4xl space-y-8 rounded-xl border p-5 md:p-7">
         <div className="flex items-center justify-between gap-3">
           <h1 className="typo-heading-md text-text-primary">

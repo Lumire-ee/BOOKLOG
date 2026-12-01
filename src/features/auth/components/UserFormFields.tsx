@@ -44,7 +44,12 @@ export function EmailField<T extends FieldValues & { email: string }>({
       <Input
         id="email"
         type="email"
-        className="border-border-subtitle text-base sm:typo-label-sm w-full rounded-md border px-3 py-2"
+        inputMode="email"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        enterKeyHint="next"
+        className="border-border-subtitle text-base [@media(hover:hover)_and_(pointer:fine)]:text-sm w-full rounded-md border px-3 py-2"
         autoComplete="email"
         aria-invalid={Boolean(emailError)}
         aria-describedby={emailErrorMessage ? "email-error" : undefined}
@@ -93,7 +98,8 @@ export function PasswordField({
       <Input
         id="password"
         type="password"
-        className="border-border-subtitle text-base sm:typo-label-sm w-full rounded-md border px-3 py-2"
+        enterKeyHint="done"
+        className="border-border-subtitle text-base [@media(hover:hover)_and_(pointer:fine)]:text-sm w-full rounded-md border px-3 py-2"
         autoComplete={autoComplete}
         aria-invalid={Boolean(errors.password)}
         aria-describedby={passwordErrorMessage ? "password-error" : undefined}

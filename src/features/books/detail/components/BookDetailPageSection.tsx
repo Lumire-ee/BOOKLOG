@@ -45,6 +45,8 @@ export default function BookDetailPageSection({
             variant="interactiveRow"
             type="text"
             inputMode="numeric"
+            pattern="[0-9]*"
+            enterKeyHint="next"
             className="h-10 px-3"
             value={currentPageText}
             placeholder="비어 있음"
@@ -69,6 +71,8 @@ export default function BookDetailPageSection({
             variant="interactiveRow"
             type="text"
             inputMode="numeric"
+            pattern="[0-9]*"
+            enterKeyHint="done"
             className="h-10 px-3"
             value={pageCountText}
             placeholder="비어 있음"

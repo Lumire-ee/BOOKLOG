@@ -20,7 +20,7 @@ export default function SearchBar({
       <Input
         id="book-search-input"
         name="bookSearch"
-        className="text-text-primary placeholder:text-text-secondary text-base sm:typo-label-sm border-none bg-transparent dark:bg-transparent focus-visible:ring-0 [&::-webkit-search-cancel-button]:hidden"
+        className="text-text-primary placeholder:text-text-secondary text-base [@media(hover:hover)_and_(pointer:fine)]:text-sm border-none bg-transparent dark:bg-transparent focus-visible:ring-0 [&::-webkit-search-cancel-button]:hidden"
         type="text"
         aria-label="도서 검색"
         inputMode="search"
