@@ -4,19 +4,22 @@ import {
   BookDetailFormRow,
 } from "@/features/books/detail/components/BookDetailFormLayout";
 import type { EditableUserBookFields } from "@/features/books/detail/lib/types";
+import { cn } from "@/lib/utils";
 import { Star } from "lucide-react";
 
 type Props = {
   rating: EditableUserBookFields["rating"];
   onRatingToggle: (value: number) => void;
+  className?: string;
 };
 
 export default function BookDetailRatingSection({
   rating,
   onRatingToggle,
+  className,
 }: Props) {
   return (
-    <BookDetailFormRow>
+    <BookDetailFormRow className={cn(className)}>
       <span
         id="rating-label"
         className="typo-label-sm text-text-secondary inline-flex items-center gap-1.5"

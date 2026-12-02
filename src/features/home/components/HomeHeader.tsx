@@ -4,6 +4,7 @@ import type { User } from "@supabase/supabase-js";
 import { LogOut, UserPen } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import BookLogLogo from "@/components/BookLogLogo";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -59,9 +60,10 @@ export default function HomeHeader({
         <div className="flex items-center">
           <Link
             to="/home"
-            className="typo-heading-md sm:typo-heading-lg text-accent-indigo shrink-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            aria-label="BookLog 홈"
+            className="inline-flex shrink-0 items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           >
-            BookLog
+            <BookLogLogo className="h-6 sm:h-7" />
           </Link>
 
           <nav
@@ -117,7 +119,7 @@ export default function HomeHeader({
               </Button>
             </DropdownMenuTrigger>
 
-            <DropdownMenuContent className="w-72 p-0">
+            <DropdownMenuContent align="end" className="w-72 p-0">
               <div className="typo-label-sm text-text-primary px-2 pt-4 text-center">
                 {email}
               </div>
@@ -144,7 +146,9 @@ export default function HomeHeader({
                 <div className="w-full space-y-2">
                   <DropdownMenuItem
                     className="hover:bg-bg-surface-hover focus:bg-bg-surface-hover typo-label-sm h-9 justify-center gap-1.5 rounded-md"
-                    onSelect={() => setIsEditModalOpen(true)}
+                    onSelect={() => {
+                      requestAnimationFrame(() => setIsEditModalOpen(true));
+                    }}
                   >
                     <UserPen className="size-4" />
                     정보 수정

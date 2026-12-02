@@ -231,9 +231,9 @@ export default function SearchPage() {
   }
 
   return (
-    <div className="bg-bg-base flex min-h-dvh w-full flex-col overflow-x-hidden">
+    <div className="bg-bg-base flex min-h-dvh w-full flex-col overflow-x-clip">
       <header className="border-border-default bg-bg-base/95 sticky top-0 z-20 border-b pt-[env(safe-area-inset-top)] backdrop-blur-sm">
-        <div className="mx-auto w-full max-w-3xl px-3 py-2.5 pr-[max(0.75rem,env(safe-area-inset-right))] pl-[max(0.75rem,env(safe-area-inset-left))]">
+        <div className="mx-auto w-full max-w-3xl px-4 py-2.5 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] sm:px-6 sm:pr-[max(1.5rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))]">
           <div className="flex min-w-0 items-center gap-2">
             <Button
               type="button"
@@ -275,7 +275,7 @@ export default function SearchPage() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-3xl min-w-0 flex-1 px-4 pt-4 pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(1.5rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))]">
+      <main className="mx-auto w-full max-w-3xl min-w-0 flex-1 px-4 pt-4 pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(1.5rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] sm:px-6 sm:pr-[max(1.5rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))]">
         {!activeQuery ? (
           recentQueries.length > 0 ? (
             <section aria-label="최근 검색어" className="min-w-0 space-y-2.5">

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Check, Loader2 } from "lucide-react";
+import { Check } from "lucide-react";
 import type { LibraryFolder, UserBookWithInfo } from "@/shared/types/db";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -7,7 +7,6 @@ import { cn } from "@/lib/utils";
 import BookListRow from "@/features/books/components/BookListRow";
 import HomeBookSectionSkeleton from "@/features/home/components/HomeBookSectionSkeleton";
 import HomeRatingStars from "@/features/home/components/HomeRatingStars";
-import BookItemMenu from "@/features/home/components/BookItemMenu";
 import LibraryCreateFolderDialog from "@/features/home/components/LibraryCreateFolderDialog";
 import LibraryDeleteBooksDialog from "@/features/home/components/LibraryDeleteBooksDialog";
 import LibraryDeleteFolderDialog from "@/features/home/components/LibraryDeleteFolderDialog";
@@ -19,7 +18,6 @@ import { useHomeLibraryMutations } from "@/features/home/hooks/useHomeLibraryMut
 import { useInfiniteSlice } from "@/features/home/hooks/useInfiniteSlice";
 import { useLibraryFolders } from "@/features/home/hooks/useLibraryFolders";
 import { useLibraryMultiSelect } from "@/features/home/hooks/useLibraryMultiSelect";
-import { useReadingQuickActions } from "@/features/home/hooks/useReadingQuickActions";
 import { STATUS_LABEL } from "@/features/home/lib/librarySectionConstants";
 import {
   countLibraryBooksByStatus,
@@ -63,11 +61,6 @@ export default function HomeLibrarySection({
   emptyText,
   onOpenBook,
 }: HomeLibrarySectionProps) {
-  const {
-    removeBook,
-    deletingBookId,
-    isDeleting: isSingleDeleting,
-  } = useReadingQuickActions();
   const {
     data: foldersData,
     isLoading: foldersLoading,
@@ -286,17 +279,6 @@ export default function HomeLibrarySection({
         className={cn(
           isEditMode && isSelected ? "bg-bg-surface-hover" : undefined,
         )}
-        topRight={
-          !isEditMode ? (
-            <BookItemMenu
-              bookTitle={item.book.title}
-              onEdit={() => onOpenBook(item.id)}
-              onDelete={() => removeBook(item.id)}
-              isDeleting={isSingleDeleting && deletingBookId === item.id}
-              triggerClassName="opacity-100 pointer-events-auto transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-hover:pointer-events-auto [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-focus-within:pointer-events-auto"
-            />
-          ) : undefined
-        }
       />
     );
   }
@@ -456,9 +438,6 @@ export default function HomeLibrarySection({
                         : undefined,
                     )}
                   >
-                    <p className="typo-label-sm text-text-primary px-1">
-                      미분류
-                    </p>
                     {visibleUnfiledBooks.length > 0 ? (
                       <>
                         <div className="grid min-w-0 gap-2 md:grid-cols-2">
@@ -492,10 +471,6 @@ export default function HomeLibrarySection({
                               onClick={loadMoreUnfiledBooks}
                               className="gap-1.5"
                             >
-                              <Loader2
-                                aria-hidden="true"
-                                className="size-3.5 animate-spin"
-                              />
                               더 보기 ({visibleUnfiledCount} /{" "}
                               {totalUnfiledCount}권)
                             </Button>

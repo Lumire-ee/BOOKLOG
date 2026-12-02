@@ -1,5 +1,8 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { format } from "date-fns";
+import { ChevronDown } from "lucide-react";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 import type { UserBookWithInfo } from "@/shared/types/db";
 import type {
   EditableUserBookFields,
@@ -25,9 +28,17 @@ const AUTOSAVE_DEBOUNCE_MS = 700;
 type Props = {
   userBookId: string;
   data: UserBookWithInfo;
+  isExpanded?: boolean;
+  isNotesLoading?: boolean;
 };
 
-export default function BookDetailForm({ userBookId, data }: Props) {
+export default function BookDetailForm({
+  userBookId,
+  data,
+  isExpanded = false,
+  isNotesLoading = false,
+}: Props) {
+  const [isMetaCollapsed, setIsMetaCollapsed] = useState(false);
   const {
     form,
     currentPageText,
@@ -147,8 +158,9 @@ export default function BookDetailForm({ userBookId, data }: Props) {
         status: form.status,
         start_date: form.start_date,
         end_date: form.end_date,
+        current_page: form.current_page,
       };
-      const nextForm = applyStatusChange(form, nextStatus);
+      const nextForm = applyStatusChange(form, nextStatus, totalPageCount);
       onStatusChange(nextStatus);
 
       clearPendingTimer();
@@ -178,6 +190,7 @@ export default function BookDetailForm({ userBookId, data }: Props) {
                 status: prevSnapshot.status,
                 start_date: prevSnapshot.start_date,
                 end_date: prevSnapshot.end_date,
+                current_page: prevSnapshot.current_page,
               });
             },
           },
@@ -191,6 +204,7 @@ export default function BookDetailForm({ userBookId, data }: Props) {
       form,
       onStatusChange,
       restoreStatusSnapshot,
+      totalPageCount,
     ],
   );
 
@@ -267,50 +281,97 @@ export default function BookDetailForm({ userBookId, data }: Props) {
     endDateText: form.end_date,
   });
 
+  const dateSummary =
+    startDate && endDate
+      ? `${format(startDate, "MM.dd")}~${format(endDate, "MM.dd")}`
+      : startDate
+        ? `${format(startDate, "MM.dd")}~`
+        : endDate
+          ? `~${format(endDate, "MM.dd")}`
+          : null;
+
+  const metaSummaryParts = [
+    dateSummary,
+    totalPageCount ? `${progressValue}%` : null,
+    form.rating !== null ? `★ ${form.rating}` : null,
+  ].filter(Boolean);
+
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
         flushNow();
       }}
-      className="flex flex-1 flex-col space-y-3"
+      className="flex min-h-0 min-w-0 flex-1 flex-col gap-3"
     >
-      <BookDetailStatusSection
-        status={form.status}
-        onStatusChange={handleStatusChange}
-      />
+      <div className="flex flex-col gap-2">
+        <button
+          type="button"
+          data-slot="meta-toggle"
+          aria-expanded={!isMetaCollapsed}
+          onClick={() => setIsMetaCollapsed((prev) => !prev)}
+          className="hover:bg-bg-surface-hover flex w-full min-w-0 items-center gap-2 rounded-md px-1 py-1.5 text-left transition-colors"
+        >
+          <span className="typo-label-sm text-text-primary inline-flex shrink-0 items-center gap-1 font-medium">
+            읽기 정보
+            <ChevronDown
+              className={cn(
+                "text-text-primary size-4 opacity-50 transition-transform duration-150",
+                !isMetaCollapsed && "rotate-180",
+              )}
+              aria-hidden="true"
+            />
+          </span>
+          {isMetaCollapsed && metaSummaryParts.length > 0 ? (
+            <span className="text-text-primary truncate text-[11px] font-medium tabular-nums">
+              {metaSummaryParts.join(" · ")}
+            </span>
+          ) : null}
+        </button>
 
-      <BookDetailPageSection
-        currentPageText={currentPageText}
-        pageCountText={pageCountText}
-        pageCountError={pageCountError}
-        progressValue={progressValue}
-        onCurrentPageTextChange={onCurrentPageTextChange}
-        onCurrentPageBlur={handleCurrentPageBlur}
-        onPageCountTextChange={onPageCountTextChange}
-        onPageCountBlur={handlePageCountBlur}
-      />
+        {!isMetaCollapsed ? (
+          <div className="space-y-2.5">
+            <BookDetailStatusSection
+              status={form.status}
+              onStatusChange={handleStatusChange}
+            />
 
-      <BookDetailRatingSection
-        rating={form.rating}
-        onRatingToggle={handleRatingToggle}
-      />
+            <BookDetailPageSection
+              currentPageText={currentPageText}
+              pageCountText={pageCountText}
+              pageCountError={pageCountError}
+              progressValue={progressValue}
+              onCurrentPageTextChange={onCurrentPageTextChange}
+              onCurrentPageBlur={handleCurrentPageBlur}
+              onPageCountTextChange={onPageCountTextChange}
+              onPageCountBlur={handlePageCountBlur}
+            />
 
-      <BookDetailDateSection
-        startDate={startDate}
-        endDate={endDate}
-        isStartDateOpen={isStartDateOpen}
-        isEndDateOpen={isEndDateOpen}
-        setIsStartDateOpen={setIsStartDateOpen}
-        setIsEndDateOpen={setIsEndDateOpen}
-        isStartDateDisabled={isStartDateDisabled}
-        isEndDateDisabled={isEndDateDisabled}
-        onStartDateChange={handleStartDateChange}
-        onEndDateChange={handleEndDateChange}
-      />
+            <BookDetailRatingSection
+              rating={form.rating}
+              onRatingToggle={handleRatingToggle}
+            />
+
+            <BookDetailDateSection
+              startDate={startDate}
+              endDate={endDate}
+              isStartDateOpen={isStartDateOpen}
+              isEndDateOpen={isEndDateOpen}
+              setIsStartDateOpen={setIsStartDateOpen}
+              setIsEndDateOpen={setIsEndDateOpen}
+              isStartDateDisabled={isStartDateDisabled}
+              isEndDateDisabled={isEndDateDisabled}
+              onStartDateChange={handleStartDateChange}
+              onEndDateChange={handleEndDateChange}
+            />
+          </div>
+        ) : null}
+      </div>
 
       <BookDetailNotesSection
         notes={form.notes_md}
+        isExpanded={isExpanded}
+        isLoading={isNotesLoading}
         onNotesChange={onNotesChange}
         onNotesBlur={flushNow}
       />

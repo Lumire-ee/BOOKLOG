@@ -3,7 +3,6 @@ import { calculateProgressValue } from "@/features/books/detail/lib/bookDetailFo
 import { toProxiedThumbnailSrc } from "@/features/books/lib/thumbnailProxy";
 import type { UserBookWithInfo } from "@/shared/types/db";
 import { formatAuthor } from "@/shared/utils/formatAuthor";
-import BookItemMenu from "./BookItemMenu";
 import ReadingQuickActions from "./ReadingQuickActions";
 
 type ReadingBookCardProps = {
@@ -15,9 +14,6 @@ type ReadingBookCardProps = {
   pendingUserBookId: string | undefined;
   onComplete: (userBookId: string) => void;
   onQuit: (userBookId: string) => void;
-  onDelete: (userBookId: string) => void;
-  isDeleting: boolean;
-  deletingUserBookId: string | undefined;
 };
 
 export default function ReadingBookCard({
@@ -29,9 +25,6 @@ export default function ReadingBookCard({
   pendingUserBookId,
   onComplete,
   onQuit,
-  onDelete,
-  isDeleting,
-  deletingUserBookId,
 }: ReadingBookCardProps) {
   const totalPageCount = item.page_count_override ?? item.book.page_count;
   const currentPage = item.current_page ?? 0;
@@ -41,23 +34,12 @@ export default function ReadingBookCard({
     item.current_page,
     totalPageCount,
   );
-  const isDeletingCurrent = isDeleting && deletingUserBookId === item.id;
   const thumbnailSrc = toProxiedThumbnailSrc(item.book.thumbnail);
 
   return (
-    <article className="group border-border-default bg-bg-elevated hover:bg-bg-surface-hover active:bg-bg-surface-hover/80 has-[button[data-quick-action='true']:hover]:bg-bg-elevated has-[button[data-item-menu='true']:hover]:bg-bg-elevated has-[button[data-card-trigger='true']:focus-visible]:ring-ring relative h-100 w-full cursor-pointer overflow-hidden rounded-lg border p-0 text-left whitespace-normal transition-[background-color,transform] duration-150 active:scale-[0.99] has-[button[data-card-trigger='true']:focus-visible]:ring-2 has-[button[data-card-trigger='true']:focus-visible]:ring-offset-2">
+    <article className="group border-border-default bg-bg-elevated hover:bg-bg-surface-hover active:bg-bg-surface-hover/80 has-[button[data-quick-action='true']:hover]:bg-bg-elevated has-[button[data-card-trigger='true']:focus-visible]:ring-ring relative h-100 w-full cursor-pointer overflow-hidden rounded-lg border p-0 text-left whitespace-normal transition-[background-color,transform] duration-150 active:scale-[0.99] has-[button[data-card-trigger='true']:focus-visible]:ring-2 has-[button[data-card-trigger='true']:focus-visible]:ring-offset-2">
       <div className="grid h-full w-full grid-rows-5">
         <div className="bg-bg-surface-subtitle relative row-span-3 w-full overflow-hidden">
-          <div className="absolute top-2 right-2 z-20">
-            <BookItemMenu
-              bookTitle={item.book.title}
-              onEdit={() => onOpenBook(item.id)}
-              onDelete={() => onDelete(item.id)}
-              isDeleting={isDeletingCurrent}
-              triggerClassName="opacity-100 pointer-events-auto transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-hover:pointer-events-auto [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-focus-within:pointer-events-auto"
-            />
-          </div>
-
           {thumbnailSrc ? (
             <>
               <img

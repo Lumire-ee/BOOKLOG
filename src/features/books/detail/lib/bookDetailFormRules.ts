@@ -24,12 +24,12 @@ export function todayKST(): string {
 export function createInitialForm(data: UserBookWithInfo): EditableUserBookFields {
   return {
     status: data.status,
-    current_page: data.current_page,
-    page_count_override: data.page_count_override,
-    rating: data.rating,
-    notes_md: data.notes_md,
-    start_date: data.start_date,
-    end_date: data.end_date,
+    current_page: data.current_page ?? null,
+    page_count_override: data.page_count_override ?? null,
+    rating: data.rating ?? null,
+    notes_md: data.notes_md ?? null,
+    start_date: data.start_date ?? null,
+    end_date: data.end_date ?? null,
   };
 }
 
@@ -59,6 +59,7 @@ export function getTotalPageCount(
 export function applyStatusChange(
   prev: EditableUserBookFields,
   nextStatus: EditableUserBookFields["status"],
+  totalPageCount?: number | null,
 ): EditableUserBookFields {
   const next: EditableUserBookFields = { ...prev, status: nextStatus };
 
@@ -75,6 +76,15 @@ export function applyStatusChange(
     }
     if (!next.end_date) {
       next.end_date = todayKST();
+    }
+    // 3. 완독 시 총 페이지 정보가 있으면 읽은 페이지를 총 페이지에 자동 동기화
+    if (
+      nextStatus === "completed" &&
+      totalPageCount !== undefined &&
+      totalPageCount !== null &&
+      totalPageCount > 0
+    ) {
+      next.current_page = totalPageCount;
     }
   } else if (nextStatus === "to_read") {
     next.end_date = null;
@@ -124,8 +134,8 @@ export function applyCurrentPageChange(
   return next;
 }
 
-function normalizeNotes(value: string | null): string | null {
-  if (value === null) return null;
+function normalizeNotes(value: string | null | undefined): string | null {
+  if (value == null) return null;
   return value.trim() === "" ? null : value;
 }
 

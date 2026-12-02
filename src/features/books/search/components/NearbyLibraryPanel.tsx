@@ -4,7 +4,6 @@ import {
   BookMarked,
   Clock,
   ExternalLink,
-  Loader2,
   MapPin,
   Navigation,
 } from "lucide-react";
@@ -88,8 +87,7 @@ export default function NearbyLibraryPanel({
           ISBN-13 정보가 없어 도서관 소장 여부를 조회할 수 없습니다.
         </p>
       ) : geoStatus === "locating" ? (
-        <div className="typo-caption text-text-secondary flex items-center gap-1.5 py-2">
-          <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+        <div className="typo-caption text-text-secondary py-2">
           현재 위치를 확인하고 있습니다...
         </div>
       ) : geoError || !coords ? (
@@ -97,8 +95,7 @@ export default function NearbyLibraryPanel({
           {geoError ?? "위치 정보를 확인할 수 없습니다."}
         </p>
       ) : isFetching || isDebouncingIsbn ? (
-        <div className="typo-caption text-text-secondary flex items-center gap-1.5 py-2">
-          <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+        <div className="typo-caption text-text-secondary py-2">
           근처 도서관 소장 정보를 조회 중입니다...
         </div>
       ) : isError ? (

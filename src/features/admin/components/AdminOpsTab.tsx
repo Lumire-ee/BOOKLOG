@@ -141,7 +141,7 @@ export default function AdminOpsTab() {
         >
           <RefreshCw
             className={
-              healthQuery.isFetching ? "size-3.5 animate-spin" : "size-3.5"
+              "size-3.5"
             }
           />
           새로고침

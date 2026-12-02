@@ -87,7 +87,10 @@ export default function BookDetailPageSection({
       {pageCountError ? (
         <BookDetailFormRow className="mt-1">
           <div aria-hidden />
-          <p id="page-count-error" className="typo-label-sm text-status-danger px-1">
+          <p
+            id="page-count-error"
+            className="typo-label-sm text-status-danger px-1"
+          >
             {pageCountError}
           </p>
         </BookDetailFormRow>
@@ -102,7 +105,7 @@ export default function BookDetailPageSection({
           진행도
         </span>
         <BookDetailFormContent className="flex h-10 items-center">
-          <span className="typo-label-sm text-text-primary w-10 shrink-0 pl-3">
+          <span className="typo-label-sm text-text-primary w-10 shrink-0 pl-3 tabular-nums">
             {progressValue}%
           </span>
           <Progress

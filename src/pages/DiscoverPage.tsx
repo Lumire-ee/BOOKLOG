@@ -238,7 +238,7 @@ export default function DiscoverPage() {
           <div
             role="group"
             aria-label="KDC 장르 필터"
-            className="-mx-1 flex flex-nowrap items-center gap-2 overflow-x-auto px-1 pb-1"
+            className="-mx-1 flex flex-nowrap items-center gap-2 overflow-x-auto px-1 pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0"
           >
             <button
               type="button"
@@ -317,7 +317,7 @@ export default function DiscoverPage() {
                 return (
                   <li
                     key={itemKey}
-                    className="border-border-default bg-bg-surface flex flex-col justify-between gap-4 rounded-xl border p-4 transition-colors hover:border-accent-indigo/40"
+                    className="border-border-default bg-bg-surface flex min-w-0 flex-col justify-between gap-4 rounded-xl border p-4 transition-colors hover:border-accent-indigo/40"
                   >
                     <div className="flex gap-3.5">
                       <div className="relative shrink-0">

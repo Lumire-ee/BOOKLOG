@@ -114,7 +114,7 @@ export default function AdminOverviewTab({
           onClick={onRefresh}
           disabled={isFetching}
         >
-          <RefreshCw className={isFetching ? "size-3.5 animate-spin" : "size-3.5"} />
+          <RefreshCw className="size-3.5" />
           새로고침
         </Button>
       </div>

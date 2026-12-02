@@ -108,15 +108,23 @@ export default function LibraryFilterBar({
             <SelectTrigger
               aria-label="등록 기간 필터"
               size="sm"
-              className="border-border-default bg-bg-base text-text-primary h-8 w-auto min-w-[6.5rem] rounded-lg border px-2.5 text-xs"
+              className="typo-label-sm border-border-default bg-bg-base text-text-primary h-8 w-auto min-w-[6.5rem] rounded-lg border px-2.5"
             >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">전체 기간</SelectItem>
-              <SelectItem value="7d">최근 7일</SelectItem>
-              <SelectItem value="30d">최근 30일</SelectItem>
-              <SelectItem value="this_year">올해 등록</SelectItem>
+              <SelectItem value="all" className="typo-label-sm">
+                전체 기간
+              </SelectItem>
+              <SelectItem value="7d" className="typo-label-sm">
+                최근 7일
+              </SelectItem>
+              <SelectItem value="30d" className="typo-label-sm">
+                최근 30일
+              </SelectItem>
+              <SelectItem value="this_year" className="typo-label-sm">
+                올해 등록
+              </SelectItem>
             </SelectContent>
           </Select>
 
@@ -126,15 +134,25 @@ export default function LibraryFilterBar({
             onValueChange={(value) => onSortChange(value as LibrarySortOrder)}
           >
             <SelectTrigger
-              aria-label="등록 시간 정렬"
+              aria-label="정렬 기준"
               size="sm"
-              className="border-border-default bg-bg-base text-text-primary h-8 w-auto min-w-[7rem] rounded-lg border px-2.5 text-xs"
+              className="typo-label-sm border-border-default bg-bg-base text-text-primary h-8 w-auto min-w-[7rem] rounded-lg border px-2.5"
             >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="newest">최신 등록순</SelectItem>
-              <SelectItem value="oldest">오래된 순</SelectItem>
+              <SelectItem value="newest" className="typo-label-sm">
+                최신 등록순
+              </SelectItem>
+              <SelectItem value="oldest" className="typo-label-sm">
+                오래된 순
+              </SelectItem>
+              <SelectItem value="rating_desc" className="typo-label-sm">
+                별점 높은순
+              </SelectItem>
+              <SelectItem value="rating_asc" className="typo-label-sm">
+                별점 낮은순
+              </SelectItem>
             </SelectContent>
           </Select>
         </div>

@@ -94,7 +94,7 @@ export default function AdminLogsTab() {
         >
           <RefreshCw
             className={
-              logsQuery.isFetching ? "size-3.5 animate-spin" : "size-3.5"
+              "size-3.5"
             }
           />
           새로고침

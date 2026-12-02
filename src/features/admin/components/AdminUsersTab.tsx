@@ -50,7 +50,7 @@ export default function AdminUsersTab() {
         >
           <RefreshCw
             className={
-              usersQuery.isFetching ? "size-3.5 animate-spin" : "size-3.5"
+              "size-3.5"
             }
           />
           새로고침

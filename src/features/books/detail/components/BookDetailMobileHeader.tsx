@@ -1,9 +1,11 @@
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Trash2 } from "lucide-react";
 
 interface BookDetailMobileHeaderProps {
   onBack: () => void;
+  onDelete?: () => void;
+  isDeleting?: boolean;
   title?: string;
   className?: string;
 }
@@ -13,6 +15,8 @@ interface BookDetailMobileHeaderProps {
  */
 export default function BookDetailMobileHeader({
   onBack,
+  onDelete,
+  isDeleting = false,
   title = "책 상세 정보",
   className,
 }: BookDetailMobileHeaderProps) {
@@ -38,6 +42,22 @@ export default function BookDetailMobileHeader({
           {title}
         </span>
       </div>
+
+      {onDelete ? (
+        <Button
+          type="button"
+          variant="iconGhost"
+          size="icon-lg"
+          onClick={onDelete}
+          disabled={isDeleting}
+          aria-label="도서 삭제"
+          title="도서 삭제"
+          data-slot="dialog-delete-mobile"
+          className="text-text-secondary hover:bg-bg-surface-hover hover:text-accent-red size-10 rounded-full transition-colors"
+        >
+          <Trash2 className="size-4" aria-hidden="true" />
+        </Button>
+      ) : null}
     </header>
   );
 }

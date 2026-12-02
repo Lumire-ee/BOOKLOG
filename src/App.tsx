@@ -46,8 +46,8 @@ function App() {
             <Toaster position="top-center" />
             <BookDetailModalGate />
             <div className="bg-bg-base min-h-dvh w-full">
-              <div className="flex min-h-dvh flex-col">
-                <div className="flex flex-1 items-center justify-center">
+              <div className="flex min-h-dvh w-full min-w-0 flex-col">
+                <div className="flex w-full min-w-0 flex-1 items-center justify-center">
                   <AppRouter />
                 </div>
               </div>

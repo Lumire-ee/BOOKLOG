@@ -20,13 +20,9 @@ export default function AuthGuard({
         aria-live="polite"
         className="flex min-h-dvh w-full items-center justify-center"
       >
-        <div className="flex items-center gap-2 text-text-secondary">
-          <span
-            aria-hidden="true"
-            className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
-          />
-          <span className="typo-label-sm">불러오는 중...</span>
-        </div>
+        <span className="typo-label-sm text-text-secondary">
+          불러오는 중...
+        </span>
       </div>
     );
   }

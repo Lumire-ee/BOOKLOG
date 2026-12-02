@@ -77,17 +77,23 @@ describe("독서 상태 전환 규칙 (applyStatusChange & applyCurrentPageChang
     assert.equal(next.end_date, null);
   });
 
-  it("reading → completed 전환 시 기존 start_date를 보존하고 end_date를 오늘(KST)로 자동 세팅한다", () => {
+  it("reading → completed 전환 시 기존 start_date를 보존하고 end_date를 오늘(KST)로 자동 세팅하며, 총 페이지가 있으면 current_page를 총 페이지에 맞춘다", () => {
     const prev = createForm({
       status: "reading",
+      current_page: 120,
       start_date: "2025-12-01",
       end_date: null,
     });
 
-    const next = applyStatusChange(prev, "completed");
-    assert.equal(next.status, "completed");
-    assert.equal(next.start_date, "2025-12-01");
-    assert.equal(next.end_date, today);
+    const nextWithTotal = applyStatusChange(prev, "completed", 400);
+    assert.equal(nextWithTotal.status, "completed");
+    assert.equal(nextWithTotal.start_date, "2025-12-01");
+    assert.equal(nextWithTotal.end_date, today);
+    assert.equal(nextWithTotal.current_page, 400);
+
+    const nextWithoutTotal = applyStatusChange(prev, "completed", null);
+    assert.equal(nextWithoutTotal.status, "completed");
+    assert.equal(nextWithoutTotal.current_page, 120);
   });
 
   it("to_read → quit 전환 시 start_date와 end_date가 모두 비어 있으면 오늘(KST)로 보장된다", () => {
@@ -185,10 +191,17 @@ describe("변경분 패치 생성 (buildUpdateUserBookPatch)", () => {
     assert.equal("page_count_override" in patch, false);
   });
 
-  it("notes_md가 null과 공백 문자열 사이에서 오갈 때는 미변경으로 간주하고, 실제 삭제 시 null 패치를 생성한다", () => {
+  it("notes_md가 null/undefined와 공백 문자열 사이에서 오갈 때는 미변경으로 간주하고, 실제 삭제 시 null 패치를 생성한다", () => {
     const initialNull = createForm({ notes_md: null });
+    const initialUndefined = createForm({
+      notes_md: undefined as unknown as null,
+    });
     const formWhitespace = createForm({ notes_md: "   \n  " });
     assert.deepEqual(buildUpdateUserBookPatch(formWhitespace, initialNull), {});
+    assert.deepEqual(
+      buildUpdateUserBookPatch(formWhitespace, initialUndefined),
+      {},
+    );
 
     const initialFilled = createForm({ notes_md: "기록 있음" });
     const formCleared = createForm({ notes_md: "   " });

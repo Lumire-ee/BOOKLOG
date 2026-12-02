@@ -265,8 +265,14 @@ async function assertLayoutAndAlignment(page, profile, scenario) {
 
     const closeBtn = dialog.querySelector('[data-slot="dialog-close"]');
     const closeBtnVisible = closeBtn
-      ? getComputedStyle(closeBtn).display !== "none"
+      ? closeBtn.getBoundingClientRect().width > 0
       : false;
+    const collapseBtnVisible =
+      (dialog.querySelector('[data-slot="dialog-collapse"]')?.getBoundingClientRect().width ?? 0) > 0;
+    const deleteBtnVisible =
+      (dialog.querySelector('[data-slot="dialog-delete"]')?.getBoundingClientRect().width ?? 0) > 0;
+    const expandBtnVisible =
+      (dialog.querySelector('[data-slot="dialog-expand"]')?.getBoundingClientRect().width ?? 0) > 0;
     const mobileHeader = dialog.querySelector("header");
     const mobileHeaderVisible = mobileHeader
       ? getComputedStyle(mobileHeader).display !== "none"
@@ -321,7 +327,14 @@ async function assertLayoutAndAlignment(page, profile, scenario) {
       const controlEl = row.querySelector(
         "button, input, textarea, [role='progressbar']",
       );
-      if (!labelEl || !controlEl) continue;
+      if (
+        !labelEl ||
+        !controlEl ||
+        controlEl.contains(labelEl) ||
+        labelEl.contains(controlEl)
+      ) {
+        continue;
+      }
       const lr = labelEl.getBoundingClientRect();
       const cr = controlEl.getBoundingClientRect();
       // 같은 줄에 배치된 행에서만 가로 겹침 확인
@@ -361,6 +374,9 @@ async function assertLayoutAndAlignment(page, profile, scenario) {
       docOverflowX,
       dialogOverflowX,
       closeBtnVisible,
+      collapseBtnVisible,
+      deleteBtnVisible,
+      expandBtnVisible,
       mobileHeaderVisible,
       coverRect: coverRect
         ? {
@@ -380,8 +396,12 @@ async function assertLayoutAndAlignment(page, profile, scenario) {
             centerY: (textRect.top + textRect.bottom) / 2,
           }
         : null,
-      titleRect: titleRect ? { right: titleRect.right } : null,
-      closeRect: closeRect ? { left: closeRect.left } : null,
+      titleRect: titleRect
+        ? { top: titleRect.top, right: titleRect.right }
+        : null,
+      closeRect: closeRect
+        ? { left: closeRect.left, bottom: closeRect.bottom }
+        : null,
       outOfDialog,
       rowOverlaps,
       inputFontSizes,
@@ -430,13 +450,21 @@ async function assertLayoutAndAlignment(page, profile, scenario) {
     }
   } else {
     assert.ok(
-      result.dialogRect.width <= 641 && result.dialogRect.left >= 0 && result.dialogRect.right <= result.vw + 1,
-      `[${profile.name}] PC 모달 크기/위치 이상: ${JSON.stringify(result.dialogRect)}`,
+      result.dialogRect.width <= 690 &&
+        Math.abs(result.dialogRect.right - result.vw) <= 2 &&
+        Math.abs(result.dialogRect.height - result.vh) <= 2 &&
+        result.dialogRect.top >= -1,
+      `[${profile.name}] PC 우측 사이드바 크기/도킹 위치 이상: ${JSON.stringify(result.dialogRect)}`,
     );
     assert.equal(
       result.closeBtnVisible,
       true,
       `[${profile.name}] PC에서는 우측 상단 X 닫기 버튼이 보여야 함`,
+    );
+    assert.equal(
+      result.collapseBtnVisible && result.deleteBtnVisible && result.expandBtnVisible,
+      true,
+      `[${profile.name}] PC 상단 바 CTA 버튼(>>, 삭제, 넓게 보기)이 모두 보여야 함`,
     );
     assert.equal(
       result.mobileHeaderVisible,
@@ -445,8 +473,8 @@ async function assertLayoutAndAlignment(page, profile, scenario) {
     );
     if (result.titleRect && result.closeRect) {
       assert.ok(
-        result.titleRect.right <= result.closeRect.left + 2,
-        `[${profile.name}/${scenario.name}] 책 제목(${result.titleRect.right})이 닫기 버튼(${result.closeRect.left})과 겹침`,
+        result.titleRect.top >= result.closeRect.bottom - 1,
+        `[${profile.name}/${scenario.name}] 책 제목(top=${result.titleRect.top})이 상단 액션 바(bottom=${result.closeRect.bottom})와 겹침`,
       );
     }
   }
@@ -540,6 +568,36 @@ async function assertFieldInteractions(page, profile, getPatchPayloads) {
     getPatchPayloads().length >= 1,
     `[${profile.name}] 폼 변경 후 PATCH 자동저장이 호출되지 않음`,
   );
+
+  // 5-1) 독서 정보 접기/펼치기 토글 확인 (메모 집중 모드)
+  const metaToggle = page.locator('[data-slot="meta-toggle"]');
+  await metaToggle.click();
+  await page.locator("#status").waitFor({ state: "hidden", timeout: 3000 });
+  await metaToggle.click();
+  await page.locator("#status").waitFor({ state: "visible", timeout: 3000 });
+
+  // 5-2) PC 확장 토글 확인 (넓게 보기 ↔ 기본 크기, 가로 넘침 0)
+  if (!profile.isMobile) {
+    const expandBtn = page.locator('[data-slot="dialog-expand"]');
+    const beforeBox = await page.locator('[role="dialog"]').boundingBox();
+    await expandBtn.click();
+    await page.waitForTimeout(250);
+    const expandedBox = await page.locator('[role="dialog"]').boundingBox();
+    assert.ok(
+      beforeBox && expandedBox && expandedBox.width > beforeBox.width + 100,
+      `[${profile.name}] 넓게 보기 클릭 후 모달 폭이 확장되지 않음: ${beforeBox?.width} -> ${expandedBox?.width}`,
+    );
+    const expandedOverflow = await page.evaluate(() => {
+      const dialog = document.querySelector('[role="dialog"]');
+      return dialog ? dialog.scrollWidth - dialog.clientWidth : 999;
+    });
+    assert.ok(
+      expandedOverflow <= 1,
+      `[${profile.name}] 확장 상태에서 모달 가로 넘침 발생: +${expandedOverflow}px`,
+    );
+    await expandBtn.click();
+    await page.waitForTimeout(250);
+  }
 
   // 6) 모달 닫기 동작 (PC: X 버튼 / Mobile: 뒤로가기 버튼)
   if (profile.isMobile) {
