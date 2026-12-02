@@ -6,6 +6,7 @@ import { BookPlus } from "lucide-react";
 interface SearchResultRowProps {
   book: SearchBook;
   isActive?: boolean;
+  isPriority?: boolean;
   onHover: () => void;
   onSelect: () => void;
 }
@@ -13,12 +14,16 @@ interface SearchResultRowProps {
 export default function SearchResultRow({
   book,
   isActive = false,
+  isPriority = false,
   onHover,
   onSelect,
 }: SearchResultRowProps) {
   return (
     <BookListRow
       thumbnail={book.image}
+      directThumbnail
+      imageLoading="eager"
+      imageFetchPriority={isPriority ? "high" : "auto"}
       title={book.title}
       author={
         book.publisher

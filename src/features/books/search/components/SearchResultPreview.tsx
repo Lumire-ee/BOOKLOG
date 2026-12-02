@@ -1,5 +1,7 @@
-import { THUMB_SIZES } from "@/shared/constants/thumbnail";
-import { toProxiedThumbnailSrc } from "@/features/books/lib/thumbnailProxy";
+import {
+  fallbackToProxiedThumbnail,
+  toDirectThumbnailSrc,
+} from "@/features/books/lib/thumbnailProxy";
 import type {
   GeolocationStatus,
   UserCoordinates,
@@ -24,15 +26,31 @@ export default function SearchResultPreview({
 }: SearchResultPreviewProps) {
   if (!book) return null;
 
+  const imageSrc = toDirectThumbnailSrc(book.image);
+
   return (
     <div className="flex h-full flex-col gap-3 overflow-y-auto pr-1">
       <div className="flex justify-center gap-4 py-3">
         <div className="shrink-0">
-          <img
-            src={toProxiedThumbnailSrc(book.image, THUMB_SIZES.LARGE)}
-            alt={book.title}
-            className="h-44 w-32 rounded-md object-cover"
-          />
+          {imageSrc ? (
+            <img
+              key={imageSrc}
+              src={imageSrc}
+              alt={book.title}
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+              referrerPolicy="no-referrer"
+              onError={(event) => {
+                fallbackToProxiedThumbnail(event.currentTarget, book.image);
+              }}
+              className="bg-bg-surface-subtitle h-44 w-32 rounded-md object-cover"
+            />
+          ) : (
+            <div className="bg-bg-surface-subtitle text-text-tertiary flex h-44 w-32 items-center justify-center rounded-md text-xs">
+              표지 없음
+            </div>
+          )}
         </div>
       </div>
 

@@ -24,7 +24,11 @@ type FolderCoverProps = {
 };
 
 function FolderCover({ folder, books }: FolderCoverProps) {
-  const coverBook = books.find((book) => book.id === folder.cover_user_book_id);
+  const coverBook =
+    books.find(
+      (book) =>
+        book.id === folder.cover_user_book_id && Boolean(book.book.thumbnail),
+    ) ?? books.find((book) => Boolean(book.book.thumbnail));
   if (!coverBook?.book.thumbnail) {
     return (
       <div className="bg-bg-surface-subtitle text-text-secondary border-border-default flex h-20 w-16 items-center justify-center rounded-md border">

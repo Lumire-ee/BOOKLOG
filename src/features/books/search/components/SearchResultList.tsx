@@ -22,6 +22,7 @@ export default function SearchResultList({
           key={`${generateBookKey(book)}-${book.source}-${index}`}
           book={book}
           isActive={activeBook === book}
+          isPriority={index < 2}
           onHover={() => onHover(book)}
           onSelect={() => onSelect(book)}
         />

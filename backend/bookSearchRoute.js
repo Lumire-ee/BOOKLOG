@@ -10,6 +10,19 @@ const MAX_SEARCH_CACHE_ENTRIES = 500;
 /** @type {Map<string, { expiresAt: number, value: { items: unknown[], total: number } }>} */
 const searchCache = new Map();
 
+export function getSearchCacheStats() {
+  return {
+    size: searchCache.size,
+    maxSize: MAX_SEARCH_CACHE_ENTRIES,
+  };
+}
+
+export function clearSearchCache() {
+  const cleared = searchCache.size;
+  searchCache.clear();
+  return cleared;
+}
+
 function getSearchCache(key) {
   const entry = searchCache.get(key);
   if (!entry) return undefined;

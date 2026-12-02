@@ -8,7 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Logout } from "@/features/auth/api/authApi";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useBookDetailNavigation } from "@/features/books/detail/hooks/useBookDetailNavigation";
-import { toProxiedThumbnailSrc } from "@/features/books/lib/thumbnailProxy";
+import {
+  fallbackToProxiedThumbnail,
+  toDirectThumbnailSrc,
+} from "@/features/books/lib/thumbnailProxy";
 import type { SearchBook } from "@/features/books/search/lib/types";
 import {
   fetchPopularBooks,
@@ -31,10 +34,18 @@ const DISCOVER_TABS: readonly {
   { id: "recommended", label: "추천 도서" },
 ];
 
-function DiscoverBookCover({ src, title }: { src: string; title: string }) {
-  const proxiedSrc = toProxiedThumbnailSrc(src);
+function DiscoverBookCover({
+  src,
+  title,
+  isPriority = false,
+}: {
+  src: string;
+  title: string;
+  isPriority?: boolean;
+}) {
+  const directSrc = toDirectThumbnailSrc(src);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const showImage = Boolean(proxiedSrc) && failedSrc !== proxiedSrc;
+  const showImage = Boolean(directSrc) && failedSrc !== directSrc;
 
   if (!showImage) {
     return (
@@ -52,11 +63,18 @@ function DiscoverBookCover({ src, title }: { src: string; title: string }) {
 
   return (
     <img
-      src={proxiedSrc}
+      src={directSrc}
       alt={title}
-      loading="lazy"
+      loading={isPriority ? "eager" : "lazy"}
+      fetchPriority={isPriority ? "high" : "low"}
       decoding="async"
-      onError={() => setFailedSrc(proxiedSrc)}
+      referrerPolicy="no-referrer"
+      onError={(event) => {
+        const fellBack = fallbackToProxiedThumbnail(event.currentTarget, src);
+        if (!fellBack) {
+          setFailedSrc(directSrc);
+        }
+      }}
       className="bg-bg-surface-subtitle border-border-default h-28 w-20 shrink-0 rounded-lg border object-cover"
     />
   );
@@ -303,7 +321,11 @@ export default function DiscoverPage() {
                   >
                     <div className="flex gap-3.5">
                       <div className="relative shrink-0">
-                        <DiscoverBookCover src={book.image} title={book.title} />
+                        <DiscoverBookCover
+                          src={book.image}
+                          title={book.title}
+                          isPriority={index < 6}
+                        />
                         <span
                           className={cn(
                             "typo-caption absolute -top-2 -left-2 inline-flex min-w-6 items-center justify-center rounded-full px-1.5 py-0.5 font-semibold shadow-xs",

@@ -67,6 +67,25 @@ app.use(
 
 app.use(express.json({ limit: "256kb" }));
 
+const { recordErrorLog } = await import("./opsLogStore.js");
+
+// 5xx / 429 응답 자동 장애 로그 기록
+app.use((req, res, next) => {
+  res.on("finish", () => {
+    if (res.locals?._errorLogged) return;
+    if (res.statusCode >= 500 || res.statusCode === 429) {
+      recordErrorLog({
+        method: req.method,
+        path: (req.originalUrl || req.url || "").split("?")[0],
+        status: res.statusCode,
+        code: res.statusCode === 429 ? "rate_limited" : "http_error",
+        message: res.statusMessage || `HTTP ${res.statusCode}`,
+      });
+    }
+  });
+  next();
+});
+
 app.get("/healthz", (_req, res) => {
   res.status(200).json({
     ok: true,
@@ -81,6 +100,7 @@ const { accountRoute } = await import("./accountRoute.js");
 const { bookSearchRoute } = await import("./bookSearchRoute.js");
 const { nearbyLibraryRoute } = await import("./nearbyLibraryRoute.js");
 const { discoverRoute } = await import("./discoverRoute.js");
+const { adminRoute } = await import("./adminRoute.js");
 
 app.use("/api", thumbRoute);
 app.use("/api", userBookRoute);
@@ -88,16 +108,29 @@ app.use("/api", accountRoute);
 app.use("/api", bookSearchRoute);
 app.use("/api", nearbyLibraryRoute);
 app.use("/api", discoverRoute);
+app.use("/api", adminRoute);
 
 app.use((_req, res) => {
   res.status(404).json({ code: "not_found", error: "Not found" });
 });
 
 // Express 5 전역 JSON 에러 핸들러
-app.use((err, _req, res, _next) => {
+app.use((err, req, res, _next) => {
   const status = typeof err?.status === "number" ? err.status : 500;
   if (status >= 500) {
     console.error("[server] Unhandled error:", err);
+  }
+  if (status >= 500 || status === 429) {
+    res.locals._errorLogged = true;
+    recordErrorLog({
+      method: req.method,
+      path: (req.originalUrl || req.url || "").split("?")[0],
+      status,
+      code:
+        err?.code ||
+        (status === 429 ? "rate_limited" : "unhandled_error"),
+      message: err?.message || "Internal server error",
+    });
   }
   const message =
     status >= 500 ? "Internal server error" : err?.message || "Request failed";

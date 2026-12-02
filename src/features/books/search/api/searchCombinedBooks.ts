@@ -1,13 +1,26 @@
 import type { SearchBook, SearchOptions } from "../lib/types";
 import { searchKakaoBooks } from "./kakaoBookApi";
 import { searchGoogleBooks } from "./googleBookApi";
-import { filterLowQuality, filterForeignEditions } from "../lib/filters";
+import { filterLowQuality } from "../lib/filters";
 import { mergeBooks } from "../lib/merge";
 import { groupByBaseTitle } from "../lib/edition";
 import { sortBooksByRelevance } from "../lib/relevance";
 
+const DEFAULT_MAX_RESULTS = 15;
+const MIN_KAKAO_RESULTS_TO_SUPPRESS_GOOGLE_NOISE = 5;
+const KOREAN_CHAR_REGEX = /[가-힣]/;
+const LATIN_ONLY_QUERY_REGEX = /^[a-zA-Z\s.'-]+$/;
+
 function isAbortError(reason: unknown): boolean {
   return reason instanceof DOMException && reason.name === "AbortError";
+}
+
+function hasKoreanMeta(book: SearchBook): boolean {
+  return (
+    KOREAN_CHAR_REGEX.test(book.title || "") ||
+    KOREAN_CHAR_REGEX.test(book.author || "") ||
+    KOREAN_CHAR_REGEX.test(book.publisher || "")
+  );
 }
 
 export async function searchCombinedBooks(
@@ -38,7 +51,12 @@ export async function searchCombinedBooks(
         `[통합 검색] 카카오 도서: ${kakaoResult.value.length}건 수신 완료`,
       );
     }
-    allBooks.push(...kakaoResult.value);
+    allBooks.push(
+      ...kakaoResult.value.map((book, index) => ({
+        ...book,
+        sourceRank: index,
+      })),
+    );
   } else {
     console.error("[통합 검색] 카카오 도서 검색 실패:", kakaoResult.reason);
   }
@@ -49,7 +67,12 @@ export async function searchCombinedBooks(
         `[통합 검색] 구글 도서: ${googleResult.value.length}건 수신 완료`,
       );
     }
-    allBooks.push(...googleResult.value);
+    allBooks.push(
+      ...googleResult.value.map((book, index) => ({
+        ...book,
+        sourceRank: index,
+      })),
+    );
   } else {
     console.error("[통합 검색] 구글 도서 검색 실패:", googleResult.reason);
   }
@@ -63,15 +86,39 @@ export async function searchCombinedBooks(
 
   const merged = mergeBooks(allBooks);
   const qualityFiltered = filterLowQuality(merged);
-  const localized = filterForeignEditions(
-    qualityFiltered,
-    query,
-    options?.includeVariants,
-  );
+
+  const kakaoCount = qualityFiltered.filter((b) => b.source === "kakao").length;
+  const isLatinOnlyQuery = LATIN_ONLY_QUERY_REGEX.test(query.trim());
+
+  const noiseFiltered = options?.includeVariants
+    ? qualityFiltered
+    : qualityFiltered.filter((book) => {
+        // 카카오 한국어 결과가 충분하면 표지 없거나 비한글인 구글 북스 결과는 기본 목록에서 제외
+        // (이미 mergeBooks 단계에서 pageCount 보강은 완료됨)
+        if (
+          book.source === "google" &&
+          kakaoCount >= MIN_KAKAO_RESULTS_TO_SUPPRESS_GOOGLE_NOISE &&
+          !isLatinOnlyQuery &&
+          (!book.image?.trim() || !hasKoreanMeta(book))
+        ) {
+          return false;
+        }
+        return true;
+      });
 
   const baseResults = options?.includeVariants
-    ? localized
-    : groupByBaseTitle(localized);
+    ? noiseFiltered
+    : groupByBaseTitle(noiseFiltered);
 
-  return sortBooksByRelevance(baseResults, query);
+  const sorted = sortBooksByRelevance(baseResults, query);
+
+  if (options?.includeVariants) {
+    return sorted;
+  }
+
+  // 표지 있는 도서가 충분하면 표지 없는 저품질 도서는 기본 목록에서 숨김
+  const withImage = sorted.filter((book) => Boolean(book.image?.trim()));
+  const primaryResults = withImage.length >= 3 ? withImage : sorted;
+
+  return primaryResults.slice(0, DEFAULT_MAX_RESULTS);
 }

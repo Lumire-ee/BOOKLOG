@@ -35,6 +35,7 @@ const SearchPage = lazy(() => import("./pages/SearchPage"));
 const StatsPage = lazy(() => import("./pages/StatsPage"));
 const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"));
 const PrivacyPolicyPage = lazy(() => import("./pages/PrivacyPolicyPage"));
+const AdminPage = lazy(() => import("./pages/AdminPage"));
 
 function RouteFallback() {
   return (
@@ -122,6 +123,14 @@ export default function AppRouter() {
           element={
             <AuthGuard redirectTo="/">
               <StatsPage />
+            </AuthGuard>
+          }
+        />
+        <Route
+          path="/admin"
+          element={
+            <AuthGuard redirectTo="/">
+              <AdminPage />
             </AuthGuard>
           }
         />

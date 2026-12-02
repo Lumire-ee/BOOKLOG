@@ -3,12 +3,22 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "packageManager": "npm@11.6.2",
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "lint:patterns": "node scripts/lint-patterns.mjs",
     "preview": "vite preview",
-    "start": "node backend/server.js"
+    "start": "node backend/server.js",
+    "test:unit": "node --import ./tests/helpers/register-ts-loader.mjs --test tests/unit/search-ranking.test.ts tests/unit/book-detail-form-rules.test.ts",
+    "test:integration": "node --test tests/integration/backend-security.test.mjs",
+    "test": "npm run lint:patterns && npm run test:unit && npm run test:integration",
+    "test:modal": "node tests/book-detail-modal.spec.mjs",
+    "impact:check": "node scripts/analyze-impact.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.90.0",

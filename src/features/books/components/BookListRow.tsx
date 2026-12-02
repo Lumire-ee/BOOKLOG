@@ -1,5 +1,9 @@
 import { cn } from "@/lib/utils";
-import { toProxiedThumbnailSrc } from "@/features/books/lib/thumbnailProxy";
+import {
+  fallbackToProxiedThumbnail,
+  toDirectThumbnailSrc,
+  toProxiedThumbnailSrc,
+} from "@/features/books/lib/thumbnailProxy";
 import { THUMB_SIZES } from "@/shared/constants/thumbnail";
 import { formatAuthor } from "@/shared/utils/formatAuthor";
 import type { ReactNode } from "react";
@@ -11,6 +15,9 @@ type BookListRowProps = {
   centerOverlay?: ReactNode;
   hideThumbnailOnMobile?: boolean;
   hideAuthorOnMobile?: boolean;
+  directThumbnail?: boolean;
+  imageLoading?: "eager" | "lazy";
+  imageFetchPriority?: "high" | "low" | "auto";
   title: string;
   author: string;
   rating?: ReactNode;
@@ -28,6 +35,9 @@ function BookListRowContent({
   thumbnailOverlay,
   hideThumbnailOnMobile,
   hideAuthorOnMobile,
+  directThumbnail = false,
+  imageLoading = "lazy",
+  imageFetchPriority = "auto",
   title,
   author,
   rating,
@@ -42,6 +52,9 @@ function BookListRowContent({
   | "thumbnailOverlay"
   | "hideThumbnailOnMobile"
   | "hideAuthorOnMobile"
+  | "directThumbnail"
+  | "imageLoading"
+  | "imageFetchPriority"
   | "title"
   | "author"
   | "rating"
@@ -51,6 +64,10 @@ function BookListRowContent({
 > & {
   hasTopRight: boolean;
 }) {
+  const imageSrc = directThumbnail
+    ? toDirectThumbnailSrc(thumbnail)
+    : toProxiedThumbnailSrc(thumbnail, THUMB_SIZES.SMALL);
+
   return (
     <>
       {leading ? <div className="shrink-0">{leading}</div> : null}
@@ -60,12 +77,21 @@ function BookListRowContent({
           hideThumbnailOnMobile ? "hidden sm:block" : undefined,
         )}
       >
-        {thumbnail ? (
+        {imageSrc ? (
           <img
-            src={toProxiedThumbnailSrc(thumbnail, THUMB_SIZES.SMALL)}
+            src={imageSrc}
             alt={title}
-            loading="lazy"
+            loading={imageLoading}
+            fetchPriority={imageFetchPriority}
             decoding="async"
+            referrerPolicy={directThumbnail ? "no-referrer" : undefined}
+            onError={
+              directThumbnail
+                ? (event) => {
+                    fallbackToProxiedThumbnail(event.currentTarget, thumbnail);
+                  }
+                : undefined
+            }
             className="bg-bg-surface-subtitle h-16 w-12 rounded-md object-cover"
           />
         ) : (
@@ -135,6 +161,9 @@ export default function BookListRow({
   centerOverlay,
   hideThumbnailOnMobile,
   hideAuthorOnMobile,
+  directThumbnail,
+  imageLoading,
+  imageFetchPriority,
   title,
   author,
   rating,
@@ -172,6 +201,9 @@ export default function BookListRow({
         thumbnailOverlay={thumbnailOverlay}
         hideThumbnailOnMobile={hideThumbnailOnMobile}
         hideAuthorOnMobile={hideAuthorOnMobile}
+        directThumbnail={directThumbnail}
+        imageLoading={imageLoading}
+        imageFetchPriority={imageFetchPriority}
         title={title}
         author={author}
         rating={rating}

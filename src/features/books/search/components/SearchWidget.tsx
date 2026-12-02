@@ -38,7 +38,7 @@ export default function SearchWidget({
   const [manualQuery, setManualQuery] = useState<string | null>(null);
   const queryRef = useRef("");
   const isComposingRef = useRef(false);
-  const includeVariants = false;
+  const [includeVariants, setIncludeVariants] = useState(false);
   const [open, setOpen] = useState(false);
   const [hasSubmitted, setHasSubmitted] = useState(false);
   const [pageIndex, setPageIndex] = useState(0);
@@ -231,6 +231,12 @@ export default function SearchWidget({
           geoStatus={nearbyLibrary.geoStatus}
           geoError={nearbyLibrary.geoError}
           onRefreshLocation={nearbyLibrary.refreshLocation}
+          includeVariants={includeVariants}
+          onToggleVariants={() => {
+            setIncludeVariants((prev) => !prev);
+            setPageIndex(0);
+            setHoveredBook(null);
+          }}
         />
 
         {shouldShowDropdown ? (

@@ -10,11 +10,19 @@ export const SET_REGEX =
 export const PURE_EDITION_PATTERNS = [
   /\b\d+\s*주년(?:\s*기념(?:판|에디션)?)?/gi,
   /(?:개정증보|개정|증보|한정|특별|스페셜|기념|콜렉터스|딜럭스|리미티드)\s*(?:판|본|에디션)?/gi,
-  /(?:양장본|반양장|양장|하드커버|페이퍼백|문고판|보급판|애장판|무선본|무선)/gi,
+  /(?:양장본|반양장|양장|하드커버|페이퍼백|문고판|보급판|애장판|무선본|무선|큰글자(?:책|도서)?)/gi,
   /(?:hardcover|paperback|collector'?s|deluxe|anniversary|limited|special)\s*(?:edition)?/gi,
   /(?:전자책|ebook|오디오북|audiobook)/gi,
   /(?:완역본|무삭제판|리커버(?:판)?)/gi,
 ];
+
+/** 파생 판본(양장본·리커버·기념판·큰글자·전자책 등) 여부 판별 */
+export function hasVariantKeyword(title: string): boolean {
+  return PURE_EDITION_PATTERNS.some((pattern) => {
+    pattern.lastIndex = 0;
+    return pattern.test(title);
+  });
+}
 
 /** 세트 도서 여부 판별 */
 export function isSetBook(title: string): boolean {
@@ -50,21 +58,37 @@ export function stripEditionKeywords(title: string): string {
 
 /**
  * 도서별 고유 그룹 키 생성
- * - 단권: [정제된제목]::[정규화저자]
- * - 세트: [정제된제목]::[정규화저자]::SET (단권과 절대 충돌하지 않음)
+ * - 출판사를 포함해 민음사/펭귄클래식 등 서로 다른 출판사 판본은 모두 보존하고,
+ *   동일 출판사의 중복 판본(양장/리커버 등)만 깔끔하게 통합합니다.
  */
 export function baseTitleKey(book: SearchBook): string {
   const isSet = isSetBook(book.title);
   const baseTitle = stripEditionKeywords(book.title);
   const normalizedTitle = normalizeText(baseTitle);
   const normalizedAuthor = normalizeText(book.author);
+  const normalizedPublisher = normalizeText(book.publisher);
 
-  const keyParts = [normalizedTitle, normalizedAuthor].filter(Boolean);
+  const keyParts = [
+    normalizedTitle,
+    normalizedAuthor,
+    normalizedPublisher,
+  ].filter(Boolean);
   if (isSet) {
     keyParts.push("SET");
   }
 
   return keyParts.join("::");
+}
+
+function representativePriority(book: SearchBook): number {
+  let score = qualityScore(book) * 10;
+  if (book.image?.trim()) score += 80;
+  if (!hasVariantKeyword(book.title)) score += 40;
+  if (book.source === "kakao") score += 30;
+  if (typeof book.sourceRank === "number") {
+    score += Math.max(0, 30 - book.sourceRank);
+  }
+  return score;
 }
 
 export function groupByBaseTitle(
@@ -86,19 +110,28 @@ export function groupByBaseTitle(
 
   for (const variants of map.values()) {
     const best = variants.reduce((prev, current) => {
-      const diff = qualityScore(current) - qualityScore(prev);
+      const diff =
+        representativePriority(current) - representativePriority(prev);
       if (diff === 0) {
         return current.title.length > prev.title.length ? prev : current;
       }
       return diff > 0 ? current : prev;
     });
 
-    if (!best.pageCount) {
-      const found = variants.find((v) => v.pageCount && v.pageCount > 0);
-      if (found?.pageCount) {
-        winners.push({ ...best, pageCount: found.pageCount });
-        continue;
-      }
+    const fallbackImage = !best.image?.trim()
+      ? variants.find((v) => v.image?.trim())?.image
+      : undefined;
+    const fallbackPageCount = !best.pageCount
+      ? variants.find((v) => v.pageCount && v.pageCount > 0)?.pageCount
+      : undefined;
+
+    if (fallbackImage || fallbackPageCount) {
+      winners.push({
+        ...best,
+        image: fallbackImage ?? best.image,
+        pageCount: fallbackPageCount ?? best.pageCount,
+      });
+      continue;
     }
 
     winners.push(best);

@@ -34,6 +34,20 @@ const listCache = new Map();
 /** @type {Map<string, { expiresAt: number, value: { kdcCode: string, genre: string } | null }>} */
 const genreCache = new Map();
 
+export function getDiscoverCacheStats() {
+  return {
+    discoverSize: listCache.size,
+    genreSize: genreCache.size,
+  };
+}
+
+export function clearDiscoverCache() {
+  const cleared = listCache.size + genreCache.size;
+  listCache.clear();
+  genreCache.clear();
+  return cleared;
+}
+
 function getCached(cache, key) {
   const entry = cache.get(key);
   if (!entry) return undefined;

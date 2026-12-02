@@ -13,7 +13,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/useToast";
 import { useBookDetailNavigation } from "@/features/books/detail/hooks/useBookDetailNavigation";
-import { toProxiedThumbnailSrc } from "@/features/books/lib/thumbnailProxy";
+import {
+  fallbackToProxiedThumbnail,
+  toDirectThumbnailSrc,
+} from "@/features/books/lib/thumbnailProxy";
 import { searchCombinedBooks } from "@/features/books/search/api/searchCombinedBooks";
 import { useDebouncedValue } from "@/features/books/search/hooks/useDebouncedValue";
 import { generateBookKey } from "@/features/books/search/lib/merge";
@@ -79,6 +82,7 @@ export default function SearchPage() {
   );
   const queryRef = useRef(urlQuery);
   const isComposingRef = useRef(false);
+  const [includeVariants, setIncludeVariants] = useState(false);
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_COUNT);
   const [recentQueries, setRecentQueries] = useState<string[]>(() =>
@@ -111,9 +115,9 @@ export default function SearchPage() {
     error: queryError,
     refetch,
   } = useQuery({
-    queryKey: ["bookSearch", activeQuery, false],
+    queryKey: ["bookSearch", activeQuery, includeVariants],
     queryFn: ({ signal }) =>
-      searchCombinedBooks(activeQuery, { includeVariants: false, signal }),
+      searchCombinedBooks(activeQuery, { includeVariants, signal }),
     enabled: Boolean(activeQuery),
     placeholderData: keepPreviousData,
     staleTime: 60_000,
@@ -261,6 +265,12 @@ export default function SearchPage() {
             geoStatus={nearbyLibrary.geoStatus}
             geoError={nearbyLibrary.geoError}
             onRefreshLocation={nearbyLibrary.refreshLocation}
+            includeVariants={includeVariants}
+            onToggleVariants={() => {
+              setIncludeVariants((prev) => !prev);
+              setExpandedKey(null);
+              setVisibleCount(INITIAL_VISIBLE_COUNT);
+            }}
           />
         </div>
       </header>
@@ -370,7 +380,7 @@ export default function SearchPage() {
               {visibleBooks.map((book, index) => {
                 const key = `${generateBookKey(book)}-${book.source}-${index}`;
                 const isExpanded = expandedKey === key;
-                const thumbnailSrc = toProxiedThumbnailSrc(book.image);
+                const thumbnailSrc = toDirectThumbnailSrc(book.image);
 
                 return (
                   <li
@@ -389,7 +399,17 @@ export default function SearchPage() {
                             src={thumbnailSrc}
                             alt={book.title}
                             loading={index < 5 ? "eager" : "lazy"}
+                            fetchPriority={
+                              index < 2 ? "high" : index < 5 ? "auto" : "low"
+                            }
                             decoding="async"
+                            referrerPolicy="no-referrer"
+                            onError={(event) => {
+                              fallbackToProxiedThumbnail(
+                                event.currentTarget,
+                                book.image,
+                              );
+                            }}
                             className="bg-bg-surface-subtitle h-18 w-12 shrink-0 rounded-md object-cover"
                           />
                         ) : (

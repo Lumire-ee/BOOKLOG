@@ -53,6 +53,19 @@ const SIDO_TO_REGION_CODE = new Map([
 /** @type {Map<string, { expiresAt: number, value: unknown }>} */
 const responseCache = new Map();
 
+export function getNearbyCacheStats() {
+  return {
+    size: responseCache.size,
+    maxSize: MAX_CACHE_ENTRIES,
+  };
+}
+
+export function clearNearbyCache() {
+  const cleared = responseCache.size;
+  responseCache.clear();
+  return cleared;
+}
+
 function getCached(key) {
   const entry = responseCache.get(key);
   if (!entry) return null;

@@ -53,24 +53,24 @@ export default function BookDetailModalContent({
 
   return (
     <div className="flex w-full min-w-0 flex-1 flex-col space-y-4">
-      <div className="flex gap-4 px-1 sm:gap-6 sm:px-3">
+      <div className="flex min-w-0 items-center gap-4 px-1 sm:gap-6 sm:pr-8 sm:pl-3">
         {data.book.thumbnail ? (
           <img
             src={toProxiedThumbnailSrc(data.book.thumbnail, THUMB_SIZES.SMALL)}
             alt={data.book.title}
-            className="h-20 w-14 rounded-md object-cover"
+            className="h-24 w-16 shrink-0 rounded-md object-cover"
           />
         ) : (
-          <div className="bg-bg-surface-subtitle h-20 w-14 rounded-md" />
+          <div className="bg-bg-surface-subtitle h-24 w-16 shrink-0 rounded-md" />
         )}
 
-        <div className="flex min-w-0 flex-col justify-between py-1">
-          <div>
-            <p className="typo-heading-md text-text-primary truncate">
+        <div className="flex min-w-0 flex-1 flex-col justify-center gap-2">
+          <div className="min-w-0">
+            <p className="typo-heading-md text-text-primary line-clamp-2 break-words leading-snug">
               {data.book.title}
             </p>
           </div>
-          <div>
+          <div className="min-w-0 space-y-0.5">
             <p className="typo-label-sm text-text-secondary truncate">
               {formatAuthor(data.book.author)}
             </p>

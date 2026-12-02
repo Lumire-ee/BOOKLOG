@@ -8,6 +8,7 @@ export interface SearchBook {
   description?: string;
   isbn?: string;
   source: BookSource;
+  sourceRank?: number;
   pageCount?: number;
   kdcCode?: string;
   genre?: string;
