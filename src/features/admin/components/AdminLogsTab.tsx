@@ -117,7 +117,7 @@ export default function AdminLogsTab() {
           <div className="w-full overflow-x-auto">
             <table className="w-full min-w-[640px] border-collapse text-left">
               <thead>
-                <tr className="border-divider bg-bg-elevated border-b">
+                <tr className="border-divider bg-bg-surface-hover border-b">
                   <th className="typo-label-sm text-text-secondary px-4 py-2.5">
                     시각
                   </th>
@@ -136,7 +136,7 @@ export default function AdminLogsTab() {
                 {errors.map((err) => (
                   <tr
                     key={err.id}
-                    className="hover:bg-bg-surface-hover/50 transition-colors"
+                    className="hover:bg-bg-surface-hover transition-colors"
                   >
                     <td className="typo-caption text-text-secondary px-4 py-2.5 whitespace-nowrap">
                       {formatTimestamp(err.timestamp)}
@@ -182,7 +182,7 @@ export default function AdminLogsTab() {
           <div className="w-full overflow-x-auto">
             <table className="w-full min-w-[640px] border-collapse text-left">
               <thead>
-                <tr className="border-divider bg-bg-elevated border-b">
+                <tr className="border-divider bg-bg-surface-hover border-b">
                   <th className="typo-label-sm text-text-secondary px-4 py-2.5">
                     시각
                   </th>
@@ -201,7 +201,7 @@ export default function AdminLogsTab() {
                 {audits.map((audit) => (
                   <tr
                     key={audit.id}
-                    className="hover:bg-bg-surface-hover/50 transition-colors"
+                    className="hover:bg-bg-surface-hover transition-colors"
                   >
                     <td className="typo-caption text-text-secondary px-4 py-2.5 whitespace-nowrap">
                       {formatTimestamp(audit.timestamp)}

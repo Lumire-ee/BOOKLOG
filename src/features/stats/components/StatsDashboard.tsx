@@ -61,6 +61,8 @@ export default function StatsDashboard({
     <div className="space-y-8">
       <SummaryCardsSection summary={stats.summary} />
 
+      <GenreDistributionSection userBooks={userBooks} />
+
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <RatingDistributionSection
           ratingDistribution={stats.ratingDistribution}
@@ -72,8 +74,6 @@ export default function StatsDashboard({
           countAxisMax={monthlyCountAxisMax}
         />
       </section>
-
-      <GenreDistributionSection userBooks={userBooks} />
     </div>
   );
 }

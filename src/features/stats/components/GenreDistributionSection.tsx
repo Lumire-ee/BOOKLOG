@@ -1,7 +1,7 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
 
-import { Badge } from "@/components/ui/badge";
 import { fetchBookGenresByIsbns } from "@/features/discover/api/discoverApi";
 import { cn } from "@/lib/utils";
 import {
@@ -10,6 +10,19 @@ import {
   normalizeKdcMajorCode,
 } from "@/shared/constants/kdcGenres";
 import type { UserBookWithInfo } from "@/shared/types/db";
+
+const GENRE_DONUT_COLORS = [
+  "var(--color-accent-indigo)",
+  "var(--color-accent-blue)",
+  "var(--color-accent-green)",
+  "var(--color-accent-orange)",
+  "var(--color-accent-yellow)",
+  "var(--color-accent-red)",
+  "color-mix(in srgb, var(--color-accent-indigo) 55%, var(--color-bg-surface))",
+  "color-mix(in srgb, var(--color-accent-blue) 55%, var(--color-bg-surface))",
+  "var(--color-gray-1)",
+  "var(--color-gray-2)",
+] as const;
 
 type GenreDistributionSectionProps = {
   userBooks: UserBookWithInfo[];
@@ -20,6 +33,7 @@ type GenreDistributionItem = {
   genre: string;
   count: number;
   percentage: number;
+  color: string;
 };
 
 function extractIsbn13(rawIsbn?: string | null): string {
@@ -34,6 +48,7 @@ function extractIsbn13(rawIsbn?: string | null): string {
 export default function GenreDistributionSection({
   userBooks,
 }: GenreDistributionSectionProps) {
+  const [activeGenre, setActiveGenre] = useState<string | null>(null);
   const uniqueIsbns = useMemo(() => {
     const isbnSet = new Set<string>();
     for (const item of userBooks) {
@@ -56,10 +71,12 @@ export default function GenreDistributionSection({
     retry: 0,
   });
 
-  const { items, hasFallback, isDemoMode } = useMemo(() => {
-    const counts = new Map<string, { kdcCode: string; genre: string; count: number }>();
+  const items = useMemo(() => {
+    const counts = new Map<
+      string,
+      { kdcCode: string; genre: string; count: number }
+    >();
     const genresMap = genreLookup?.genres ?? {};
-    let fallbackCount = 0;
 
     for (const userBook of userBooks) {
       const savedGenre = userBook.book.genre?.trim();
@@ -73,7 +90,10 @@ export default function GenreDistributionSection({
       if (savedGenre) {
         resolvedCode = normalizeKdcMajorCode(savedKdcCode);
         resolvedGenre = savedGenre;
-      } else if (apiEntry && (apiEntry.genre?.trim() || apiEntry.kdcCode?.trim())) {
+      } else if (
+        apiEntry &&
+        (apiEntry.genre?.trim() || apiEntry.kdcCode?.trim())
+      ) {
         resolvedCode = normalizeKdcMajorCode(apiEntry.kdcCode);
         resolvedGenre =
           apiEntry.genre?.trim() || getKdcGenreLabel(apiEntry.kdcCode);
@@ -84,7 +104,6 @@ export default function GenreDistributionSection({
         const fallback = inferFallbackGenreFromTitle(userBook.book.title);
         resolvedCode = fallback.kdcCode;
         resolvedGenre = fallback.genre;
-        fallbackCount += 1;
       }
 
       const mapKey = resolvedGenre || "기타";
@@ -106,39 +125,28 @@ export default function GenreDistributionSection({
         if (b.count !== a.count) return b.count - a.count;
         return a.kdcCode.localeCompare(b.kdcCode);
       })
-      .map((entry) => ({
+      .map((entry, index) => ({
         ...entry,
         percentage: total > 0 ? Math.round((entry.count / total) * 100) : 0,
+        color: GENRE_DONUT_COLORS[index % GENRE_DONUT_COLORS.length],
       }));
 
-    return {
-      items: sorted,
-      hasFallback: fallbackCount > 0,
-      isDemoMode: uniqueIsbns.length > 0 && genreLookup?.mode === "demo",
-    };
-  }, [genreLookup, uniqueIsbns.length, userBooks]);
+    return sorted;
+  }, [genreLookup, userBooks]);
 
   const totalBooks = userBooks.length;
+  const topGenre = items[0] ?? null;
+  const focusedItem =
+    (activeGenre ? items.find((item) => item.genre === activeGenre) : null) ??
+    topGenre;
+  const isShowingHovered = Boolean(activeGenre && focusedItem);
   const chartSummary = items
     .map((item) => `${item.genre} ${item.count}권(${item.percentage}%)`)
     .join(", ");
 
   return (
     <article className="border-border-default bg-bg-surface rounded-xl border p-4 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h2 className="typo-heading-sm text-text-primary">장르 분포</h2>
-          <p className="typo-caption text-text-secondary mt-1">
-            내 서재 도서의 KDC 대분류 기준 분포 (총 {totalBooks}권)
-          </p>
-        </div>
-
-        {totalBooks > 0 && (isDemoMode || hasFallback) ? (
-          <Badge variant="outline" className="text-text-secondary">
-            {isDemoMode ? "승인 대기 · 추정 포함" : "제목 추정 포함"}
-          </Badge>
-        ) : null}
-      </div>
+      <h2 className="typo-heading-sm text-text-primary">장르 분포</h2>
 
       {totalBooks === 0 ? (
         <div className="typo-body-sm text-text-secondary flex h-48 items-center justify-center">
@@ -147,57 +155,127 @@ export default function GenreDistributionSection({
       ) : (
         <>
           <p className="sr-only">장르 분포: {chartSummary}</p>
-          <ul className="mt-5 space-y-3.5">
-            {items.map((item, index) => {
-              const widthPercent =
-                totalBooks > 0 ? (item.count / totalBooks) * 100 : 0;
-              const isTop = index === 0;
+          <div className="mt-5 grid grid-cols-1 items-center gap-6 md:grid-cols-[minmax(220px,260px)_minmax(0,1fr)]">
+            <div className="relative mx-auto h-56 w-56 sm:h-60 sm:w-60">
+              {focusedItem ? (
+                <div className="pointer-events-none absolute inset-0 z-0 flex flex-col items-center justify-center px-7 text-center">
+                  <span className="typo-caption text-text-tertiary flex items-center gap-1.5">
+                    {isShowingHovered ? (
+                      <span
+                        aria-hidden="true"
+                        className="size-2 rounded-full"
+                        style={{ backgroundColor: focusedItem.color }}
+                      />
+                    ) : null}
+                    {isShowingHovered ? `${focusedItem.count}권` : "최다 장르"}
+                  </span>
+                  <span className="typo-label-md text-text-primary mt-0.5 max-w-full truncate font-semibold">
+                    {focusedItem.genre}
+                  </span>
+                  <span className="typo-caption text-text-secondary tabular-nums">
+                    {isShowingHovered
+                      ? `${focusedItem.percentage}%`
+                      : `${focusedItem.count}권 · ${focusedItem.percentage}%`}
+                  </span>
+                </div>
+              ) : null}
 
-              return (
-                <li key={item.genre} className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
+              <div className="relative z-10 h-full w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={items}
+                      dataKey="count"
+                      nameKey="genre"
+                      cx="50%"
+                      cy="50%"
+                      innerRadius="60%"
+                      outerRadius="86%"
+                      paddingAngle={items.length > 1 ? 2 : 0}
+                      stroke="var(--color-bg-surface)"
+                      strokeWidth={2}
+                      isAnimationActive={false}
+                      onMouseEnter={(_, index) => {
+                        const target = items[index];
+                        if (target) setActiveGenre(target.genre);
+                      }}
+                      onMouseLeave={() => setActiveGenre(null)}
+                      onClick={(_, index) => {
+                        const target = items[index];
+                        if (!target) return;
+                        setActiveGenre((prev) =>
+                          prev === target.genre ? null : target.genre,
+                        );
+                      }}
+                    >
+                      {items.map((item) => {
+                        const isDimmed =
+                          activeGenre !== null && activeGenre !== item.genre;
+                        return (
+                          <Cell
+                            key={item.genre}
+                            fill={item.color}
+                            fillOpacity={isDimmed ? 0.35 : 1}
+                            style={{
+                              transition: "fill-opacity 150ms ease",
+                              cursor: "pointer",
+                            }}
+                          />
+                        );
+                      })}
+                    </Pie>
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {items.map((item, index) => {
+                const isTop = index === 0;
+                const isActive = activeGenre === item.genre;
+
+                return (
+                  <li
+                    key={item.genre}
+                    onMouseEnter={() => setActiveGenre(item.genre)}
+                    onMouseLeave={() => setActiveGenre(null)}
+                    onClick={() =>
+                      setActiveGenre((prev) =>
+                        prev === item.genre ? null : item.genre,
+                      )
+                    }
+                    className={cn(
+                      "border-border-default/70 flex cursor-default items-center justify-between gap-2 rounded-lg border px-3 py-2 transition-colors duration-150",
+                      isActive
+                        ? "border-border-hover bg-bg-surface-hover"
+                        : "hover:border-border-hover hover:bg-bg-surface-hover",
+                    )}
+                  >
                     <div className="flex min-w-0 items-center gap-2">
+                      <span
+                        aria-hidden="true"
+                        className="size-2.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: item.color }}
+                      />
                       <span
                         className={cn(
                           "typo-label-sm truncate",
-                          isTop
+                          isTop || isActive
                             ? "text-text-primary font-semibold"
                             : "text-text-primary",
                         )}
                       >
                         {item.genre}
                       </span>
-                      {item.kdcCode ? (
-                        <span className="typo-caption text-text-tertiary">
-                          KDC {item.kdcCode}00
-                        </span>
-                      ) : null}
                     </div>
                     <span className="typo-caption text-text-secondary shrink-0 tabular-nums">
                       {item.count}권 · {item.percentage}%
                     </span>
-                  </div>
-
-                  <div
-                    role="progressbar"
-                    aria-label={`${item.genre} 비율`}
-                    aria-valuenow={item.percentage}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    className="bg-bg-surface-hover h-2.5 w-full overflow-hidden rounded-full"
-                  >
-                    <div
-                      className={cn(
-                        "h-full rounded-full transition-all duration-300",
-                        isTop ? "bg-accent-indigo" : "bg-accent-indigo/65",
-                      )}
-                      style={{ width: `${Math.max(widthPercent, 2)}%` }}
-                    />
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         </>
       )}
     </article>

@@ -33,18 +33,14 @@ export default function LandingPage() {
   return (
     <div className="min-h-dvh w-full overflow-x-clip">
       <div className="mx-auto flex min-h-dvh w-full max-w-6xl min-w-0 flex-col gap-3 px-4 py-4 md:gap-6 md:px-6 md:py-6">
-        <header className="sticky top-0 z-20 flex items-center justify-between rounded-2xl bg-transparent px-3 py-2.5 md:px-5 md:py-3">
+        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-transparent bg-bg-base/80 px-3 py-2.5 backdrop-blur md:px-5 md:py-3">
           <Link to="/" aria-label="BookLog" className="flex items-center gap-3">
             <BookLogLogo className="h-7 sm:h-8" />
           </Link>
 
           <div className="flex items-center gap-2">
             <ThemeToggleButton />
-            <Button
-              asChild
-              variant="outline"
-              className="bg-text-primary text-text-inverse hover:bg-action-primary-hover rounded-full border-0"
-            >
+            <Button asChild variant="default">
               <Link to="/login">시작하기</Link>
             </Button>
           </div>
@@ -54,12 +50,12 @@ export default function LandingPage() {
           <section className="relative h-[90%] w-full min-w-0 self-center overflow-hidden p-2 md:p-4 lg:p-6">
             <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-8">
               <div className="order-1 min-w-0 space-y-8 text-center lg:text-left">
-                <h1 className="typo-heading-xl text-text-primary text-3xl md:text-5xl">
+                <h1 className="typo-display text-text-primary">
                   읽는 순간,
                   <br />
                   기록은 시작됩니다
                 </h1>
-                <p className="typo-body-sm text-text-secondary md:text-base">
+                <p className="typo-body-md text-text-secondary md:text-lg">
                   거창한 분석이나 요약이 아니어도 좋습니다.
                   <br />
                   마음이 머물렀던 순간을 가볍게 붙잡아 두는 것,
@@ -68,17 +64,13 @@ export default function LandingPage() {
                 </p>
 
                 <div className="flex flex-wrap items-center justify-center gap-2 lg:justify-start">
-                  <Button
-                    asChild
-                    variant="outline"
-                    className="bg-text-primary text-text-inverse hover:bg-action-primary-hover rounded-full border-0"
-                  >
+                  <Button asChild variant="default">
                     <Link to="/login">지금 시작하기</Link>
                   </Button>
                 </div>
               </div>
 
-              <article className="order-2 min-w-0 overflow-hidden rounded-2xl border-none">
+              <article className="order-2 min-w-0 overflow-hidden rounded-2xl">
                 <Suspense
                   fallback={
                     <div

@@ -51,7 +51,7 @@ export default function BookDetailNotesSection({
       <div className="mb-2 flex items-center justify-between gap-2">
         <Label
           htmlFor="book-detail-notes"
-          className="typo-label-sm text-text-primary inline-flex items-center gap-1.5 font-medium"
+          className="typo-label-md text-text-primary inline-flex items-center gap-1.5 font-medium"
         >
           <FileText className="text-text-secondary size-3.5" aria-hidden="true" />
           독서 메모
@@ -75,7 +75,7 @@ export default function BookDetailNotesSection({
           id="book-detail-notes"
           name="notes"
           className={cn(
-            "flex-1 resize-y overflow-y-auto leading-relaxed [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+            "text-text-body flex-1 resize-y overflow-y-auto leading-relaxed [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
             isExpanded ? "min-h-72 sm:min-h-80" : "min-h-44 sm:min-h-52",
           )}
           value={notes ?? ""}

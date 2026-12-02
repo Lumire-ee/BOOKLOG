@@ -33,7 +33,7 @@ export default function SearchResultRow({
       onHover={onHover}
       className={
         isActive
-          ? "bg-bg-surface-hover ring-accent-indigo/35 rounded-lg ring-1"
+          ? "bg-bg-surface-active ring-accent-indigo/35 rounded-lg ring-1"
           : undefined
       }
       right={

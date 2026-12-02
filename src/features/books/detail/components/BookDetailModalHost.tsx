@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -72,9 +72,16 @@ export default function BookDetailModalHost() {
 
   const handleClose = () => {
     setIsDeleteDialogOpen(false);
-    setIsExpanded(false);
     closeBook();
   };
+
+  useEffect(() => {
+    if (isOpen || !isExpanded) return;
+    const timer = window.setTimeout(() => {
+      setIsExpanded(false);
+    }, 260);
+    return () => window.clearTimeout(timer);
+  }, [isOpen, isExpanded]);
 
   const { mutate: removeBook, isPending: isDeleting } = useMutation({
     mutationFn: (userBookId: string) => deleteUserBook(userBookId),
@@ -141,12 +148,12 @@ export default function BookDetailModalHost() {
               event.preventDefault();
             }}
             className={cn(
-              "bg-bg-elevated border-border-default fixed inset-y-0 right-0 left-0 z-50 flex h-dvh flex-col overflow-hidden outline-none sm:left-auto sm:border-l sm:shadow-[-8px_0_32px_rgba(0,0,0,0.08)] dark:sm:shadow-[-8px_0_32px_rgba(0,0,0,0.35)]",
+              "bg-bg-elevated border-border-default fixed inset-y-0 right-0 left-0 z-50 flex h-dvh flex-col overflow-hidden outline-none sm:left-auto",
               "data-[state=open]:animate-[side-peek-in_300ms_cubic-bezier(0.32,0.72,0,1)_both] data-[state=closed]:animate-[side-peek-out_220ms_cubic-bezier(0.32,0.72,0,1)_both]",
               "transition-[width] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]",
               isExpanded
-                ? "w-full sm:w-[min(960px,94vw)]"
-                : "w-full sm:w-[500px] md:w-[580px] lg:w-[640px] xl:w-[680px]",
+                ? "w-full sm:w-full sm:border-l-0"
+                : "w-full sm:w-[500px] sm:border-l sm:elevation-float md:w-[580px] lg:w-[640px] xl:w-[680px]",
             )}
           >
             <DialogTitle className="sr-only">책 상세 정보</DialogTitle>
@@ -155,7 +162,7 @@ export default function BookDetailModalHost() {
             </DialogDescription>
 
             {/* PC 상단 고정 액션 바 */}
-            <div className="border-border-default/50 hidden h-12 shrink-0 items-center justify-between gap-2 border-b px-4 sm:flex">
+            <div className="border-divider hidden h-12 shrink-0 items-center justify-between gap-2 border-b px-4 sm:flex">
               <button
                 type="button"
                 data-slot="dialog-collapse"
@@ -193,8 +200,8 @@ export default function BookDetailModalHost() {
                   type="button"
                   data-slot="dialog-expand"
                   onClick={() => setIsExpanded((prev) => !prev)}
-                  aria-label={isExpanded ? "기본 크기로 보기" : "넓게 보기"}
-                  title={isExpanded ? "기본 크기로 보기" : "넓게 보기"}
+                  aria-label={isExpanded ? "사이드바로 보기" : "전체화면으로 보기"}
+                  title={isExpanded ? "사이드바로 보기" : "전체화면으로 보기"}
                   className={cn(
                     HEADER_ACTION_BUTTON_CLASS,
                     "hover:text-text-primary",
@@ -235,7 +242,14 @@ export default function BookDetailModalHost() {
               className="sm:hidden"
             />
 
-            <div className="mx-auto flex w-full min-w-0 max-w-lg flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain pt-4 pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(1.25rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:max-w-none sm:px-6 sm:py-5">
+            <div
+              className={cn(
+                "mx-auto flex w-full min-w-0 max-w-lg flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain pt-4 pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(1.25rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:px-6 sm:py-5",
+                isExpanded
+                  ? "sm:mx-auto sm:max-w-3xl sm:px-8 sm:py-8"
+                  : "sm:mx-0 sm:max-w-none",
+              )}
+            >
               {displayBookId ? (
                 <BookDetailModalContent
                   userBookId={displayBookId}

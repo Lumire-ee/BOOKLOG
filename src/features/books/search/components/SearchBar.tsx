@@ -22,11 +22,12 @@ export default function SearchBar({
   autoFocus = false,
 }: SearchBarProps) {
   return (
-    <div className="border-accent-indigo/65 bg-bg-surface flex items-center rounded-full border-2 px-3 py-1.5 sm:px-4 sm:py-2">
+    <div className="border-accent-indigo/65 bg-bg-surface focus-within:ring-ring/50 focus-within:elevation-focus flex items-center rounded-full border-2 px-3 py-1.5 transition-shadow focus-within:ring-2 sm:px-4 sm:py-2">
       <Input
         id="book-search-input"
         name="bookSearch"
-        className="text-text-primary placeholder:text-text-secondary text-base [@media(hover:hover)_and_(pointer:fine)]:text-sm border-none bg-transparent dark:bg-transparent focus-visible:ring-0 [&::-webkit-search-cancel-button]:hidden"
+        variant="unstyled"
+        className="text-text-primary placeholder:text-text-secondary text-base [@media(hover:hover)_and_(pointer:fine)]:text-sm [&::-webkit-search-cancel-button]:hidden"
         type="text"
         aria-label="도서 검색"
         inputMode="search"

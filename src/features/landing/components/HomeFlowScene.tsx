@@ -167,7 +167,7 @@ export default function HomeFlowScene({ selectedBook, homePhase }: Props) {
               }
         }
       >
-        <section className="bg-bg-surface rounded-xl p-4 sm:p-5">
+        <section className="border-border-default bg-bg-surface rounded-xl border p-4 sm:p-5">
           <h2 className="typo-heading-sm text-text-primary">나의 독서</h2>
           <div className="mt-4">
             <div className="md:hidden">
@@ -238,7 +238,7 @@ export default function HomeFlowScene({ selectedBook, homePhase }: Props) {
           </div>
         </section>
 
-        <section className="bg-bg-surface rounded-xl p-4 sm:p-5">
+        <section className="border-border-default bg-bg-surface rounded-xl border p-4 sm:p-5">
           <h2 className="typo-heading-sm text-text-primary">나의 서재</h2>
           <div className="mt-4 space-y-2">
             <LibraryBookRow selectedBook={libraryRowBook} />

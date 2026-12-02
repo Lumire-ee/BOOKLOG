@@ -19,7 +19,7 @@ export default function UserLayout({
     <div className="flex flex-1 items-center justify-center pt-6 pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(1.5rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))]">
       <div className="w-full max-w-sm">
         {/* Header */}
-        <header className="mb-8 text-center">
+        <header className="mb-10 text-center">
           {/* TODO(optional): 로고 클릭 시 "/"(홈)으로 이동 처리 */}
           <img
             src={MainSymbol}
@@ -33,7 +33,7 @@ export default function UserLayout({
           />
           <h1 className="typo-heading-lg text-text-primary">{title}</h1>
           {subtitle && (
-            <p className="typo-label-sm text-text-secondary mt-2">{subtitle}</p>
+            <p className="typo-body-sm text-text-secondary mt-2">{subtitle}</p>
           )}
         </header>
 

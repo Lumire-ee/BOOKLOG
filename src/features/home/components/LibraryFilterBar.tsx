@@ -71,7 +71,7 @@ export default function LibraryFilterBar({
                 aria-pressed={isActive}
                 onClick={() => onStatusChange(chip.value)}
                 className={cn(
-                  "typo-label-sm inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 transition-[background-color,color,transform] outline-none active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-ring/50 sm:min-h-8",
+                  "typo-label-sm inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 transition-[background-color,color,opacity] outline-none active:opacity-80 focus-visible:ring-2 focus-visible:ring-ring/50 sm:min-h-8",
                   isActive
                     ? "bg-action-primary text-text-inverse border-transparent"
                     : "border-border-default bg-bg-base text-text-primary hover:bg-bg-surface-hover",
@@ -108,7 +108,7 @@ export default function LibraryFilterBar({
             <SelectTrigger
               aria-label="등록 기간 필터"
               size="sm"
-              className="typo-label-sm border-border-default bg-bg-base text-text-primary h-8 w-auto min-w-[6.5rem] rounded-lg border px-2.5"
+              className="typo-label-sm border-border-input bg-bg-base text-text-primary h-8 w-auto min-w-[6.5rem] rounded-md border px-2.5"
             >
               <SelectValue />
             </SelectTrigger>
@@ -136,7 +136,7 @@ export default function LibraryFilterBar({
             <SelectTrigger
               aria-label="정렬 기준"
               size="sm"
-              className="typo-label-sm border-border-default bg-bg-base text-text-primary h-8 w-auto min-w-[7rem] rounded-lg border px-2.5"
+              className="typo-label-sm border-border-input bg-bg-base text-text-primary h-8 w-auto min-w-[7rem] rounded-md border px-2.5"
             >
               <SelectValue />
             </SelectTrigger>
@@ -181,7 +181,7 @@ export default function LibraryFilterBar({
             value={filter.keyword}
             onChange={(e) => onKeywordChange(e.target.value)}
             placeholder="서재 내 제목·저자 검색"
-            className="border-border-default bg-bg-base dark:bg-bg-base h-9 rounded-lg pr-8 pl-8 text-base sm:h-8 [@media(hover:hover)_and_(pointer:fine)]:text-xs"
+            className="border-border-input bg-bg-base h-9 rounded-md pr-8 pl-8 text-base sm:h-8 [@media(hover:hover)_and_(pointer:fine)]:text-xs"
           />
           {filter.keyword ? (
             <button

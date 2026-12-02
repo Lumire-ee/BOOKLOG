@@ -52,7 +52,7 @@ export default function ForgotPasswordPage() {
     >
       <form
         onSubmit={handleSubmit(onSubmit)}
-        className="border-border-default bg-bg-surface space-y-6 rounded-xl border p-6"
+        className="border-border-default bg-bg-surface space-y-6 rounded-2xl border p-6 sm:p-8"
       >
         <EmailOnlyField register={register} errors={errors} rules={emailOnlyRules} />
 

@@ -17,22 +17,22 @@ export default function DemoSearchBar({
 
   return (
     <div className="border-accent-indigo/65 bg-bg-surface flex min-h-14 items-center gap-2 rounded-full border-2 px-4 py-2">
-      <div className="typo-label-sm flex min-h-5 min-w-0 flex-1 items-center truncate px-1 text-left">
-        <span className="text-text-primary inline-flex items-center">
+      <div className="typo-label-sm flex min-h-5 min-w-0 flex-1 items-center overflow-hidden px-1 text-left">
+        <span className="text-text-primary inline-flex min-w-0 items-center truncate leading-none">
           {query}
           {shouldShowCaret ? (
             <span
               className={cn(
-                "demo-caret bg-text-primary inline-block h-4 w-px",
+                "demo-caret bg-text-primary inline-block h-4 w-px shrink-0",
                 query ? "ml-0.5" : undefined,
               )}
             />
           ) : null}
         </span>
       </div>
-      <span className="text-text-secondary">
+      <span className="text-text-secondary inline-flex shrink-0 items-center justify-center">
         <motion.span
-          className="inline-flex"
+          className="inline-flex items-center justify-center"
           animate={
             isSearchPressing
               ? {
@@ -43,7 +43,7 @@ export default function DemoSearchBar({
           }
           transition={{ duration: 0.3, ease: "easeOut" }}
         >
-          <Search className="size-4" />
+          <Search className="block size-4" />
         </motion.span>
       </span>
     </div>

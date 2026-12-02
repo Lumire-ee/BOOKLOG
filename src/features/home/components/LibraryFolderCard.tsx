@@ -1,19 +1,5 @@
-import {
-  EllipsisVertical,
-  Folder,
-  FolderOpen,
-  ImageOff,
-  Pencil,
-  Trash2,
-} from "lucide-react";
+import { Folder, FolderOpen, ImageOff } from "lucide-react";
 import type { LibraryFolder, UserBookWithInfo } from "@/shared/types/db";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { THUMB_SIZES } from "@/shared/constants/thumbnail";
 import { toProxiedThumbnailSrc } from "@/features/books/lib/thumbnailProxy";
@@ -43,7 +29,7 @@ function FolderCover({ folder, books }: FolderCoverProps) {
       alt={folder.name}
       loading="lazy"
       decoding="async"
-      className="bg-bg-surface-subtitle h-20 w-16 rounded-md object-cover"
+      className="bg-bg-surface-subtitle border-border-default h-20 w-16 rounded-md border object-cover"
     />
   );
 }
@@ -52,28 +38,22 @@ type LibraryFolderCardProps = {
   folder: LibraryFolder;
   books: UserBookWithInfo[];
   isExpanded: boolean;
-  isEditMode: boolean;
   onToggle: () => void;
-  onRequestRename: (folder: LibraryFolder) => void;
-  onRequestDelete: (folder: LibraryFolder) => void;
 };
 
 export default function LibraryFolderCard({
   folder,
   books,
   isExpanded,
-  isEditMode,
   onToggle,
-  onRequestRename,
-  onRequestDelete,
 }: LibraryFolderCardProps) {
   return (
     <div
       className={cn(
-        "border-border-default bg-bg-elevated hover:bg-bg-surface-hover has-[button[data-folder-trigger='true']:focus-visible]:ring-ring group relative flex w-full cursor-pointer items-center gap-3 rounded-lg border p-3 text-left transition-[background-color,transform] duration-150 active:scale-[0.99] has-[button[data-folder-trigger='true']:focus-visible]:ring-2 has-[button[data-folder-trigger='true']:focus-visible]:ring-offset-2",
+        "border-border-default bg-bg-surface hover:border-border-hover hover:bg-bg-surface-hover has-[button[data-folder-trigger='true']:focus-visible]:ring-ring group relative flex w-full cursor-pointer items-center gap-3 rounded-lg border p-3 text-left transition-[background-color,border-color,opacity] duration-150 active:opacity-80 has-[button[data-folder-trigger='true']:focus-visible]:ring-2 has-[button[data-folder-trigger='true']:focus-visible]:ring-offset-2",
         isExpanded
-          ? "bg-bg-surface-hover ring-accent-indigo/40 ring-1"
-          : "has-[button[data-item-menu='true']:hover]:bg-bg-elevated",
+          ? "bg-bg-surface-active ring-accent-indigo/40 ring-1"
+          : undefined,
       )}
     >
       <FolderCover folder={folder} books={books} />
@@ -104,12 +84,7 @@ export default function LibraryFolderCard({
 
       <div
         aria-hidden="true"
-        className={cn(
-          "text-text-secondary ml-auto flex shrink-0 items-center transition-[margin] duration-150 ease-out",
-          !isEditMode
-            ? "mr-10 [@media(hover:hover)]:mr-0 [@media(hover:hover)]:group-focus-within:mr-10 [@media(hover:hover)]:group-hover:mr-10 [@media(hover:hover)]:group-has-[button[data-item-menu='true'][data-state='open']]:mr-10"
-            : undefined,
-        )}
+        className="text-text-secondary ml-auto flex shrink-0 items-center"
       >
         {isExpanded ? (
           <FolderOpen className="size-4" />
@@ -117,44 +92,6 @@ export default function LibraryFolderCard({
           <Folder className="size-4" />
         )}
       </div>
-
-      {!isEditMode ? (
-        <div className="absolute top-1/2 right-1 z-20 -translate-y-1/2">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                type="button"
-                variant="iconGhost"
-                size="icon-sm"
-                data-item-menu="true"
-                aria-label={`${folder.name} 메뉴 열기`}
-                className="hover:bg-bg-surface-hover text-text-primary pointer-events-auto size-9 border-0 bg-transparent opacity-100 shadow-none transition-opacity sm:size-8 [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:pointer-events-auto [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:pointer-events-auto [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:data-[state=open]:pointer-events-auto [@media(hover:hover)]:data-[state=open]:opacity-100 data-[state=open]:pointer-events-auto data-[state=open]:opacity-100"
-              >
-                <EllipsisVertical className="size-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem
-                onSelect={() => {
-                  requestAnimationFrame(() => onRequestRename(folder));
-                }}
-              >
-                <Pencil className="size-4" />
-                폴더 이름 변경
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                className="hover:text-accent-red focus:text-accent-red"
-                onSelect={() => {
-                  requestAnimationFrame(() => onRequestDelete(folder));
-                }}
-              >
-                <Trash2 className="size-4" />
-                폴더 삭제
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      ) : null}
     </div>
   );
 }

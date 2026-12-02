@@ -92,10 +92,10 @@ function BookListRowContent({
                   }
                 : undefined
             }
-            className="bg-bg-surface-subtitle h-16 w-12 rounded-md object-cover"
+            className="bg-bg-surface-subtitle border-border-default h-16 w-12 rounded-md border object-cover"
           />
         ) : (
-          <div className="bg-bg-surface-subtitle h-16 w-12 rounded-md" />
+          <div className="bg-bg-surface-subtitle border-border-default h-16 w-12 rounded-md border" />
         )}
         {thumbnailOverlay ? (
           <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
@@ -178,9 +178,9 @@ export default function BookListRow({
     <div
       onMouseEnter={onHover}
       className={cn(
-        "group hover:bg-bg-surface-hover has-[button[data-item-menu='true']:hover]:bg-transparent has-[button[data-row-trigger='true']:focus-visible]:ring-ring relative flex w-full min-w-0 items-center gap-4 rounded-md px-2 py-3 text-left transition-[background-color,transform] duration-150 has-[button[data-row-trigger='true']:focus-visible]:ring-2 has-[button[data-row-trigger='true']:focus-visible]:ring-offset-2",
+        "group hover:bg-bg-surface-hover has-[button[data-item-menu='true']:hover]:bg-transparent has-[button[data-row-trigger='true']:focus-visible]:ring-ring relative flex w-full min-w-0 items-center gap-4 rounded-md px-2 py-3 text-left transition-colors duration-150 has-[button[data-row-trigger='true']:focus-visible]:ring-2 has-[button[data-row-trigger='true']:focus-visible]:ring-offset-2",
         onClick
-          ? "active:bg-bg-surface-hover/80 cursor-pointer whitespace-normal active:scale-[0.995]"
+          ? "active:bg-bg-surface-active cursor-pointer whitespace-normal active:opacity-80"
           : undefined,
         className,
       )}

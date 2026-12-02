@@ -17,7 +17,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       className="toaster group pointer-events-auto"
       toastOptions={{
         classNames: {
-          toast: "pointer-events-auto",
+          toast: "pointer-events-auto elevation-float font-sans",
           actionButton: "pointer-events-auto cursor-pointer",
         },
       }}
@@ -29,10 +29,10 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }}
       style={
         {
-          "--normal-bg": "var(--color-bg-base)",
+          "--normal-bg": "var(--color-bg-elevated)",
           "--normal-text": "var(--color-text-primary)",
           "--normal-border": "var(--color-border-default)",
-          "--border-radius": "0.5rem",
+          "--border-radius": "0.75rem",
         } as React.CSSProperties
       }
       {...props}

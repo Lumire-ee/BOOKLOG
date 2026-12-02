@@ -312,7 +312,7 @@ export default function BookDetailForm({
           onClick={() => setIsMetaCollapsed((prev) => !prev)}
           className="hover:bg-bg-surface-hover flex w-full min-w-0 items-center gap-2 rounded-md px-1 py-1.5 text-left transition-colors"
         >
-          <span className="typo-label-sm text-text-primary inline-flex shrink-0 items-center gap-1 font-medium">
+          <span className="typo-label-md text-text-primary inline-flex shrink-0 items-center gap-1 font-medium">
             읽기 정보
             <ChevronDown
               className={cn(

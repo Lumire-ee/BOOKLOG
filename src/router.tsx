@@ -38,17 +38,7 @@ const PrivacyPolicyPage = lazy(() => import("./pages/PrivacyPolicyPage"));
 const AdminPage = lazy(() => import("./pages/AdminPage"));
 
 function RouteFallback() {
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="flex min-h-dvh w-full items-center justify-center"
-    >
-      <span className="typo-label-sm text-text-secondary">
-        페이지를 불러오는 중...
-      </span>
-    </div>
-  );
+  return <div className="min-h-dvh w-full" />;
 }
 
 export default function AppRouter() {

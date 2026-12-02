@@ -44,10 +44,10 @@ export default function SearchResultPreview({
               onError={(event) => {
                 fallbackToProxiedThumbnail(event.currentTarget, book.image);
               }}
-              className="bg-bg-surface-subtitle h-44 w-32 rounded-md object-cover"
+              className="bg-bg-surface-subtitle border-border-default h-44 w-32 rounded-lg border object-cover"
             />
           ) : (
-            <div className="bg-bg-surface-subtitle text-text-tertiary flex h-44 w-32 items-center justify-center rounded-md text-xs">
+            <div className="bg-bg-surface-subtitle border-border-default text-text-tertiary flex h-44 w-32 items-center justify-center rounded-lg border text-xs">
               표지 없음
             </div>
           )}
@@ -70,7 +70,7 @@ export default function SearchResultPreview({
 
         <div className="border-border-default border-l-2 pl-3">
           {book.description ? (
-            <p className="typo-caption text-text-secondary line-clamp-3 break-keep">
+            <p className="typo-caption text-text-body line-clamp-3 break-keep">
               {book.description}
             </p>
           ) : (

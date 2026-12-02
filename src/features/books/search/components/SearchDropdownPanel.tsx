@@ -17,7 +17,7 @@ export default function SearchDropdownPanel({
       className={cn(
         "absolute top-full left-0 z-50 mt-3 w-full",
         "border-accent-indigo/65 rounded-xl border-2",
-        "bg-bg-elevated",
+        "bg-bg-elevated elevation-float",
         "flex flex-col gap-4 p-4 md:h-[550px] md:flex-row md:gap-6 md:p-6",
         "max-h-[70dvh] overflow-hidden md:max-h-none",
       )}

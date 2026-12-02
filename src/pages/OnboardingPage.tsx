@@ -48,7 +48,7 @@ export default function OnboardingPage() {
   if (isNicknameError) {
     return (
       <div className="flex min-h-dvh w-full items-center justify-center p-4">
-        <div className="border-border-default bg-bg-surface w-full max-w-sm space-y-4 rounded-xl border p-6 text-center">
+        <div className="border-border-default bg-bg-surface w-full max-w-sm space-y-4 rounded-2xl border p-6 text-center sm:p-8">
           <p className="typo-body-sm text-text-primary">
             프로필 정보를 불러오지 못했습니다.
           </p>

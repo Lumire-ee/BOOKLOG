@@ -25,9 +25,9 @@ import SearchBar from "@/features/books/search/components/SearchBar";
 import NearbyLibraryToggle from "@/features/books/search/components/NearbyLibraryToggle";
 import NearbyLibraryPanel from "@/features/books/search/components/NearbyLibraryPanel";
 import { useNearbyLibraryPreference } from "@/features/books/search/hooks/useNearbyLibraryPreference";
+import { useInfiniteSlice } from "@/features/home/hooks/useInfiniteSlice";
 
-const INITIAL_VISIBLE_COUNT = 10;
-const LOAD_MORE_STEP = 10;
+const SEARCH_PAGE_SIZE = 10;
 const AUTO_SEARCH_DEBOUNCE_MS = 350;
 const AUTO_SEARCH_MIN_LENGTH = 2;
 const RECENT_SEARCH_STORAGE_KEY = "booklog:recent-search-queries";
@@ -84,7 +84,6 @@ export default function SearchPage() {
   const isComposingRef = useRef(false);
   const [includeVariants, setIncludeVariants] = useState(false);
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
-  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_COUNT);
   const [recentQueries, setRecentQueries] = useState<string[]>(() =>
     loadRecentQueries(),
   );
@@ -125,8 +124,15 @@ export default function SearchPage() {
 
   const resultBooks = activeQuery ? books : [];
   const loading = Boolean(activeQuery) && isFetching && resultBooks.length === 0;
-  const visibleBooks = resultBooks.slice(0, visibleCount);
-  const hasMore = resultBooks.length > visibleCount;
+  const {
+    visibleItems: visibleBooks,
+    hasMore,
+    sentinelRef: loadMoreSentinelRef,
+  } = useInfiniteSlice(
+    resultBooks,
+    SEARCH_PAGE_SIZE,
+    `${activeQuery}|${includeVariants}`,
+  );
 
   function handleBack() {
     if (window.history.length > 1) {
@@ -165,7 +171,6 @@ export default function SearchPage() {
     setQuery(nextValue);
     setManualQuery(null);
     setExpandedKey(null);
-    setVisibleCount(INITIAL_VISIBLE_COUNT);
 
     const nextTrimmed = nextValue.trim();
     if (!isComposingRef.current) {
@@ -196,7 +201,6 @@ export default function SearchPage() {
     setManualQuery(trimmed);
     recordRecentQuery(trimmed);
     setExpandedKey(null);
-    setVisibleCount(INITIAL_VISIBLE_COUNT);
     setSearchParams({ q: trimmed }, { replace: Boolean(urlQuery) });
 
     if (isSameErrorRetry) {
@@ -269,7 +273,6 @@ export default function SearchPage() {
             onToggleVariants={() => {
               setIncludeVariants((prev) => !prev);
               setExpandedKey(null);
-              setVisibleCount(INITIAL_VISIBLE_COUNT);
             }}
           />
         </div>
@@ -385,7 +388,7 @@ export default function SearchPage() {
                 return (
                   <li
                     key={key}
-                    className="border-border-default bg-bg-surface overflow-hidden rounded-xl border"
+                    className="border-border-default bg-bg-surface hover:border-border-hover overflow-hidden rounded-xl border transition-colors"
                   >
                     <div className="flex items-center gap-3 p-3">
                       <button
@@ -410,10 +413,10 @@ export default function SearchPage() {
                                 book.image,
                               );
                             }}
-                            className="bg-bg-surface-subtitle h-18 w-12 shrink-0 rounded-md object-cover"
+                            className="bg-bg-surface-subtitle border-border-default h-18 w-12 shrink-0 rounded-md border object-cover"
                           />
                         ) : (
-                          <div className="bg-bg-surface-subtitle h-18 w-12 shrink-0 rounded-md" />
+                          <div className="bg-bg-surface-subtitle border-border-default h-18 w-12 shrink-0 rounded-md border" />
                         )}
 
                         <div className="min-w-0 flex-1">
@@ -459,7 +462,7 @@ export default function SearchPage() {
                       <div className="border-border-default bg-bg-elevated border-t px-3.5 py-3">
                         <div className="border-border-default border-l-2 pl-3">
                           {book.description ? (
-                            <p className="typo-caption text-text-secondary break-keep">
+                            <p className="typo-caption text-text-body break-keep">
                               {book.description}
                             </p>
                           ) : (
@@ -484,18 +487,11 @@ export default function SearchPage() {
             </ul>
 
             {hasMore ? (
-              <div className="flex justify-center pt-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() =>
-                    setVisibleCount((prev) => prev + LOAD_MORE_STEP)
-                  }
-                  className="w-full max-w-xs"
-                >
-                  더 보기 ({visibleBooks.length} / {resultBooks.length})
-                </Button>
-              </div>
+              <div
+                ref={loadMoreSentinelRef}
+                aria-hidden="true"
+                className="h-4 w-full"
+              />
             ) : null}
           </div>
         )}

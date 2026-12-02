@@ -19,7 +19,7 @@ export default function ThemeToggleButton() {
       <span
         aria-hidden="true"
         className={cn(
-          "bg-bg-elevated border-border-default pointer-events-none absolute left-1 size-7 rounded-full border shadow-sm transition-transform duration-300 ease-out sm:size-8",
+          "bg-bg-elevated border-border-default pointer-events-none absolute left-1 size-7 rounded-full border transition-transform duration-300 ease-out sm:size-8",
           isDark ? "translate-x-7 sm:translate-x-8" : "translate-x-0",
         )}
       />

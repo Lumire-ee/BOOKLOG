@@ -100,7 +100,7 @@ export default function AdminUsersTab() {
           <div className="w-full overflow-x-auto">
             <table className="w-full min-w-[640px] border-collapse text-left">
               <thead>
-                <tr className="border-divider bg-bg-elevated border-b">
+                <tr className="border-divider bg-bg-surface-hover border-b">
                   <th className="typo-label-sm text-text-secondary px-4 py-3">
                     사용자
                   </th>
@@ -122,7 +122,7 @@ export default function AdminUsersTab() {
                 {usersQuery.data.items.map((user) => (
                   <tr
                     key={user.id}
-                    className="hover:bg-bg-surface-hover/50 transition-colors"
+                    className="hover:bg-bg-surface-hover transition-colors"
                   >
                     <td className="px-4 py-3">
                       <p className="typo-label-md text-text-primary">
@@ -139,7 +139,7 @@ export default function AdminUsersTab() {
                         <Badge variant="secondary">일반</Badge>
                       )}
                     </td>
-                    <td className="typo-label-sm text-text-primary px-4 py-3 text-right whitespace-nowrap">
+                    <td className="typo-label-sm text-text-primary px-4 py-3 text-right whitespace-nowrap tabular-nums">
                       {numberFormatter.format(user.bookCount)}권
                     </td>
                     <td className="typo-caption text-text-secondary px-4 py-3 whitespace-nowrap">

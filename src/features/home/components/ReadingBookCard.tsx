@@ -37,7 +37,7 @@ export default function ReadingBookCard({
   const thumbnailSrc = toProxiedThumbnailSrc(item.book.thumbnail);
 
   return (
-    <article className="group border-border-default bg-bg-elevated hover:bg-bg-surface-hover active:bg-bg-surface-hover/80 has-[button[data-quick-action='true']:hover]:bg-bg-elevated has-[button[data-card-trigger='true']:focus-visible]:ring-ring relative h-100 w-full cursor-pointer overflow-hidden rounded-lg border p-0 text-left whitespace-normal transition-[background-color,transform] duration-150 active:scale-[0.99] has-[button[data-card-trigger='true']:focus-visible]:ring-2 has-[button[data-card-trigger='true']:focus-visible]:ring-offset-2">
+    <article className="group border-border-default bg-bg-surface hover:border-border-hover hover:bg-bg-surface-hover active:opacity-80 has-[button[data-card-trigger='true']:focus-visible]:ring-ring relative h-100 w-full cursor-pointer overflow-hidden rounded-xl border p-0 text-left whitespace-normal transition-[background-color,border-color,opacity] duration-150 has-[button[data-card-trigger='true']:focus-visible]:ring-2 has-[button[data-card-trigger='true']:focus-visible]:ring-offset-2">
       <div className="grid h-full w-full grid-rows-5">
         <div className="bg-bg-surface-subtitle relative row-span-3 w-full overflow-hidden">
           {thumbnailSrc ? (
@@ -94,7 +94,7 @@ export default function ReadingBookCard({
 
           {hasPageInfo ? (
             <div className="mt-auto shrink-0 space-y-1">
-              <p className="typo-label-sm text-text-secondary">
+              <p className="typo-label-sm text-text-secondary tabular-nums">
                 {currentPage} / {totalPageCount} 페이지
               </p>
               <Progress

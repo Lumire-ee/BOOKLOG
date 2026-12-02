@@ -46,7 +46,7 @@ export default function NearbyLibraryToggle({
           >
             <span
               className={cn(
-                "bg-bg-elevated inline-block size-4 rounded-full shadow-xs transition-transform",
+                "bg-bg-elevated border-border-default inline-block size-4 rounded-full border transition-transform",
                 enabled ? "translate-x-4.5" : "translate-x-0.5",
               )}
             />
@@ -74,7 +74,7 @@ export default function NearbyLibraryToggle({
             >
               <span
                 className={cn(
-                  "bg-bg-elevated inline-block size-4 rounded-full shadow-xs transition-transform",
+                  "bg-bg-elevated border-border-default inline-block size-4 rounded-full border transition-transform",
                   includeVariants ? "translate-x-4.5" : "translate-x-0.5",
                 )}
               />

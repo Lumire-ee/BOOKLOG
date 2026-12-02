@@ -82,10 +82,11 @@ export function ProfileAccountSection({
             닉네임
           </FormLabel>
           <FormContent className="w-full flex-col items-start gap-2">
-            <div className="bg-bg-surface hover:bg-bg-surface-hover flex w-full min-w-0 items-center rounded-md px-1.5 transition-colors focus-within:shadow-sm">
+            <div className="bg-transparent hover:bg-bg-surface-hover focus-within:bg-bg-surface-hover flex w-full min-w-0 items-center rounded-md px-1.5 transition-colors">
               <Input
                 id="profile-nickname"
                 name="nickname"
+                variant="unstyled"
                 value={nickname}
                 onChange={(event) => onNicknameChange(event.target.value)}
                 disabled={isSubmittingNickname}
@@ -93,7 +94,7 @@ export function ProfileAccountSection({
                 aria-describedby={
                   nicknameError ? "profile-nickname-error" : undefined
                 }
-                className="h-10 min-w-0 flex-1 border-0 bg-transparent px-1.5 shadow-none focus-visible:ring-0 dark:bg-transparent"
+                className="h-10 min-w-0 flex-1 px-1.5"
               />
               {isNicknameDirty ? (
                 <Button

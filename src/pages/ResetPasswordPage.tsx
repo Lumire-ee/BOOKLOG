@@ -92,7 +92,7 @@ export default function ResetPasswordPage() {
         title="비밀번호 재설정"
         subtitle="유효하지 않은 재설정 링크입니다"
       >
-        <div className="border-border-default bg-bg-surface space-y-6 rounded-xl border p-6">
+        <div className="border-border-default bg-bg-surface space-y-6 rounded-2xl border p-6 sm:p-8">
           <div className="space-y-1">
             <p className="typo-label-sm text-status-danger">
               {INVALID_RECOVERY_TITLE}
@@ -117,14 +117,16 @@ export default function ResetPasswordPage() {
     <UserLayout title="비밀번호 재설정" subtitle="새 비밀번호를 입력해 주세요">
       <form
         onSubmit={handleSubmit(onSubmit)}
-        className="border-border-default bg-bg-surface space-y-6 rounded-xl border p-6"
+        className="border-border-default bg-bg-surface space-y-6 rounded-2xl border p-6 sm:p-8"
       >
-        <ResetPasswordFields
-          register={register}
-          errors={errors}
-          passwordRules={resetPasswordRules}
-          passwordConfirmRules={passwordConfirmRules(getValues)}
-        />
+        <div className="space-y-4">
+          <ResetPasswordFields
+            register={register}
+            errors={errors}
+            passwordRules={resetPasswordRules}
+            passwordConfirmRules={passwordConfirmRules(getValues)}
+          />
+        </div>
 
         {feedback ? (
           <p

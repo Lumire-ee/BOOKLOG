@@ -33,9 +33,6 @@ export default function RatingDistributionSection({
   return (
     <article className="border-border-default bg-bg-surface rounded-xl border p-4 sm:p-6">
       <h2 className="typo-heading-sm text-text-primary">평점 분포</h2>
-      <p className="typo-caption text-text-secondary mt-1">
-        전체 기간 기준, 별점 없음/1점~5점 분포
-      </p>
       {!hasBooks ? (
         <div className="typo-body-sm text-text-secondary flex h-72 items-center justify-center">
           등록된 책이 없어 분포를 표시할 수 없습니다.

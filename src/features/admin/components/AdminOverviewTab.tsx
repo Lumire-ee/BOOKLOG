@@ -122,7 +122,7 @@ export default function AdminOverviewTab({
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <article className="border-border-default bg-bg-surface min-w-0 rounded-xl border p-4 sm:p-5">
           <p className="typo-label-sm text-text-secondary">전체 사용자</p>
-          <p className="typo-heading-md text-text-primary mt-2">
+          <p className="typo-heading-md text-text-primary mt-2 tabular-nums">
             {numberFormatter.format(data.users.total)}명
           </p>
           <p className="typo-caption text-text-secondary mt-1">
@@ -133,7 +133,7 @@ export default function AdminOverviewTab({
 
         <article className="border-border-default bg-bg-surface min-w-0 rounded-xl border p-4 sm:p-5">
           <p className="typo-label-sm text-text-secondary">등록 도서</p>
-          <p className="typo-heading-md text-text-primary mt-2">
+          <p className="typo-heading-md text-text-primary mt-2 tabular-nums">
             {numberFormatter.format(data.books.total)}권
           </p>
           <p className="typo-caption text-text-secondary mt-1">
@@ -143,7 +143,7 @@ export default function AdminOverviewTab({
 
         <article className="border-border-default bg-bg-surface min-w-0 rounded-xl border p-4 sm:p-5">
           <p className="typo-label-sm text-text-secondary">전체 독서 기록</p>
-          <p className="typo-heading-md text-text-primary mt-2">
+          <p className="typo-heading-md text-text-primary mt-2 tabular-nums">
             {numberFormatter.format(totalUserBooks)}건
           </p>
           <p className="typo-caption text-text-secondary mt-1">
@@ -153,7 +153,7 @@ export default function AdminOverviewTab({
 
         <article className="border-border-default bg-bg-surface min-w-0 rounded-xl border p-4 sm:p-5">
           <p className="typo-label-sm text-text-secondary">완독 기록</p>
-          <p className="typo-heading-md text-text-primary mt-2">
+          <p className="typo-heading-md text-text-primary mt-2 tabular-nums">
             {numberFormatter.format(completedCount)}건
           </p>
           <p className="typo-caption text-text-secondary mt-1">
@@ -184,7 +184,7 @@ export default function AdminOverviewTab({
                   <div className="flex items-center gap-2">
                     <Badge variant={item.badgeVariant}>{item.label}</Badge>
                   </div>
-                  <span className="typo-label-sm text-text-primary">
+                  <span className="typo-label-sm text-text-primary tabular-nums">
                     {numberFormatter.format(count)}건{" "}
                     <span className="text-text-secondary font-normal">
                       ({ratio}%)

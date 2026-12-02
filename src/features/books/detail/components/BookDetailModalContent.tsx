@@ -15,7 +15,7 @@ type BookDetailModalContentProps = {
 function BookDetailSkeleton() {
   return (
     <div className="flex w-full min-w-0 flex-1 flex-col space-y-4">
-      <div className="border-border-default/60 flex min-w-0 items-center gap-4 border-b px-1 pb-4 sm:gap-5">
+      <div className="border-divider flex min-w-0 items-center gap-4 border-b px-1 pb-4 sm:gap-5">
         <Skeleton className="h-24 w-16 shrink-0 rounded-md" />
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <Skeleton className="h-5 w-3/4 rounded" />
@@ -83,15 +83,15 @@ export default function BookDetailModalContent({
 
   return (
     <div className="flex w-full min-w-0 flex-1 flex-col space-y-4">
-      <div className="border-border-default/60 flex min-w-0 items-center gap-4 border-b px-1 pb-4 sm:gap-5 sm:px-1">
+      <div className="border-divider flex min-w-0 items-center gap-4 border-b px-1 pb-4 sm:gap-5 sm:px-1">
         {data.book.thumbnail ? (
           <img
             src={toProxiedThumbnailSrc(data.book.thumbnail, THUMB_SIZES.SMALL)}
             alt={data.book.title}
-            className="h-24 w-16 shrink-0 rounded-md object-cover"
+            className="border-border-default h-24 w-16 shrink-0 rounded-md border object-cover"
           />
         ) : (
-          <div className="bg-bg-surface-subtitle h-24 w-16 shrink-0 rounded-md" />
+          <div className="bg-bg-surface-subtitle border-border-default h-24 w-16 shrink-0 rounded-md border" />
         )}
 
         <div className="flex min-w-0 flex-1 flex-col justify-center gap-2">

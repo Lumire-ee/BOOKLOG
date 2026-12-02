@@ -173,7 +173,6 @@ export default function DiscoverPage() {
   if (authLoading) return null;
 
   const books = data?.items ?? [];
-  const isDemoMode = data?.mode === "demo";
 
   return (
     <HomeLayout
@@ -187,18 +186,11 @@ export default function DiscoverPage() {
     >
       <div className="space-y-6">
         <section className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h1 className="typo-heading-md text-text-primary">도서 추천</h1>
-              <p className="typo-body-sm text-text-secondary mt-1">
-                전국 도서관 인기 대출 도서와 장르별 추천 도서를 둘러보세요.
-              </p>
-            </div>
-            {isDemoMode ? (
-              <Badge variant="outline" className="text-text-secondary">
-                승인 대기 · 샘플 데이터
-              </Badge>
-            ) : null}
+          <div>
+            <h1 className="typo-heading-md text-text-primary">도서 추천</h1>
+            <p className="typo-body-sm text-text-secondary mt-1">
+              전국 도서관 인기 대출 도서와 장르별 추천 도서를 둘러보세요.
+            </p>
           </div>
 
           <div
@@ -220,7 +212,7 @@ export default function DiscoverPage() {
                   className={cn(
                     "typo-label-sm inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-4 py-2 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:flex-initial",
                     isSelected
-                      ? "bg-accent-indigo text-white shadow-xs"
+                      ? "bg-accent-indigo text-white"
                       : "text-text-secondary hover:text-text-primary",
                   )}
                 >
@@ -328,7 +320,7 @@ export default function DiscoverPage() {
                         />
                         <span
                           className={cn(
-                            "typo-caption absolute -top-2 -left-2 inline-flex min-w-6 items-center justify-center rounded-full px-1.5 py-0.5 font-semibold shadow-xs",
+                            "typo-caption absolute -top-2 -left-2 inline-flex min-w-6 items-center justify-center rounded-full px-1.5 py-0.5 font-semibold",
                             isTopRank
                               ? "bg-accent-indigo text-white"
                               : "bg-bg-elevated text-text-primary border-border-default border",
