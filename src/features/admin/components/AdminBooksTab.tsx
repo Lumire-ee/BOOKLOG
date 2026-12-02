@@ -1,7 +1,16 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, CloudUpload, RefreshCw, Save } from "lucide-react";
+import {
+  AlertCircle,
+  BookOpen,
+  CheckCircle2,
+  CloudUpload,
+  RefreshCw,
+  Save,
+} from "lucide-react";
 import { toast } from "sonner";
+
+import StateFallback from "@/components/StateFallback";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -338,35 +347,36 @@ export default function AdminBooksTab() {
           ))}
         </div>
       ) : booksQuery.isError || !booksQuery.data ? (
-        <section className="border-border-default bg-bg-surface rounded-xl border p-6 text-center">
-          <p className="typo-body-md text-text-primary">
-            도서 목록을 불러오지 못했습니다.
-          </p>
-          <p className="typo-caption text-text-secondary mt-1">
-            {booksQuery.error instanceof Error
+        <StateFallback
+          variant="card"
+          tone="danger"
+          role="alert"
+          icon={AlertCircle}
+          title="도서 목록을 불러오지 못했습니다."
+          description={
+            booksQuery.error instanceof Error
               ? booksQuery.error.message
-              : "잠시 후 다시 시도해 주세요."}
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="mt-4"
-            onClick={() => void booksQuery.refetch()}
-          >
-            <RefreshCw className="size-3.5" />
-            다시 시도
-          </Button>
-        </section>
+              : "잠시 후 다시 시도해 주세요."
+          }
+          action={
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void booksQuery.refetch()}
+            >
+              <RefreshCw className="size-3.5" />
+              다시 시도
+            </Button>
+          }
+        />
       ) : booksQuery.data.items.length === 0 ? (
-        <section className="border-border-default bg-bg-surface rounded-xl border p-8 text-center">
-          <p className="typo-body-md text-text-primary">
-            조건에 해당하는 도서가 없습니다.
-          </p>
-          <p className="typo-caption text-text-secondary mt-1">
-            모든 도서 메타데이터와 표지가 양호한 상태입니다.
-          </p>
-        </section>
+        <StateFallback
+          variant="card"
+          icon={CheckCircle2}
+          title="조건에 해당하는 도서가 없습니다."
+          description="모든 도서 메타데이터와 표지가 양호한 상태입니다."
+        />
       ) : (
         <div className="space-y-3">
           {booksQuery.data.items.map((book) => (

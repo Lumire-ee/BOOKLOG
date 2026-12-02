@@ -1,3 +1,5 @@
+import { BarChart3 } from "lucide-react";
+import StateFallback from "@/components/StateFallback";
 import {
   Line,
   LineChart,
@@ -32,9 +34,12 @@ export default function MonthlyCompletedSection({
     <article className="border-border-default bg-bg-surface rounded-xl border p-4 sm:p-6">
       <h2 className="typo-heading-sm text-text-primary">월별 완독 권수</h2>
       {monthlyCompleted.length === 0 ? (
-        <div className="typo-body-sm text-text-secondary flex h-72 items-center justify-center">
-          월별 완독 데이터가 없어 추이를 표시할 수 없습니다.
-        </div>
+        <StateFallback
+          variant="plain"
+          icon={BarChart3}
+          title="월별 완독 데이터가 없어 추이를 표시할 수 없습니다."
+          className="h-72 py-0"
+        />
       ) : (
         <>
           <p className="sr-only">월별 완독 권수 추이: {chartSummary}</p>

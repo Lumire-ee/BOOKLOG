@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { RefreshCw, Trash2 } from "lucide-react";
+import { AlertCircle, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+
+import StateFallback from "@/components/StateFallback";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -94,26 +96,29 @@ export default function AdminOpsTab() {
 
   if (healthQuery.isError || !healthQuery.data) {
     return (
-      <section className="border-border-default bg-bg-surface rounded-xl border p-6 text-center">
-        <p className="typo-body-md text-text-primary">
-          시스템 상태를 불러오지 못했습니다.
-        </p>
-        <p className="typo-caption text-text-secondary mt-1">
-          {healthQuery.error instanceof Error
+      <StateFallback
+        variant="card"
+        tone="danger"
+        role="alert"
+        icon={AlertCircle}
+        title="시스템 상태를 불러오지 못했습니다."
+        description={
+          healthQuery.error instanceof Error
             ? healthQuery.error.message
-            : "잠시 후 다시 시도해 주세요."}
-        </p>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="mt-4"
-          onClick={() => void healthQuery.refetch()}
-        >
-          <RefreshCw className="size-3.5" />
-          다시 시도
-        </Button>
-      </section>
+            : "잠시 후 다시 시도해 주세요."
+        }
+        action={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void healthQuery.refetch()}
+          >
+            <RefreshCw className="size-3.5" />
+            다시 시도
+          </Button>
+        }
+      />
     );
   }
 

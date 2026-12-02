@@ -1,6 +1,9 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { PieChart as PieChartIcon } from "lucide-react";
 import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
+
+import StateFallback from "@/components/StateFallback";
 
 import { fetchBookGenresByIsbns } from "@/features/discover/api/discoverApi";
 import { cn } from "@/lib/utils";
@@ -149,9 +152,12 @@ export default function GenreDistributionSection({
       <h2 className="typo-heading-sm text-text-primary">장르 분포</h2>
 
       {totalBooks === 0 ? (
-        <div className="typo-body-sm text-text-secondary flex h-48 items-center justify-center">
-          등록된 책이 없어 장르 분포를 표시할 수 없습니다.
-        </div>
+        <StateFallback
+          variant="plain"
+          icon={PieChartIcon}
+          title="등록된 책이 없어 장르 분포를 표시할 수 없습니다."
+          className="h-48 py-0"
+        />
       ) : (
         <>
           <p className="sr-only">장르 분포: {chartSummary}</p>

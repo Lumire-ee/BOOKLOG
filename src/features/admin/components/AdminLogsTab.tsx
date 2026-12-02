@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { RefreshCw } from "lucide-react";
+import { AlertCircle, CheckCircle2, ClipboardList, RefreshCw } from "lucide-react";
+
+import StateFallback from "@/components/StateFallback";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -49,26 +51,29 @@ export default function AdminLogsTab() {
 
   if (logsQuery.isError || !logsQuery.data) {
     return (
-      <section className="border-border-default bg-bg-surface rounded-xl border p-6 text-center">
-        <p className="typo-body-md text-text-primary">
-          로그 데이터를 불러오지 못했습니다.
-        </p>
-        <p className="typo-caption text-text-secondary mt-1">
-          {logsQuery.error instanceof Error
+      <StateFallback
+        variant="card"
+        tone="danger"
+        role="alert"
+        icon={AlertCircle}
+        title="로그 데이터를 불러오지 못했습니다."
+        description={
+          logsQuery.error instanceof Error
             ? logsQuery.error.message
-            : "잠시 후 다시 시도해 주세요."}
-        </p>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="mt-4"
-          onClick={() => void logsQuery.refetch()}
-        >
-          <RefreshCw className="size-3.5" />
-          다시 시도
-        </Button>
-      </section>
+            : "잠시 후 다시 시도해 주세요."
+        }
+        action={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void logsQuery.refetch()}
+          >
+            <RefreshCw className="size-3.5" />
+            다시 시도
+          </Button>
+        }
+      />
     );
   }
 
@@ -110,9 +115,12 @@ export default function AdminLogsTab() {
         </div>
 
         {errors.length === 0 ? (
-          <p className="typo-body-sm text-text-secondary px-4 py-8 text-center">
-            기록된 최근 오류가 없습니다.
-          </p>
+          <StateFallback
+            variant="plain"
+            icon={CheckCircle2}
+            title="기록된 최근 오류가 없습니다."
+            className="py-8"
+          />
         ) : (
           <div className="w-full overflow-x-auto">
             <table className="w-full min-w-[640px] border-collapse text-left">
@@ -175,9 +183,12 @@ export default function AdminLogsTab() {
         </div>
 
         {audits.length === 0 ? (
-          <p className="typo-body-sm text-text-secondary px-4 py-8 text-center">
-            기록된 관리자 작업 이력이 없습니다.
-          </p>
+          <StateFallback
+            variant="plain"
+            icon={ClipboardList}
+            title="기록된 관리자 작업 이력이 없습니다."
+            className="py-8"
+          />
         ) : (
           <div className="w-full overflow-x-auto">
             <table className="w-full min-w-[640px] border-collapse text-left">

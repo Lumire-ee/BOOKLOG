@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { RefreshCw, ShieldCheck } from "lucide-react";
+import { AlertCircle, RefreshCw, ShieldCheck, Users } from "lucide-react";
+
+import StateFallback from "@/components/StateFallback";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -69,32 +71,35 @@ export default function AdminUsersTab() {
       {usersQuery.isLoading ? (
         <div className="border-border-skeleton bg-bg-surface h-64 animate-pulse rounded-xl border p-4" />
       ) : usersQuery.isError || !usersQuery.data ? (
-        <section className="border-border-default bg-bg-surface rounded-xl border p-6 text-center">
-          <p className="typo-body-md text-text-primary">
-            사용자 목록을 불러오지 못했습니다.
-          </p>
-          <p className="typo-caption text-text-secondary mt-1">
-            {usersQuery.error instanceof Error
+        <StateFallback
+          variant="card"
+          tone="danger"
+          role="alert"
+          icon={AlertCircle}
+          title="사용자 목록을 불러오지 못했습니다."
+          description={
+            usersQuery.error instanceof Error
               ? usersQuery.error.message
-              : "잠시 후 다시 시도해 주세요."}
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="mt-4"
-            onClick={() => void usersQuery.refetch()}
-          >
-            <RefreshCw className="size-3.5" />
-            다시 시도
-          </Button>
-        </section>
+              : "잠시 후 다시 시도해 주세요."
+          }
+          action={
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void usersQuery.refetch()}
+            >
+              <RefreshCw className="size-3.5" />
+              다시 시도
+            </Button>
+          }
+        />
       ) : usersQuery.data.items.length === 0 ? (
-        <section className="border-border-default bg-bg-surface rounded-xl border p-8 text-center">
-          <p className="typo-body-md text-text-primary">
-            등록된 사용자가 없습니다.
-          </p>
-        </section>
+        <StateFallback
+          variant="card"
+          icon={Users}
+          title="등록된 사용자가 없습니다."
+        />
       ) : (
         <section className="border-border-default bg-bg-surface min-w-0 overflow-hidden rounded-xl border">
           <div className="w-full overflow-x-auto">

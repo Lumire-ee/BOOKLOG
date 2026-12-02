@@ -1,4 +1,6 @@
-import { RefreshCw } from "lucide-react";
+import { AlertCircle, RefreshCw } from "lucide-react";
+
+import StateFallback from "@/components/StateFallback";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -68,26 +70,25 @@ export default function AdminOverviewTab({
 
   if (isError || !data) {
     return (
-      <section className="border-border-default bg-bg-surface rounded-xl border p-6 text-center">
-        <p className="typo-body-md text-text-primary">
-          개요 데이터를 불러오지 못했습니다.
-        </p>
-        {errorMessage && (
-          <p className="typo-caption text-text-secondary mt-1">
-            {errorMessage}
-          </p>
-        )}
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="mt-4"
-          onClick={onRefresh}
-        >
-          <RefreshCw className="size-3.5" />
-          다시 시도
-        </Button>
-      </section>
+      <StateFallback
+        variant="card"
+        tone="danger"
+        role="alert"
+        icon={AlertCircle}
+        title="개요 데이터를 불러오지 못했습니다."
+        description={errorMessage}
+        action={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onRefresh}
+          >
+            <RefreshCw className="size-3.5" />
+            다시 시도
+          </Button>
+        }
+      />
     );
   }
 

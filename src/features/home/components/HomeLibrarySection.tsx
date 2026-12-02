@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Check, Pencil, Trash2 } from "lucide-react";
+import { AlertCircle, BookOpen, Check, Pencil, SearchX, Trash2 } from "lucide-react";
+import StateFallback from "@/components/StateFallback";
 import type { LibraryFolder, UserBookWithInfo } from "@/shared/types/db";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -341,11 +342,19 @@ export default function HomeLibrarySection({
           {isSectionLoading ? (
             <HomeBookSectionSkeleton layout="row" />
           ) : isSectionError ? (
-            <p className="typo-label-sm text-status-danger">
-              서재를 불러오지 못했습니다.
-            </p>
+            <StateFallback
+              variant="dashed"
+              tone="danger"
+              role="alert"
+              icon={AlertCircle}
+              title="서재를 불러오지 못했습니다."
+            />
           ) : items.length === 0 ? (
-            <p className="typo-label-sm text-text-secondary">{emptyText}</p>
+            <StateFallback
+              variant="dashed"
+              icon={BookOpen}
+              title={emptyText}
+            />
           ) : (
             <>
               <LibraryFilterBar
@@ -369,21 +378,23 @@ export default function HomeLibrarySection({
               />
 
               {filteredItems.length === 0 ? (
-                <div className="border-border-default flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
-                  <p className="typo-label-sm text-text-secondary">
-                    선택한 조건에 맞는 책이 없습니다.
-                  </p>
-                  {hasActiveFilter ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setFilter(INITIAL_LIBRARY_FILTER)}
-                    >
-                      필터 초기화
-                    </Button>
-                  ) : null}
-                </div>
+                <StateFallback
+                  variant="dashed"
+                  icon={SearchX}
+                  title="선택한 조건에 맞는 책이 없습니다."
+                  action={
+                    hasActiveFilter ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setFilter(INITIAL_LIBRARY_FILTER)}
+                      >
+                        필터 초기화
+                      </Button>
+                    ) : undefined
+                  }
+                />
               ) : (
                 <>
                   {folderEntries.length > 0 ? (

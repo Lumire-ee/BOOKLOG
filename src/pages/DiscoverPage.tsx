@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { BookOpen, BookPlus, Flame, Sparkles } from "lucide-react";
+import { AlertCircle, BookOpen, BookPlus, Flame, Sparkles } from "lucide-react";
+import StateFallback from "@/components/StateFallback";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -275,27 +276,33 @@ export default function DiscoverPage() {
           {isLoading ? (
             <DiscoverSkeletonGrid />
           ) : isError ? (
-            <div className="border-border-default bg-bg-surface rounded-xl border p-8 text-center">
-              <p role="alert" className="typo-body-md text-text-primary">
-                {error instanceof Error
+            <StateFallback
+              variant="card"
+              tone="danger"
+              role="alert"
+              icon={AlertCircle}
+              title={
+                error instanceof Error
                   ? error.message
-                  : "도서 목록을 불러오지 못했습니다."}
-              </p>
-              <Button
-                type="button"
-                variant="outline"
-                className="mt-4"
-                onClick={() => void refetch()}
-              >
-                다시 시도
-              </Button>
-            </div>
+                  : "도서 목록을 불러오지 못했습니다."
+              }
+              action={
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => void refetch()}
+                >
+                  다시 시도
+                </Button>
+              }
+            />
           ) : books.length === 0 ? (
-            <div className="border-border-default bg-bg-surface rounded-xl border p-12 text-center">
-              <p className="typo-body-md text-text-secondary">
-                선택한 장르에 해당하는 도서가 없습니다.
-              </p>
-            </div>
+            <StateFallback
+              variant="card"
+              icon={BookOpen}
+              title="선택한 장르에 해당하는 도서가 없습니다."
+              className="py-12"
+            />
           ) : (
             <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {books.map((book, index) => {

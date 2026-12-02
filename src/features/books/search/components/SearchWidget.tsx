@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { AlertCircle, SearchX } from "lucide-react";
+import StateFallback from "@/components/StateFallback";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -308,16 +310,21 @@ export default function SearchWidget({
               </div>
             </>
           ) : (
-            <div className="flex w-full items-center justify-center py-10">
-              <p
-                role={showErrorState ? "alert" : undefined}
-                className="typo-label-md text-text-secondary text-center whitespace-pre-line"
-              >
-                {showErrorState
-                  ? error
-                  : "검색 결과가 없습니다.\n다른 키워드로 다시 시도해보세요."}
-              </p>
-            </div>
+            <StateFallback
+              variant="plain"
+              tone={showErrorState ? "danger" : "default"}
+              role={showErrorState ? "alert" : undefined}
+              icon={showErrorState ? AlertCircle : SearchX}
+              title={
+                showErrorState
+                  ? (error ?? "검색 중 오류가 발생했습니다.")
+                  : "검색 결과가 없습니다."
+              }
+              description={
+                showErrorState ? undefined : "다른 키워드로 다시 시도해보세요."
+              }
+              className="my-auto py-10"
+            />
           )}
         </SearchDropdownPanel>
       </div>

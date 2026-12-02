@@ -1,3 +1,5 @@
+import { AlertCircle, BookOpen } from "lucide-react";
+import StateFallback from "@/components/StateFallback";
 import BookListRow from "@/features/books/components/BookListRow";
 import type { UserBookWithInfo } from "@/shared/types/db";
 import type { ReactNode } from "react";
@@ -39,11 +41,19 @@ export default function HomeBookSection({
         {loading ? (
           <HomeBookSectionSkeleton layout={layout} />
         ) : isError ? (
-          <p className="typo-label-sm text-status-danger">
-            책 목록을 불러오지 못했습니다.
-          </p>
+          <StateFallback
+            variant="dashed"
+            tone="danger"
+            role="alert"
+            icon={AlertCircle}
+            title="책 목록을 불러오지 못했습니다."
+          />
         ) : items.length === 0 ? (
-          <p className="typo-label-sm text-text-secondary">{emptyText}</p>
+          <StateFallback
+            variant="dashed"
+            icon={BookOpen}
+            title={emptyText}
+          />
         ) : (
           <>
             {isCardLayout ? (

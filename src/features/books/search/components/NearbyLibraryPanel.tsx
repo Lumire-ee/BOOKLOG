@@ -1,12 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import {
+  AlertCircle,
   BookMarked,
+  BookOpen,
+  Building2,
   Clock,
   ExternalLink,
   MapPin,
+  MapPinOff,
   Navigation,
 } from "lucide-react";
+import StateFallback from "@/components/StateFallback";
 import {
   buildKakaoMapUrl,
   extractIsbn13,
@@ -83,31 +88,45 @@ export default function NearbyLibraryPanel({
       </div>
 
       {!isbn13 ? (
-        <p className="typo-caption text-text-secondary">
-          ISBN-13 정보가 없어 도서관 소장 여부를 조회할 수 없습니다.
-        </p>
+        <StateFallback
+          variant="compact"
+          icon={BookOpen}
+          title="ISBN-13 정보가 없어 도서관 소장 여부를 조회할 수 없습니다."
+        />
       ) : geoStatus === "locating" ? (
-        <div className="typo-caption text-text-secondary py-2">
+        <div className="typo-caption text-text-secondary py-3 text-center">
           현재 위치를 확인하고 있습니다...
         </div>
       ) : geoError || !coords ? (
-        <p className="typo-caption text-status-danger">
-          {geoError ?? "위치 정보를 확인할 수 없습니다."}
-        </p>
+        <StateFallback
+          variant="compact"
+          tone="danger"
+          role="alert"
+          icon={MapPinOff}
+          title={geoError ?? "위치 정보를 확인할 수 없습니다."}
+        />
       ) : isFetching || isDebouncingIsbn ? (
-        <div className="typo-caption text-text-secondary py-2">
+        <div className="typo-caption text-text-secondary py-3 text-center">
           근처 도서관 소장 정보를 조회 중입니다...
         </div>
       ) : isError ? (
-        <p className="typo-caption text-status-danger">
-          {error instanceof Error
-            ? error.message
-            : "도서관 소장 정보를 불러오지 못했습니다."}
-        </p>
+        <StateFallback
+          variant="compact"
+          tone="danger"
+          role="alert"
+          icon={AlertCircle}
+          title={
+            error instanceof Error
+              ? error.message
+              : "도서관 소장 정보를 불러오지 못했습니다."
+          }
+        />
       ) : !data || data.libraries.length === 0 ? (
-        <p className="typo-caption text-text-secondary py-1">
-          근처 도서관에서 소장 정보를 찾지 못했습니다.
-        </p>
+        <StateFallback
+          variant="compact"
+          icon={Building2}
+          title="근처 도서관에서 소장 정보를 찾지 못했습니다."
+        />
       ) : (
         <div className="space-y-2">
           <ul className="max-h-48 space-y-2 overflow-y-auto pr-1">

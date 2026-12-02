@@ -2,14 +2,17 @@ import { useEffect, useRef, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
+  AlertCircle,
   ArrowLeft,
   BookPlus,
   ChevronDown,
   ChevronUp,
   Clock,
   Search,
+  SearchX,
   X,
 } from "lucide-react";
+import StateFallback from "@/components/StateFallback";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/useToast";
 import { useBookDetailNavigation } from "@/features/books/detail/hooks/useBookDetailNavigation";
@@ -348,27 +351,36 @@ export default function SearchPage() {
             ))}
           </div>
         ) : isError ? (
-          <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
-            <p role="alert" className="typo-label-md text-status-danger">
-              {queryError instanceof Error
+          <StateFallback
+            variant="plain"
+            tone="danger"
+            role="alert"
+            icon={AlertCircle}
+            title={
+              queryError instanceof Error
                 ? queryError.message
-                : "검색 중 오류가 발생했습니다."}
-            </p>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => void refetch()}
-            >
-              다시 시도
-            </Button>
-          </div>
+                : "검색 중 오류가 발생했습니다."
+            }
+            action={
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void refetch()}
+              >
+                다시 시도
+              </Button>
+            }
+            className="py-16"
+          />
         ) : resultBooks.length === 0 ? (
-          <div className="py-20 text-center">
-            <p className="typo-label-md text-text-secondary whitespace-pre-line">
-              {"검색 결과가 없습니다.\n다른 키워드로 다시 시도해보세요."}
-            </p>
-          </div>
+          <StateFallback
+            variant="plain"
+            icon={SearchX}
+            title="검색 결과가 없습니다."
+            description="다른 키워드로 다시 시도해보세요."
+            className="py-20"
+          />
         ) : (
           <div
             className={`space-y-3 transition-opacity ${

@@ -1,3 +1,5 @@
+import { AlertCircle } from "lucide-react";
+import StateFallback from "@/components/StateFallback";
 import { Button } from "@/components/ui/button";
 import {
   computeMonthlyCountAxisMax,
@@ -34,19 +36,18 @@ export default function StatsDashboard({
 
   if (isError) {
     return (
-      <section className="border-border-default bg-bg-surface rounded-xl border p-8 text-center">
-        <p className="typo-body-md text-text-primary">
-          독서 통계를 불러오지 못했습니다.
-        </p>
-        <Button
-          type="button"
-          variant="outline"
-          className="mt-4"
-          onClick={onRetry}
-        >
-          다시 시도
-        </Button>
-      </section>
+      <StateFallback
+        variant="card"
+        tone="danger"
+        role="alert"
+        icon={AlertCircle}
+        title="독서 통계를 불러오지 못했습니다."
+        action={
+          <Button type="button" variant="outline" onClick={onRetry}>
+            다시 시도
+          </Button>
+        }
+      />
     );
   }
 
