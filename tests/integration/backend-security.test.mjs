@@ -11,6 +11,12 @@ import {
   clearNearbyCache,
   nearbyLibraryRoute,
 } from "../../backend/nearbyLibraryRoute.js";
+import {
+  AUTH_COOKIE_NAME,
+  authCookieRoute,
+  decryptRefreshToken,
+  encryptRefreshToken,
+} from "../../backend/authCookieRoute.js";
 
 test("requireAdmin middleware", async (t) => {
   let currentUser = null;
@@ -218,6 +224,121 @@ test("nearbyLibraryRoute validation, demo mode & error propagation", async (t) =
           );
         },
       );
+    },
+  );
+});
+
+test("authCookieRoute HttpOnly 세션 쿠키 보안 및 복원", async (t) => {
+  const server = await createRouteTestServer((app) => {
+    app.use("/api", authCookieRoute);
+  });
+
+  t.after(async () => {
+    await server.close();
+  });
+
+  await t.test(
+    "CSRF 헤더(X-BookLog-Auth-Request: 1) 누락 시 403 csrf_header_required로 차단한다",
+    async () => {
+      for (const path of [
+        "/api/auth/session",
+        "/api/auth/refresh",
+        "/api/auth/logout",
+      ]) {
+        const res = await server.request(path, { method: "POST" });
+        assert.equal(res.status, 403);
+        assert.equal(res.json?.code, "csrf_header_required");
+        assert.equal(res.headers.get("cache-control"), "no-store");
+      }
+    },
+  );
+
+  await t.test(
+    "POST /api/auth/session은 Bearer 토큰 없이 호출 시 401을 반환한다",
+    async () => {
+      const res = await server.request("/api/auth/session", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-BookLog-Auth-Request": "1",
+        },
+        body: JSON.stringify({ refreshToken: "dummy-rt" }),
+      });
+      assert.equal(res.status, 401);
+      assert.equal(res.json?.code, "missing_bearer_token");
+    },
+  );
+
+  await t.test(
+    "암호화된 HttpOnly 쿠키로 POST /api/auth/refresh 호출 시 새 토큰을 반환하고 쿠키를 회전한다",
+    async () => {
+      await withEnv(
+        {
+          AUTH_COOKIE_SECRET: "test-cookie-secret-key-for-unit-test",
+          SUPABASE_URL: "https://example.supabase.co",
+          SUPABASE_ANON_KEY: "test-anon-key",
+        },
+        async () => {
+          const encrypted = encryptRefreshToken("initial-refresh-token");
+          assert.equal(decryptRefreshToken(encrypted), "initial-refresh-token");
+          assert.equal(decryptRefreshToken(`${encrypted}tampered`), null);
+
+          await withMockedFetch(
+            async (url, init) => {
+              assert.equal(
+                url,
+                "https://example.supabase.co/auth/v1/token?grant_type=refresh_token",
+              );
+              const body = JSON.parse(String(init?.body ?? "{}"));
+              assert.equal(body.refresh_token, "initial-refresh-token");
+              return new Response(
+                JSON.stringify({
+                  access_token: "new-access-token",
+                  refresh_token: "rotated-refresh-token",
+                }),
+                {
+                  status: 200,
+                  headers: { "content-type": "application/json" },
+                },
+              );
+            },
+            async () => {
+              const res = await server.request("/api/auth/refresh", {
+                method: "POST",
+                headers: {
+                  "X-BookLog-Auth-Request": "1",
+                  Cookie: `${AUTH_COOKIE_NAME}=${encodeURIComponent(encrypted)}`,
+                },
+              });
+              assert.equal(res.status, 200);
+              assert.equal(res.json?.access_token, "new-access-token");
+              assert.equal(res.json?.refresh_token, "rotated-refresh-token");
+              const setCookie = res.headers.get("set-cookie") ?? "";
+              assert.match(setCookie, /booklog_rt=/);
+              assert.match(setCookie, /HttpOnly/);
+              assert.match(setCookie, /Path=\/api\/auth/);
+              assert.match(setCookie, /SameSite=Lax/);
+            },
+          );
+        },
+      );
+    },
+  );
+
+  await t.test(
+    "POST /api/auth/logout은 Max-Age=0으로 세션 쿠키를 즉시 삭제한다",
+    async () => {
+      const res = await server.request("/api/auth/logout", {
+        method: "POST",
+        headers: {
+          "X-BookLog-Auth-Request": "1",
+        },
+      });
+      assert.equal(res.status, 204);
+      const setCookie = res.headers.get("set-cookie") ?? "";
+      assert.match(setCookie, /booklog_rt=;/);
+      assert.match(setCookie, /Max-Age=0/);
+      assert.match(setCookie, /HttpOnly/);
     },
   );
 });

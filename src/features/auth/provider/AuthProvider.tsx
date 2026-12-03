@@ -3,6 +3,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabaseClient";
 import { AuthContext, type AuthState } from "./AuthContext";
+import {
+  clearSessionCookie,
+  restoreSessionFromCookie,
+  syncSessionCookie,
+} from "../api/sessionCookieApi";
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
@@ -16,10 +21,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     supabase.auth
       .getSession()
-      .then(({ data: { session: initialSession } }) => {
+      .then(async ({ data: { session: initialSession } }) => {
         if (!mounted) return;
-        setSession(initialSession);
-        setUser(initialSession?.user ?? null);
+        if (initialSession) {
+          setSession(initialSession);
+          setUser(initialSession.user ?? null);
+          void syncSessionCookie(initialSession);
+          return;
+        }
+
+        // localStorage 세션이 비어 있을 때(예: iOS Safari 7일 ITP 삭제) HttpOnly 쿠키로 복원 시도
+        const restored = await restoreSessionFromCookie();
+        if (!mounted) return;
+        setSession(restored);
+        setUser(restored?.user ?? null);
       })
       .catch((err) => {
         console.error("[AuthProvider] Failed to get initial session:", err);
@@ -42,7 +57,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setIsPasswordRecovery(true);
         } else if (event === "SIGNED_OUT" || !nextSession) {
           setIsPasswordRecovery(false);
+          if (event === "SIGNED_OUT") {
+            void clearSessionCookie();
+          }
           queryClient.clear();
+        } else if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
+          void syncSessionCookie(nextSession);
         }
       },
     );
