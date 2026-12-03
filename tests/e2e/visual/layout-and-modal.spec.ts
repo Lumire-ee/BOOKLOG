@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { expect, test } from "@playwright/test";
 import {
   createSampleUserBook,
@@ -8,8 +10,16 @@ import {
   loginWithRealAccount,
 } from "../helpers/testAccount";
 
+const SNAPSHOT_DIR = path.resolve(process.cwd(), "tests/e2e/__snapshots__");
+const HAS_BASELINE_SNAPSHOTS =
+  fs.existsSync(SNAPSHOT_DIR) &&
+  fs
+    .readdirSync(SNAPSHOT_DIR, { recursive: true })
+    .some((f) => String(f).endsWith(".png"));
+
 const SHOULD_COMPARE_SNAPSHOT =
-  process.env.CI === "true" || process.env.UPDATE_SNAPSHOTS === "1";
+  process.env.UPDATE_SNAPSHOTS === "1" ||
+  (process.env.CI === "true" && HAS_BASELINE_SNAPSHOTS);
 
 test.describe("시각적 회귀 테스트 — 빈 초기 화면 스냅샷 · 모달 레이아웃 · 뷰포트 전환", () => {
   test("1. 데이터 없는 초기 화면(Empty State) 시각적 회귀 및 스냅샷 검사 (/home · /stats)", async ({

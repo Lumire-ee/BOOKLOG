@@ -15,6 +15,12 @@ export default defineConfig({
       "tests/integration/frontend/**/*.test.{ts,tsx}",
     ],
     environment: "node",
+    env: {
+      VITE_SUPABASE_URL:
+        process.env.VITE_SUPABASE_URL ?? "https://test.supabase.co",
+      VITE_SUPABASE_PUBLISHABLE_KEY:
+        process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "test-publishable-key",
+    },
     setupFiles: ["./tests/setup/vitest.setup.ts"],
     clearMocks: true,
     restoreMocks: true,
