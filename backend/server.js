@@ -69,7 +69,8 @@ app.use(
       );
     },
     methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-BookLog-Auth-Request"],
+    credentials: true,
   }),
 );
 
@@ -109,6 +110,7 @@ const { bookSearchRoute } = await import("./bookSearchRoute.js");
 const { nearbyLibraryRoute } = await import("./nearbyLibraryRoute.js");
 const { discoverRoute } = await import("./discoverRoute.js");
 const { adminRoute } = await import("./adminRoute.js");
+const { authCookieRoute } = await import("./authCookieRoute.js");
 
 app.use("/api", thumbRoute);
 app.use("/api", userBookRoute);
@@ -117,6 +119,7 @@ app.use("/api", bookSearchRoute);
 app.use("/api", nearbyLibraryRoute);
 app.use("/api", discoverRoute);
 app.use("/api", adminRoute);
+app.use("/api", authCookieRoute);
 
 app.use((_req, res) => {
   res.status(404).json({ code: "not_found", error: "Not found" });
