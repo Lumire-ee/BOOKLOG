@@ -145,9 +145,15 @@ jobs:
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://booklog-backend-jasy.onrender.com' }}
         run: npm run build
 
+      - name: Warm up backend API (avoid Render cold-start timeout)
+        env:
+          API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://booklog-backend-jasy.onrender.com' }}
+        run: |
+          curl -sS --max-time 60 "${API_BASE_URL}/health" || true
+
       - name: Run Playwright Functional E2E & Visual Regression
         env:
-          E2E_URL: http://127.0.0.1:4173
+          E2E_URL: http://127.0.0.1:5173
           CHROME_PATH: /usr/bin/google-chrome
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://uknebdjdvafxlpzrnlrh.supabase.co' }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}

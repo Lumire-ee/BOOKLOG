@@ -34,7 +34,7 @@ jobs:
 
       - name: Generate visual snapshots on Ubuntu Chromium
         env:
-          E2E_URL: http://127.0.0.1:4173
+          E2E_URL: http://127.0.0.1:5173
           CHROME_PATH: /usr/bin/google-chrome
           UPDATE_SNAPSHOTS: "1"
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://uknebdjdvafxlpzrnlrh.supabase.co' }}

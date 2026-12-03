@@ -19,7 +19,7 @@ const executablePath = CHROME_CANDIDATES.find((candidate) =>
 );
 
 const BASE_URL =
-  process.env.E2E_URL || process.env.MODAL_TEST_URL || "http://127.0.0.1:4173";
+  process.env.E2E_URL || process.env.MODAL_TEST_URL || "http://127.0.0.1:5173";
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -71,8 +71,8 @@ export default defineConfig({
   webServer: process.env.E2E_SKIP_WEBSERVER
     ? undefined
     : {
-        command: "npx vite preview --host 127.0.0.1 --port 4173 --strictPort",
-        url: "http://127.0.0.1:4173",
+        command: "npx vite preview --host 127.0.0.1 --port 5173 --strictPort",
+        url: "http://127.0.0.1:5173",
         reuseExistingServer: !process.env.CI,
         timeout: 30_000,
       },
