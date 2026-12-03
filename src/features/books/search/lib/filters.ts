@@ -9,9 +9,7 @@ export function filterLowQuality(
     (book) =>
       Boolean(book.title?.trim()) &&
       Boolean(
-        book.author?.trim() ||
-        book.publisher?.trim() ||
-        book.isbn?.trim(),
+        book.author?.trim() || book.publisher?.trim() || book.isbn?.trim(),
       ),
   );
 }

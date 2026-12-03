@@ -54,21 +54,24 @@ test("requireAdmin middleware", async (t) => {
     });
   });
 
-  await t.test("ADMIN_EMAILS 대소문자와 공백을 무시하고 매칭해 200을 반환한다", async () => {
-    await withEnv(
-      { ADMIN_EMAILS: "  First@Example.com ,  ADMIN@BookLog.DEV  " },
-      async () => {
-        currentUser = {
-          id: "admin-2",
-          email: "  admin@booklog.dev ",
-          app_metadata: {},
-        };
-        const res = await server.request("/admin/ping");
-        assert.equal(res.status, 200);
-        assert.deepEqual(res.json, { ok: true });
-      },
-    );
-  });
+  await t.test(
+    "ADMIN_EMAILS 대소문자와 공백을 무시하고 매칭해 200을 반환한다",
+    async () => {
+      await withEnv(
+        { ADMIN_EMAILS: "  First@Example.com ,  ADMIN@BookLog.DEV  " },
+        async () => {
+          currentUser = {
+            id: "admin-2",
+            email: "  admin@booklog.dev ",
+            app_metadata: {},
+          };
+          const res = await server.request("/admin/ping");
+          assert.equal(res.status, 200);
+          assert.deepEqual(res.json, { ok: true });
+        },
+      );
+    },
+  );
 });
 
 test("thumbRoute security & backward compatibility", async (t) => {
@@ -100,19 +103,22 @@ test("thumbRoute security & backward compatibility", async (t) => {
     assert.equal(res.json?.code, "invalid_src");
   });
 
-  await t.test("자체 SUPABASE_URL 공개 Storage URL은 302 리다이렉트로 통과한다", async () => {
-    const ownSupabaseUrl = "https://demo-project.supabase.co";
-    const storagePublicUrl = `${ownSupabaseUrl}/storage/v1/object/public/thumbnails/thumb/abc123`;
+  await t.test(
+    "자체 SUPABASE_URL 공개 Storage URL은 302 리다이렉트로 통과한다",
+    async () => {
+      const ownSupabaseUrl = "https://demo-project.supabase.co";
+      const storagePublicUrl = `${ownSupabaseUrl}/storage/v1/object/public/thumbnails/thumb/abc123`;
 
-    await withEnv({ SUPABASE_URL: ownSupabaseUrl }, async () => {
-      const res = await server.request(
-        `/api/thumb?src=${encodeURIComponent(storagePublicUrl)}`,
-        { redirect: "manual" },
-      );
-      assert.equal(res.status, 302);
-      assert.equal(res.headers.get("location"), storagePublicUrl);
-    });
-  });
+      await withEnv({ SUPABASE_URL: ownSupabaseUrl }, async () => {
+        const res = await server.request(
+          `/api/thumb?src=${encodeURIComponent(storagePublicUrl)}`,
+          { redirect: "manual" },
+        );
+        assert.equal(res.status, 302);
+        assert.equal(res.headers.get("location"), storagePublicUrl);
+      });
+    },
+  );
 });
 
 test("nearbyLibraryRoute validation, demo mode & error propagation", async (t) => {
@@ -176,7 +182,10 @@ test("nearbyLibraryRoute validation, demo mode & error propagation", async (t) =
       const upstreamErrMsg = "인증키가 활성화되지 않았습니다.";
 
       await withEnv(
-        { DATA4LIBRARY_API_KEY: "test-auth-key", KAKAO_REST_API_KEY: undefined },
+        {
+          DATA4LIBRARY_API_KEY: "test-auth-key",
+          KAKAO_REST_API_KEY: undefined,
+        },
         async () => {
           await withMockedFetch(
             async (url) => {

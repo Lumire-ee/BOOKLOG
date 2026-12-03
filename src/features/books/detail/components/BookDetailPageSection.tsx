@@ -61,8 +61,7 @@ export default function BookDetailPageSection({
           htmlFor="page-count"
           className="inline-flex items-center gap-1.5"
         >
-          <Hash className="size-3.5" aria-hidden="true" />
-          총 페이지
+          <Hash className="size-3.5" aria-hidden="true" />총 페이지
         </BookDetailFormLabel>
         <BookDetailFormContent>
           <Input

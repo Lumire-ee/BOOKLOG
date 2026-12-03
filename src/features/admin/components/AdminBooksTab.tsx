@@ -86,7 +86,9 @@ function AdminBookRow({
     },
     onError: (error) => {
       toast.error(
-        error instanceof Error ? error.message : "도서 정보 저장에 실패했습니다.",
+        error instanceof Error
+          ? error.message
+          : "도서 정보 저장에 실패했습니다.",
       );
     },
   });
@@ -99,9 +101,7 @@ function AdminBookRow({
     },
     onError: (error) => {
       toast.error(
-        error instanceof Error
-          ? error.message
-          : "표지 동기화에 실패했습니다.",
+        error instanceof Error ? error.message : "표지 동기화에 실패했습니다.",
       );
     },
   });
@@ -318,11 +318,7 @@ export default function AdminBooksTab() {
           onClick={() => void booksQuery.refetch()}
           disabled={booksQuery.isFetching}
         >
-          <RefreshCw
-            className={
-              "size-3.5"
-            }
-          />
+          <RefreshCw className={"size-3.5"} />
           새로고침
         </Button>
       </div>

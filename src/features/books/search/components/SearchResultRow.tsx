@@ -26,9 +26,7 @@ export default function SearchResultRow({
       imageFetchPriority={isPriority ? "high" : "auto"}
       title={book.title}
       author={
-        book.publisher
-          ? `${book.author} · ${book.publisher}`
-          : book.author
+        book.publisher ? `${book.author} · ${book.publisher}` : book.author
       }
       onHover={onHover}
       className={

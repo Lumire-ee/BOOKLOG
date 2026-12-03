@@ -27,7 +27,7 @@ export default function SearchBar({
         id="book-search-input"
         name="bookSearch"
         variant="unstyled"
-        className="text-text-primary placeholder:text-text-secondary text-base [@media(hover:hover)_and_(pointer:fine)]:text-sm [&::-webkit-search-cancel-button]:hidden"
+        className="text-text-primary placeholder:text-text-secondary text-base [&::-webkit-search-cancel-button]:hidden [@media(hover:hover)_and_(pointer:fine)]:text-sm"
         type="text"
         aria-label="도서 검색"
         inputMode="search"
@@ -74,4 +74,3 @@ export default function SearchBar({
     </div>
   );
 }
-

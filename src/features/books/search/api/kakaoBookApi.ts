@@ -28,21 +28,12 @@ export async function searchKakaoBooks(
   const url = new URL("/api/books", API_BASE_URL);
   url.searchParams.set("query", query);
 
-  if (import.meta.env.DEV) {
-    console.log(`[KakaoBookApi] 요청 전송: ${url.toString()}`);
-  }
   try {
     const data = await fetchJson<{ items?: KakaoBookItem[] }>(
       url,
       signal ? { signal } : undefined,
       "Kakao API",
     );
-
-    if (import.meta.env.DEV) {
-      console.log(
-        `[KakaoBookApi] 응답 수신 성공: ${data.items?.length ?? 0}건 반환됨`,
-      );
-    }
 
     return (
       data.items

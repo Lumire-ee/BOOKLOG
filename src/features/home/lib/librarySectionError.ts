@@ -2,7 +2,10 @@ import { mapSupabaseErrorToKorean } from "@/shared/utils/mapSupabaseErrorToKorea
 
 export function toLibraryErrorMessage(error: unknown): string {
   if (error && typeof error === "object") {
-    const errorLike = error as { code?: string | null; message?: string | null };
+    const errorLike = error as {
+      code?: string | null;
+      message?: string | null;
+    };
     if (errorLike.message && errorLike.message.trim().length > 0) {
       return errorLike.message;
     }

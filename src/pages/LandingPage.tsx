@@ -33,7 +33,7 @@ export default function LandingPage() {
   return (
     <div className="min-h-dvh w-full overflow-x-clip">
       <div className="mx-auto flex min-h-dvh w-full max-w-6xl min-w-0 flex-col gap-3 px-4 py-4 md:gap-6 md:px-6 md:py-6">
-        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-transparent bg-bg-base/80 px-3 py-2.5 backdrop-blur md:px-5 md:py-3">
+        <header className="bg-bg-base/80 sticky top-0 z-20 flex items-center justify-between border-b border-transparent px-3 py-2.5 backdrop-blur md:px-5 md:py-3">
           <Link to="/" aria-label="BookLog" className="flex items-center gap-3">
             <BookLogLogo className="h-7 sm:h-8" />
           </Link>

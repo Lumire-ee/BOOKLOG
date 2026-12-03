@@ -23,7 +23,7 @@ export default function BookDetailMobileHeader({
   return (
     <header
       className={cn(
-        "sticky top-0 z-20 flex min-h-14 w-full items-center justify-between border-b border-border-default bg-bg-elevated/95 px-2 pt-[env(safe-area-inset-top)] backdrop-blur-md",
+        "border-border-default bg-bg-elevated/95 sticky top-0 z-20 flex min-h-14 w-full items-center justify-between border-b px-2 pt-[env(safe-area-inset-top)] backdrop-blur-md",
         className,
       )}
     >
@@ -36,7 +36,10 @@ export default function BookDetailMobileHeader({
           aria-label="뒤로 가기"
           className="size-10 rounded-full"
         >
-          <ChevronLeft className="size-6 text-text-primary" aria-hidden="true" />
+          <ChevronLeft
+            className="text-text-primary size-6"
+            aria-hidden="true"
+          />
         </Button>
         <span className="typo-heading-sm text-text-primary" aria-hidden="true">
           {title}

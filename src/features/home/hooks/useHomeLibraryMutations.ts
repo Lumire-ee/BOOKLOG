@@ -96,12 +96,15 @@ export function useHomeLibraryMutations() {
   });
 
   return {
-    createFolder: (args: CreateFolderArgs) => createFolderMutation.mutateAsync(args),
+    createFolder: (args: CreateFolderArgs) =>
+      createFolderMutation.mutateAsync(args),
     moveBooks: (args: MoveBooksArgs) => moveBooksMutation.mutateAsync(args),
     removeBooks: (userBookIds: string[]) =>
       deleteBooksMutation.mutateAsync(userBookIds),
-    removeFolder: (args: DeleteFolderArgs) => deleteFolderMutation.mutateAsync(args),
-    renameFolder: (args: RenameFolderArgs) => renameFolderMutation.mutateAsync(args),
+    removeFolder: (args: DeleteFolderArgs) =>
+      deleteFolderMutation.mutateAsync(args),
+    renameFolder: (args: RenameFolderArgs) =>
+      renameFolderMutation.mutateAsync(args),
     isCreatingFolder: createFolderMutation.isPending,
     isMovingBooks: moveBooksMutation.isPending,
     isDeletingBooks: deleteBooksMutation.isPending,

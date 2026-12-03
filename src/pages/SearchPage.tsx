@@ -126,7 +126,8 @@ export default function SearchPage() {
   });
 
   const resultBooks = activeQuery ? books : [];
-  const loading = Boolean(activeQuery) && isFetching && resultBooks.length === 0;
+  const loading =
+    Boolean(activeQuery) && isFetching && resultBooks.length === 0;
   const {
     visibleItems: visibleBooks,
     hasMore,
@@ -227,11 +228,8 @@ export default function SearchPage() {
       recordRecentQuery(activeQuery);
     }
     try {
-      await registerBookToast(book, {
-        onOpenDetail: (userBookId) => {
-          openBookDetail(userBookId);
-        },
-      });
+      const userBookId = await registerBookToast(book);
+      openBookDetail(userBookId);
     } catch {
       errorToast("책 추가에 실패했습니다. 잠시 후 다시 시도해보세요.");
     }
@@ -303,7 +301,7 @@ export default function SearchPage() {
                 {recentQueries.map((term) => (
                   <li
                     key={term}
-                    className="border-border-default bg-bg-surface inline-flex min-h-11 max-w-full min-w-0 items-center rounded-full border pl-3.5 pr-1"
+                    className="border-border-default bg-bg-surface inline-flex min-h-11 max-w-full min-w-0 items-center rounded-full border pr-1 pl-3.5"
                   >
                     <button
                       type="button"
@@ -444,14 +442,20 @@ export default function SearchPage() {
                             {isExpanded ? (
                               <>
                                 접기
-                                <ChevronUp className="size-3.5" aria-hidden="true" />
+                                <ChevronUp
+                                  className="size-3.5"
+                                  aria-hidden="true"
+                                />
                               </>
                             ) : (
                               <>
                                 {nearbyLibrary.enabled
                                   ? "소개 · 근처 도서관 보기"
                                   : "책 소개 보기"}
-                                <ChevronDown className="size-3.5" aria-hidden="true" />
+                                <ChevronDown
+                                  className="size-3.5"
+                                  aria-hidden="true"
+                                />
                               </>
                             )}
                           </span>

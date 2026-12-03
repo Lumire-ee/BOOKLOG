@@ -206,12 +206,12 @@ export default function SearchWidget({
       <Link
         to="/search"
         aria-label="도서 검색 페이지로 이동"
-        className="border-accent-indigo/65 bg-bg-surface text-text-secondary flex min-h-12 w-full items-center justify-between rounded-full border-2 px-4 py-2 transition-colors active:opacity-80 md:hidden"
+        className="border-accent-indigo/65 bg-bg-surface text-text-secondary focus-visible:ring-ring/50 focus-visible:elevation-focus flex min-h-12 w-full items-center justify-between rounded-full border-2 px-3 py-1.5 transition-[box-shadow,opacity] outline-none focus-visible:ring-2 active:opacity-80 md:hidden"
       >
-        <span className="truncate text-base">
+        <span className="truncate pl-3 text-base">
           책 제목 또는 저자를 입력해주세요.
         </span>
-        <span className="bg-action-primary text-text-inverse inline-flex size-8 shrink-0 items-center justify-center rounded-full">
+        <span className="text-text-primary inline-flex size-9 shrink-0 items-center justify-center rounded-full">
           <Search className="size-4" aria-hidden="true" />
         </span>
       </Link>

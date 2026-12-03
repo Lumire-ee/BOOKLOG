@@ -73,7 +73,10 @@ export default function NearbyLibraryPanel({
     >
       <div className="mb-2 flex items-center justify-between gap-2">
         <h3 className="typo-label-sm text-text-primary inline-flex items-center gap-1.5 font-semibold">
-          <MapPin className="text-accent-indigo size-3.5 shrink-0" aria-hidden="true" />
+          <MapPin
+            className="text-accent-indigo size-3.5 shrink-0"
+            aria-hidden="true"
+          />
           근처 도서관 소장 여부
         </h3>
         {data?.mode === "demo" ? (

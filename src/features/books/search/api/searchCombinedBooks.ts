@@ -46,11 +46,6 @@ export async function searchCombinedBooks(
   const allBooks: SearchBook[] = [];
 
   if (kakaoResult.status === "fulfilled") {
-    if (import.meta.env.DEV) {
-      console.log(
-        `[통합 검색] 카카오 도서: ${kakaoResult.value.length}건 수신 완료`,
-      );
-    }
     allBooks.push(
       ...kakaoResult.value.map((book, index) => ({
         ...book,
@@ -62,11 +57,6 @@ export async function searchCombinedBooks(
   }
 
   if (googleResult.status === "fulfilled") {
-    if (import.meta.env.DEV) {
-      console.log(
-        `[통합 검색] 구글 도서: ${googleResult.value.length}건 수신 완료`,
-      );
-    }
     allBooks.push(
       ...googleResult.value.map((book, index) => ({
         ...book,
@@ -77,11 +67,10 @@ export async function searchCombinedBooks(
     console.error("[통합 검색] 구글 도서 검색 실패:", googleResult.reason);
   }
 
-  if (
-    kakaoResult.status === "rejected" &&
-    googleResult.status === "rejected"
-  ) {
-    throw new Error("도서 검색 서비스에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.");
+  if (kakaoResult.status === "rejected" && googleResult.status === "rejected") {
+    throw new Error(
+      "도서 검색 서비스에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+    );
   }
 
   const merged = mergeBooks(allBooks);

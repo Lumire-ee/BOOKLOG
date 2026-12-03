@@ -38,6 +38,8 @@ research-reports/
 *.md
 !README.md
 
-# E2E test screenshots
+# E2E test screenshots & Playwright artifacts
 artifacts/e2e-screenshots/*.png
+playwright-report/
+test-results/
 

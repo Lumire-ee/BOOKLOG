@@ -27,7 +27,10 @@ function BookDetailSkeleton() {
       <div className="space-y-3">
         <Skeleton className="h-5 w-20 rounded" />
         {Array.from({ length: 5 }, (_, i) => (
-          <div key={i} className="grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[6.5rem_minmax(0,1fr)]">
+          <div
+            key={i}
+            className="grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[6.5rem_minmax(0,1fr)]"
+          >
             <Skeleton className="h-4 w-16 rounded" />
             <Skeleton className="h-9 w-full rounded-md" />
           </div>
@@ -96,7 +99,7 @@ export default function BookDetailModalContent({
 
         <div className="flex min-w-0 flex-1 flex-col justify-center gap-2">
           <div className="min-w-0">
-            <p className="typo-heading-md text-text-primary line-clamp-2 break-words leading-snug">
+            <p className="typo-heading-md text-text-primary line-clamp-2 leading-snug break-words">
               {data.book.title}
             </p>
           </div>
@@ -121,4 +124,3 @@ export default function BookDetailModalContent({
     </div>
   );
 }
-

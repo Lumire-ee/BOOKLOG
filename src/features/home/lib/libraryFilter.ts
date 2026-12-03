@@ -53,7 +53,10 @@ function matchesDatePeriod(
   return true;
 }
 
-function matchesKeyword(item: UserBookWithInfo, compactKeyword: string): boolean {
+function matchesKeyword(
+  item: UserBookWithInfo,
+  compactKeyword: string,
+): boolean {
   if (!compactKeyword) return true;
 
   const title = normalizeSearchToken(item.book.title ?? "");

@@ -49,11 +49,7 @@ export default function HomeBookSection({
             title="책 목록을 불러오지 못했습니다."
           />
         ) : items.length === 0 ? (
-          <StateFallback
-            variant="dashed"
-            icon={BookOpen}
-            title={emptyText}
-          />
+          <StateFallback variant="dashed" icon={BookOpen} title={emptyText} />
         ) : (
           <>
             {isCardLayout ? (

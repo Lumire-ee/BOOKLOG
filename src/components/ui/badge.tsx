@@ -53,4 +53,3 @@ function Badge({
 }
 
 export { Badge };
-

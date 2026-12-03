@@ -78,12 +78,7 @@ export default function AdminOverviewTab({
         title="개요 데이터를 불러오지 못했습니다."
         description={errorMessage}
         action={
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onRefresh}
-          >
+          <Button type="button" variant="outline" size="sm" onClick={onRefresh}>
             <RefreshCw className="size-3.5" />
             다시 시도
           </Button>
@@ -103,7 +98,9 @@ export default function AdminOverviewTab({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="typo-heading-sm text-text-primary">서비스 핵심 지표</h2>
+          <h2 className="typo-heading-sm text-text-primary">
+            서비스 핵심 지표
+          </h2>
           <p className="typo-caption text-text-secondary">
             사용자 가입 현황과 전체 독서 기록 집계를 확인합니다.
           </p>
@@ -177,7 +174,9 @@ export default function AdminOverviewTab({
           {STATUS_META.map((item) => {
             const count = data.userBooks.byStatus[item.key];
             const ratio =
-              totalUserBooks > 0 ? Math.round((count / totalUserBooks) * 100) : 0;
+              totalUserBooks > 0
+                ? Math.round((count / totalUserBooks) * 100)
+                : 0;
 
             return (
               <div key={item.key} className="space-y-1.5">

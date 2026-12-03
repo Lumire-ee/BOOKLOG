@@ -1,5 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { AlertCircle, CheckCircle2, ClipboardList, RefreshCw } from "lucide-react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  ClipboardList,
+  RefreshCw,
+} from "lucide-react";
 
 import StateFallback from "@/components/StateFallback";
 
@@ -97,11 +102,7 @@ export default function AdminLogsTab() {
           onClick={() => void logsQuery.refetch()}
           disabled={logsQuery.isFetching}
         >
-          <RefreshCw
-            className={
-              "size-3.5"
-            }
-          />
+          <RefreshCw className={"size-3.5"} />
           새로고침
         </Button>
       </div>
@@ -224,8 +225,9 @@ export default function AdminLogsTab() {
                       <Badge variant="outline">{audit.action}</Badge>
                     </td>
                     <td className="typo-caption text-text-secondary px-4 py-2.5 break-words">
-                      {[audit.target, audit.detail].filter(Boolean).join(" · ") ||
-                        "-"}
+                      {[audit.target, audit.detail]
+                        .filter(Boolean)
+                        .join(" · ") || "-"}
                     </td>
                   </tr>
                 ))}

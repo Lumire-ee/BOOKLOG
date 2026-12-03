@@ -53,7 +53,10 @@ export default function BookDetailNotesSection({
           htmlFor="book-detail-notes"
           className="typo-label-md text-text-primary inline-flex items-center gap-1.5 font-medium"
         >
-          <FileText className="text-text-secondary size-3.5" aria-hidden="true" />
+          <FileText
+            className="text-text-secondary size-3.5"
+            aria-hidden="true"
+          />
           독서 메모
         </Label>
       </div>

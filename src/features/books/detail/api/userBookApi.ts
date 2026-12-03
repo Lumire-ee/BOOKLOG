@@ -22,7 +22,11 @@ export async function fetchUserBookDetail(userBookId: string) {
   const headers = await getAuthHeaders();
   const url = new URL(`/api/user-books/${userBookId}`, API_BASE_URL);
 
-  return fetchJson<UserBookWithInfo>(url, { headers }, "Fetch user book detail");
+  return fetchJson<UserBookWithInfo>(
+    url,
+    { headers },
+    "Fetch user book detail",
+  );
 }
 
 export async function updateUserBook(
@@ -102,8 +106,7 @@ function isMissingColumnError(
   if (!error) return false;
   if (error.code === "42703") return true;
   return (
-    typeof error.message === "string" &&
-    /does not exist/i.test(error.message)
+    typeof error.message === "string" && /does not exist/i.test(error.message)
   );
 }
 

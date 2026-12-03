@@ -3,24 +3,14 @@ import { getSupabaseAdmin } from "./supabaseAdmin.js";
 import { requireAuth } from "./middleware/requireAuth.js";
 import { isAdminUser, requireAdmin } from "./middleware/requireAdmin.js";
 import { getOpsLogs, recordAuditLog } from "./opsLogStore.js";
-import {
-  clearSearchCache,
-  getSearchCacheStats,
-} from "./bookSearchRoute.js";
-import {
-  clearDiscoverCache,
-  getDiscoverCacheStats,
-} from "./discoverRoute.js";
-import {
-  clearNearbyCache,
-  getNearbyCacheStats,
-} from "./nearbyLibraryRoute.js";
+import { clearSearchCache, getSearchCacheStats } from "./bookSearchRoute.js";
+import { clearDiscoverCache, getDiscoverCacheStats } from "./discoverRoute.js";
+import { clearNearbyCache, getNearbyCacheStats } from "./nearbyLibraryRoute.js";
 
 export const adminRoute = express.Router();
 
 const DATA4LIB_HEALTH_TIMEOUT_MS = 3_000;
 const THUMB_SYNC_TIMEOUT_MS = 10_000;
-const DISCOVER_CACHE_MAX_SIZE = 200;
 const MAX_DESCRIPTION_LENGTH = 2000;
 const MAX_GENRE_LENGTH = 50;
 const MAX_KDC_LENGTH = 20;
@@ -157,14 +147,20 @@ adminRoute.get("/admin/overview", async (_req, res) => {
     ]);
 
     if (usersResult.error) {
-      console.error("[adminRoute] overview listUsers error:", usersResult.error);
+      console.error(
+        "[adminRoute] overview listUsers error:",
+        usersResult.error,
+      );
       return res.status(502).json({
         code: "overview_users_failed",
         error: "사용자 통계를 불러오지 못했습니다.",
       });
     }
     if (booksCountResult.error) {
-      console.error("[adminRoute] overview books error:", booksCountResult.error);
+      console.error(
+        "[adminRoute] overview books error:",
+        booksCountResult.error,
+      );
       return res.status(502).json({
         code: "overview_books_failed",
         error: "도서 통계를 불러오지 못했습니다.",
@@ -400,17 +396,17 @@ adminRoute.get("/admin/books", async (req, res) => {
 
     const filtered = mapped.filter((book) => {
       if (filter === "external_thumb") {
-        return Boolean(book.thumbnail && book.thumbnail.trim()) && !book.isStorageThumbnail;
+        return (
+          Boolean(book.thumbnail && book.thumbnail.trim()) &&
+          !book.isStorageThumbnail
+        );
       }
       if (filter === "missing_meta") {
         if (!hasExtendedColumns) {
           return !book.page_count;
         }
         return (
-          !book.genre ||
-          !book.kdc_code ||
-          !book.page_count ||
-          !book.description
+          !book.genre || !book.kdc_code || !book.page_count || !book.description
         );
       }
       return true;
@@ -431,7 +427,8 @@ adminRoute.get("/admin/books", async (req, res) => {
 
 // 5. PATCH /api/admin/books/:bookId
 adminRoute.patch("/admin/books/:bookId", async (req, res) => {
-  const bookId = typeof req.params.bookId === "string" ? req.params.bookId.trim() : "";
+  const bookId =
+    typeof req.params.bookId === "string" ? req.params.bookId.trim() : "";
   if (!bookId) {
     return res.status(400).json({
       code: "invalid_book_id",
@@ -474,7 +471,10 @@ adminRoute.patch("/admin/books/:bookId", async (req, res) => {
       updatePayload.kdc_code = null;
     } else if (typeof body.kdc_code === "string") {
       const trimmed = body.kdc_code.trim();
-      if (trimmed.length > MAX_KDC_LENGTH || (trimmed && !/^[0-9]+(\.[0-9]+)?$/.test(trimmed))) {
+      if (
+        trimmed.length > MAX_KDC_LENGTH ||
+        (trimmed && !/^[0-9]+(\.[0-9]+)?$/.test(trimmed))
+      ) {
         return res.status(400).json({
           code: "invalid_kdc_code",
           error: "kdc_code는 숫자 형식(예: 8, 813.7)이어야 합니다.",
@@ -494,11 +494,7 @@ adminRoute.patch("/admin/books/:bookId", async (req, res) => {
       updatePayload.page_count = null;
     } else {
       const parsed = Number(body.page_count);
-      if (
-        !Number.isInteger(parsed) ||
-        parsed < 0 ||
-        parsed > MAX_PAGE_COUNT
-      ) {
+      if (!Number.isInteger(parsed) || parsed < 0 || parsed > MAX_PAGE_COUNT) {
         return res.status(400).json({
           code: "invalid_page_count",
           error: `page_count는 0 이상 ${MAX_PAGE_COUNT} 이하의 정수여야 합니다.`,
@@ -531,7 +527,8 @@ adminRoute.patch("/admin/books/:bookId", async (req, res) => {
   if (Object.keys(updatePayload).length === 0) {
     return res.status(400).json({
       code: "empty_update",
-      error: "수정할 항목(genre, kdc_code, page_count, description)이 없습니다.",
+      error:
+        "수정할 항목(genre, kdc_code, page_count, description)이 없습니다.",
     });
   }
 
@@ -590,7 +587,8 @@ adminRoute.patch("/admin/books/:bookId", async (req, res) => {
 
 // 6. POST /api/admin/books/:bookId/sync-thumb
 adminRoute.post("/admin/books/:bookId/sync-thumb", async (req, res) => {
-  const bookId = typeof req.params.bookId === "string" ? req.params.bookId.trim() : "";
+  const bookId =
+    typeof req.params.bookId === "string" ? req.params.bookId.trim() : "";
   if (!bookId) {
     return res.status(400).json({
       code: "invalid_book_id",
@@ -653,12 +651,14 @@ adminRoute.post("/admin/books/:bookId/sync-thumb", async (req, res) => {
       } catch {
         // non-json response
       }
-      return res.status(proxyResponse.status >= 400 ? proxyResponse.status : 502).json({
-        code: errPayload?.code || "thumb_sync_failed",
-        error:
-          errPayload?.error ||
-          "외부 썸네일을 Storage로 동기화하지 못했습니다.",
-      });
+      return res
+        .status(proxyResponse.status >= 400 ? proxyResponse.status : 502)
+        .json({
+          code: errPayload?.code || "thumb_sync_failed",
+          error:
+            errPayload?.error ||
+            "외부 썸네일을 Storage로 동기화하지 못했습니다.",
+        });
     }
 
     const syncedUrl = proxyResponse.headers.get("location");
@@ -705,7 +705,10 @@ adminRoute.post("/admin/books/:bookId/sync-thumb", async (req, res) => {
         error: "썸네일 동기화 요청 시간이 초과되었습니다.",
       });
     }
-    console.error("[adminRoute] POST /admin/books/:bookId/sync-thumb error:", err);
+    console.error(
+      "[adminRoute] POST /admin/books/:bookId/sync-thumb error:",
+      err,
+    );
     return res.status(500).json({
       code: "thumb_sync_error",
       error: "썸네일 동기화 중 오류가 발생했습니다.",
@@ -723,7 +726,10 @@ adminRoute.get("/admin/users", async (req, res) => {
       await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 1000 });
 
     if (listError) {
-      console.error("[adminRoute] GET /admin/users listUsers error:", listError);
+      console.error(
+        "[adminRoute] GET /admin/users listUsers error:",
+        listError,
+      );
       return res.status(502).json({
         code: "admin_users_fetch_failed",
         error: "사용자 목록을 불러오지 못했습니다.",

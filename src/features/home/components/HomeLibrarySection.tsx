@@ -1,6 +1,13 @@
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { AlertCircle, BookOpen, Check, Pencil, SearchX, Trash2 } from "lucide-react";
+import {
+  AlertCircle,
+  BookOpen,
+  Check,
+  Pencil,
+  SearchX,
+  Trash2,
+} from "lucide-react";
 import StateFallback from "@/components/StateFallback";
 import type { LibraryFolder, UserBookWithInfo } from "@/shared/types/db";
 import { Badge } from "@/components/ui/badge";
@@ -350,18 +357,13 @@ export default function HomeLibrarySection({
               title="서재를 불러오지 못했습니다."
             />
           ) : items.length === 0 ? (
-            <StateFallback
-              variant="dashed"
-              icon={BookOpen}
-              title={emptyText}
-            />
+            <StateFallback variant="dashed" icon={BookOpen} title={emptyText} />
           ) : (
             <>
               <LibraryFilterBar
                 filter={filter}
                 statusCounts={statusCounts}
                 filteredCount={filteredItems.length}
-                hasActiveFilter={hasActiveFilter}
                 onStatusChange={(status) =>
                   setFilter((prev) => ({ ...prev, status }))
                 }
@@ -374,7 +376,6 @@ export default function HomeLibrarySection({
                 onKeywordChange={(keyword) =>
                   setFilter((prev) => ({ ...prev, keyword }))
                 }
-                onReset={() => setFilter(INITIAL_LIBRARY_FILTER)}
               />
 
               {filteredItems.length === 0 ? (

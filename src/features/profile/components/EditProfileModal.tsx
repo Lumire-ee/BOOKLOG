@@ -91,7 +91,9 @@ export default function EditProfileModal({
   // 사용자가 아직 입력값을 수정하지 않았다면 최신 닉네임과 동기화
   if (currentNickname !== prevCurrentNickname) {
     setPrevCurrentNickname(currentNickname);
-    if (normalizeNickname(nickname) === normalizeNickname(prevCurrentNickname)) {
+    if (
+      normalizeNickname(nickname) === normalizeNickname(prevCurrentNickname)
+    ) {
       setNickname(currentNickname);
     }
   }

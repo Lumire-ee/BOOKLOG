@@ -59,7 +59,7 @@ export default function StateFallback({
 
       <p
         className={cn(
-          "whitespace-pre-line break-keep",
+          "break-keep whitespace-pre-line",
           isCompact ? "typo-caption" : "typo-body-sm font-medium",
           tone === "danger" ? "text-status-danger" : "text-text-primary",
         )}
@@ -70,7 +70,7 @@ export default function StateFallback({
       {description ? (
         <p
           className={cn(
-            "typo-caption text-text-secondary mt-1 max-w-md whitespace-pre-line break-keep",
+            "typo-caption text-text-secondary mt-1 max-w-md break-keep whitespace-pre-line",
           )}
         >
           {description}

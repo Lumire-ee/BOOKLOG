@@ -11,7 +11,9 @@ export class AdminForbiddenError extends Error {
   }
 }
 
-export function isAdminForbiddenError(error: unknown): error is AdminForbiddenError {
+export function isAdminForbiddenError(
+  error: unknown,
+): error is AdminForbiddenError {
   return (
     error instanceof AdminForbiddenError ||
     (error instanceof ApiError && error.status === 403)

@@ -16,8 +16,11 @@ const DEFAULT_ALLOWED_ORIGINS = [
   "https://daily-booklog.vercel.app",
   "http://localhost:5173",
   "http://127.0.0.1:5173",
+  "http://localhost:4173",
+  "http://127.0.0.1:4173",
 ];
-const VERCEL_PREVIEW_PATTERN = /^https:\/\/daily-booklog-[a-z0-9-]+\.vercel\.app$/;
+const VERCEL_PREVIEW_PATTERN =
+  /^https:\/\/daily-booklog-[a-z0-9-]+\.vercel\.app$/;
 
 function parseAllowedOrigins() {
   const raw = process.env.CORS_ORIGINS?.trim();
@@ -54,11 +57,16 @@ app.use(
         return;
       }
       const normalized = origin.replace(/\/+$/, "");
-      if (allowedOrigins.has(normalized) || VERCEL_PREVIEW_PATTERN.test(normalized)) {
+      if (
+        allowedOrigins.has(normalized) ||
+        VERCEL_PREVIEW_PATTERN.test(normalized)
+      ) {
         callback(null, true);
         return;
       }
-      callback(Object.assign(new Error("CORS origin not allowed"), { status: 403 }));
+      callback(
+        Object.assign(new Error("CORS origin not allowed"), { status: 403 }),
+      );
     },
     methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
@@ -126,9 +134,7 @@ app.use((err, req, res, _next) => {
       method: req.method,
       path: (req.originalUrl || req.url || "").split("?")[0],
       status,
-      code:
-        err?.code ||
-        (status === 429 ? "rate_limited" : "unhandled_error"),
+      code: err?.code || (status === 429 ? "rate_limited" : "unhandled_error"),
       message: err?.message || "Internal server error",
     });
   }
@@ -143,5 +149,6 @@ app.use((err, req, res, _next) => {
 const PORT = Number(process.env.PORT ?? 5000);
 
 app.listen(PORT, () => {
+  // eslint-disable-next-line no-console
   console.log(`BookLog 백엔드 서버가 포트 ${PORT}에서 실행 중입니다.`);
 });

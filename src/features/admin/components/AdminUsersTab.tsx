@@ -50,11 +50,7 @@ export default function AdminUsersTab() {
           onClick={() => void usersQuery.refetch()}
           disabled={usersQuery.isFetching}
         >
-          <RefreshCw
-            className={
-              "size-3.5"
-            }
-          />
+          <RefreshCw className={"size-3.5"} />
           새로고침
         </Button>
       </div>

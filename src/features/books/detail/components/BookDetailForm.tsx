@@ -12,6 +12,7 @@ import { useBookDetailForm } from "@/features/books/detail/hooks/useBookDetailFo
 import { useBookDetailDateFields } from "@/features/books/detail/hooks/useBookDetailDateFields";
 import { useUpdateUserBook } from "@/features/books/detail/hooks/useUpdateUserBook";
 import {
+  applyEndDateChange,
   applyStatusChange,
   buildUpdateUserBookPatch,
   calculateProgressValue,
@@ -80,20 +81,17 @@ export default function BookDetailForm({
     }
   }, []);
 
-  const dispatchPatch = useCallback(
-    (nextPatch: UpdateUserBookPatch) => {
-      if (Object.keys(nextPatch).length === 0) return;
-      const key = JSON.stringify(nextPatch);
-      if (lastDispatchedKeyRef.current === key) return;
-      lastDispatchedKeyRef.current = key;
-      mutateRef.current(nextPatch, {
-        onError: () => {
-          lastDispatchedKeyRef.current = "";
-        },
-      });
-    },
-    [],
-  );
+  const dispatchPatch = useCallback((nextPatch: UpdateUserBookPatch) => {
+    if (Object.keys(nextPatch).length === 0) return;
+    const key = JSON.stringify(nextPatch);
+    if (lastDispatchedKeyRef.current === key) return;
+    lastDispatchedKeyRef.current = key;
+    mutateRef.current(nextPatch, {
+      onError: () => {
+        lastDispatchedKeyRef.current = "";
+      },
+    });
+  }, []);
 
   // 최신 pending 상태 추적 및 타이핑 필드(페이지·메모) 디바운스 자동저장
   useEffect(() => {
@@ -216,7 +214,9 @@ export default function BookDetailForm({
       };
       onRatingToggle(value);
       clearPendingTimer();
-      dispatchPatch(buildUpdateUserBookPatch(nextForm, createInitialForm(data)));
+      dispatchPatch(
+        buildUpdateUserBookPatch(nextForm, createInitialForm(data)),
+      );
     },
     [clearPendingTimer, data, dispatchPatch, form, onRatingToggle],
   );
@@ -229,22 +229,30 @@ export default function BookDetailForm({
       };
       onStartDateChange(value);
       clearPendingTimer();
-      dispatchPatch(buildUpdateUserBookPatch(nextForm, createInitialForm(data)));
+      dispatchPatch(
+        buildUpdateUserBookPatch(nextForm, createInitialForm(data)),
+      );
     },
     [clearPendingTimer, data, dispatchPatch, form, onStartDateChange],
   );
 
   const handleEndDateChange = useCallback(
     (value: string) => {
-      const nextForm: EditableUserBookFields = {
-        ...form,
-        end_date: value.trim() === "" ? null : value,
-      };
+      const nextForm = applyEndDateChange(form, value, totalPageCount);
       onEndDateChange(value);
       clearPendingTimer();
-      dispatchPatch(buildUpdateUserBookPatch(nextForm, createInitialForm(data)));
+      dispatchPatch(
+        buildUpdateUserBookPatch(nextForm, createInitialForm(data)),
+      );
     },
-    [clearPendingTimer, data, dispatchPatch, form, onEndDateChange],
+    [
+      clearPendingTimer,
+      data,
+      dispatchPatch,
+      form,
+      onEndDateChange,
+      totalPageCount,
+    ],
   );
 
   const handleCurrentPageBlur = useCallback(

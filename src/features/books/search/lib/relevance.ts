@@ -50,7 +50,10 @@ function prepareQuery(query: string): PreparedQuery {
   };
 }
 
-function isAuthorMatched(author: string, compactQuery: string): "exact" | "boundary" | "none" {
+function isAuthorMatched(
+  author: string,
+  compactQuery: string,
+): "exact" | "boundary" | "none" {
   const compactAuthor = normalizeCompactText(author);
   if (!compactAuthor || !compactQuery) return "none";
   if (compactAuthor === compactQuery) return "exact";
@@ -197,8 +200,7 @@ function calculateRelevanceScoreWithPrepared(
     KOREAN_CHAR_REGEX.test(title) ||
     KOREAN_CHAR_REGEX.test(author) ||
     KOREAN_CHAR_REGEX.test(book.publisher || "");
-  const isEnglishEdition =
-    ENGLISH_EDITION_REGEX.test(title) || !hasKoreanMeta;
+  const isEnglishEdition = ENGLISH_EDITION_REGEX.test(title) || !hasKoreanMeta;
 
   if (!prepared.isLatinOnlyQuery) {
     if (hasKoreanMeta) {

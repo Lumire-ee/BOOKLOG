@@ -16,7 +16,7 @@ function SummaryCard({ title, value, unit }: SummaryCardProps) {
   const fullLabel = unit ? `${value}${unit}` : value;
 
   return (
-    <article className="@container border-border-default bg-bg-surface min-w-0 overflow-hidden rounded-xl border p-4 sm:p-5">
+    <article className="border-border-default bg-bg-surface @container min-w-0 overflow-hidden rounded-xl border p-4 sm:p-5">
       <p className="typo-body-sm text-text-secondary truncate">{title}</p>
       <p
         title={fullLabel}

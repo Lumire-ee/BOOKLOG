@@ -16,7 +16,10 @@ function startOfToday(): Date {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate());
 }
 
-export function useBookDetailDateFields({ startDateText, endDateText }: Params) {
+export function useBookDetailDateFields({
+  startDateText,
+  endDateText,
+}: Params) {
   const [isStartDateOpen, setIsStartDateOpen] = useState(false);
   const [isEndDateOpen, setIsEndDateOpen] = useState(false);
 
@@ -42,4 +45,3 @@ export function useBookDetailDateFields({ startDateText, endDateText }: Params) 
     isEndDateDisabled,
   };
 }
-

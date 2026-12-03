@@ -4,10 +4,10 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, "feat/**"]
+    branches: [main]
 
 permissions:
-  contents: read
+  contents: write
   pull-requests: write
 
 concurrency:
@@ -15,8 +15,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  lint-build-impact:
-    name: Lint, Build & Impact Analysis
+  quality-and-build:
+    name: Lint, Pattern, Build & Impact Analysis
     runs-on: ubuntu-latest
     outputs:
       modal_affected: ${{ steps.impact.outputs.modal_affected }}
@@ -85,20 +85,45 @@ jobs:
       - name: ESLint check
         run: npm run lint
 
-      - name: Pattern lint, Unit & Backend Integration tests
-        run: npm test
+      - name: Pattern lint check
+        run: npm run lint:patterns
 
       - name: Production build check
         env:
-          VITE_SUPABASE_URL: https://uknebdjdvafxlpzrnlrh.supabase.co
-          VITE_SUPABASE_ANON_KEY: ci-placeholder-anon-key
-          VITE_API_BASE_URL: https://booklog-backend-jasy.onrender.com
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://uknebdjdvafxlpzrnlrh.supabase.co' }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY || 'ci-placeholder-key' }}
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://booklog-backend-jasy.onrender.com' }}
         run: npm run build
 
-  modal-regression-test:
-    name: Book Detail Modal Regression (PC / AOS / iOS)
-    needs: lint-build-impact
-    if: needs.lint-build-impact.outputs.modal_affected == 'true'
+  unit-and-integration:
+    name: Vitest Unit & MSW / Backend Integration Tests
+    needs: quality-and-build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Vitest unit tests
+        run: npm run test:unit
+
+      - name: Run MSW frontend integration tests
+        run: npm run test:integration:fe
+
+      - name: Run backend integration tests
+        run: npm run test:integration:be
+
+  e2e-critical-path:
+    name: Playwright Functional E2E & Visual Regression
+    needs: [quality-and-build, unit-and-integration]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -115,23 +140,46 @@ jobs:
 
       - name: Build preview bundle
         env:
-          VITE_SUPABASE_URL: https://uknebdjdvafxlpzrnlrh.supabase.co
-          VITE_SUPABASE_ANON_KEY: ci-placeholder-anon-key
-          VITE_API_BASE_URL: https://booklog-backend-jasy.onrender.com
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://uknebdjdvafxlpzrnlrh.supabase.co' }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY || 'ci-placeholder-key' }}
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://booklog-backend-jasy.onrender.com' }}
         run: npm run build
 
-      - name: Run Book Detail Modal Test Suite
+      - name: Run Playwright Functional E2E & Visual Regression
         env:
-          MODAL_TEST_URL: http://127.0.0.1:4173
+          E2E_URL: http://127.0.0.1:4173
           CHROME_PATH: /usr/bin/google-chrome
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://uknebdjdvafxlpzrnlrh.supabase.co' }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          E2E_TEST_EMAIL: ${{ secrets.E2E_TEST_EMAIL }}
+          E2E_TEST_PASSWORD: ${{ secrets.E2E_TEST_PASSWORD }}
+        run: npm run test:e2e
+
+  auto-merge:
+    name: Auto-Merge PR on CI Pass
+    needs: [quality-and-build, unit-and-integration, e2e-critical-path]
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (
+        startsWith(github.head_ref, 'feat/') ||
+        startsWith(github.head_ref, 'fix/') ||
+        startsWith(github.head_ref, 'refactor/') ||
+        startsWith(github.head_ref, 'perf/') ||
+        startsWith(github.head_ref, 'chore/')
+      )
+    runs-on: ubuntu-latest
+    steps:
+      - name: Squash & Merge PR into main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          npx vite preview --host 127.0.0.1 --port 4173 --strictPort &
-          PREVIEW_PID=$!
-          trap "kill $PREVIEW_PID 2>/dev/null || true" EXIT
-          for i in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:4173 > /dev/null; then
-              break
-            fi
-            sleep 1
-          done
-          npm run test:modal
+          gh pr merge "$PR_NUMBER" --repo "${{ github.repository }}" --squash --delete-branch
+
+  trigger-cd:
+    name: Run CD Pipeline After Auto-Merge
+    needs: auto-merge
+    uses: ./.github/workflows/cd.yml
+    secrets: inherit

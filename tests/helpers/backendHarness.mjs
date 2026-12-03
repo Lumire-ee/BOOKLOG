@@ -40,9 +40,10 @@ export async function createRouteTestServer(mountFn) {
       }
     }
 
-    const url = path.startsWith("http://") || path.startsWith("https://")
-      ? path
-      : `${baseUrl}${path.startsWith("/") ? path : `/${path}`}`;
+    const url =
+      path.startsWith("http://") || path.startsWith("https://")
+        ? path
+        : `${baseUrl}${path.startsWith("/") ? path : `/${path}`}`;
 
     const response = await globalThis.fetch(url, {
       ...init,

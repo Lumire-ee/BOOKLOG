@@ -1,5 +1,4 @@
-import { RotateCcw, Search, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -21,12 +20,10 @@ type LibraryFilterBarProps = {
   filter: LibraryFilterState;
   statusCounts: Record<LibraryStatusFilter, number>;
   filteredCount: number;
-  hasActiveFilter: boolean;
   onStatusChange: (status: LibraryStatusFilter) => void;
   onPeriodChange: (period: LibraryDatePeriod) => void;
   onSortChange: (sort: LibrarySortOrder) => void;
   onKeywordChange: (keyword: string) => void;
-  onReset: () => void;
 };
 
 const STATUS_CHIPS: ReadonlyArray<{
@@ -44,12 +41,10 @@ export default function LibraryFilterBar({
   filter,
   statusCounts,
   filteredCount,
-  hasActiveFilter,
   onStatusChange,
   onPeriodChange,
   onSortChange,
   onKeywordChange,
-  onReset,
 }: LibraryFilterBarProps) {
   return (
     <div className="space-y-2.5">
@@ -71,7 +66,7 @@ export default function LibraryFilterBar({
                 aria-pressed={isActive}
                 onClick={() => onStatusChange(chip.value)}
                 className={cn(
-                  "typo-label-sm inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 transition-[background-color,color,opacity] outline-none active:opacity-80 focus-visible:ring-2 focus-visible:ring-ring/50 sm:min-h-8",
+                  "typo-label-sm focus-visible:ring-ring/50 inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 transition-[background-color,color,opacity] outline-none focus-visible:ring-2 active:opacity-80 sm:min-h-8",
                   isActive
                     ? "bg-action-primary text-text-inverse border-transparent"
                     : "border-border-default bg-bg-base text-text-primary hover:bg-bg-surface-hover",
@@ -158,7 +153,7 @@ export default function LibraryFilterBar({
         </div>
       </div>
 
-      {/* 2행: 서재 내 빠른 검색 + 결과 수 / 초기화 */}
+      {/* 2행: 서재 내 빠른 검색 + 결과 수 */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="relative w-full sm:max-w-xs">
           <Label htmlFor="library-quick-search" className="sr-only">
@@ -188,30 +183,16 @@ export default function LibraryFilterBar({
               type="button"
               aria-label="서재 검색어 지우기"
               onClick={() => onKeywordChange("")}
-              className="text-text-secondary hover:text-text-primary absolute top-1/2 right-1 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+              className="text-text-secondary hover:text-text-primary focus-visible:ring-ring/50 absolute top-1/2 right-1 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full transition-colors outline-none focus-visible:ring-2"
             >
               <X className="size-3.5" />
             </button>
           ) : null}
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="typo-caption text-text-secondary tabular-nums">
-            총 {filteredCount}권
-          </span>
-          {hasActiveFilter ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={onReset}
-              className="text-text-secondary hover:text-text-primary h-8 gap-1 px-2 text-xs sm:h-7"
-            >
-              <RotateCcw className="size-3" />
-              초기화
-            </Button>
-          ) : null}
-        </div>
+        <span className="typo-caption text-text-secondary tabular-nums">
+          총 {filteredCount}권
+        </span>
       </div>
     </div>
   );

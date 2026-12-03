@@ -71,9 +71,7 @@ export default function AdminOpsTab() {
     },
     onError: (error) => {
       toast.error(
-        error instanceof Error
-          ? error.message
-          : "캐시 비우기에 실패했습니다.",
+        error instanceof Error ? error.message : "캐시 비우기에 실패했습니다.",
       );
     },
   });
@@ -124,7 +122,9 @@ export default function AdminOpsTab() {
 
   const health = healthQuery.data;
   const d4lBadge = getData4LibraryBadge(health.data4library.status);
-  const flushingTarget = flushMutation.isPending ? flushMutation.variables : null;
+  const flushingTarget = flushMutation.isPending
+    ? flushMutation.variables
+    : null;
 
   return (
     <div className="space-y-6">
@@ -144,11 +144,7 @@ export default function AdminOpsTab() {
           onClick={() => void healthQuery.refetch()}
           disabled={healthQuery.isFetching}
         >
-          <RefreshCw
-            className={
-              "size-3.5"
-            }
-          />
+          <RefreshCw className={"size-3.5"} />
           새로고침
         </Button>
       </div>
@@ -172,7 +168,9 @@ export default function AdminOpsTab() {
         <article className="border-border-default bg-bg-surface min-w-0 rounded-xl border p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <p className="typo-label-md text-text-primary">Kakao Books API</p>
-            <Badge variant={health.kakao.configured ? "completed" : "secondary"}>
+            <Badge
+              variant={health.kakao.configured ? "completed" : "secondary"}
+            >
               {health.kakao.configured ? "설정됨" : "미설정"}
             </Badge>
           </div>
@@ -261,8 +259,9 @@ export default function AdminOpsTab() {
             <div className="min-w-0">
               <p className="typo-label-md text-text-primary">둘러보기 캐시</p>
               <p className="typo-caption text-text-secondary">
-                목록 {numberFormatter.format(health.caches.discover.discoverSize)}
-                건 · 장르{" "}
+                목록{" "}
+                {numberFormatter.format(health.caches.discover.discoverSize)}건
+                · 장르{" "}
                 {numberFormatter.format(health.caches.discover.genreSize)}건
               </p>
             </div>

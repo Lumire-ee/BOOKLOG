@@ -37,4 +37,3 @@ export function BookDetailFormContent({ className, ...props }: DivProps) {
 export function BookDetailFormFullRow({ className, ...props }: DivProps) {
   return <div className={cn("col-span-2", className)} {...props} />;
 }
-

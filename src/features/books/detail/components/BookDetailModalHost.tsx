@@ -65,7 +65,9 @@ export default function BookDetailModalHost() {
 
   const qc = useQueryClient();
   const { errorToast } = useToast();
-  const { data: bookDetail } = useBookDetail(isOpen ? selectedUserBookId : null);
+  const { data: bookDetail } = useBookDetail(
+    isOpen ? selectedUserBookId : null,
+  );
 
   const canDelete = Boolean(isOpen && selectedUserBookId && bookDetail);
   const bookTitle = bookDetail?.book.title ?? "";
@@ -149,11 +151,11 @@ export default function BookDetailModalHost() {
             }}
             className={cn(
               "bg-bg-elevated border-border-default fixed inset-y-0 right-0 left-0 z-50 flex h-dvh flex-col overflow-hidden outline-none sm:left-auto",
-              "data-[state=open]:animate-[side-peek-in_300ms_cubic-bezier(0.32,0.72,0,1)_both] data-[state=closed]:animate-[side-peek-out_220ms_cubic-bezier(0.32,0.72,0,1)_both]",
+              "data-[state=closed]:animate-[side-peek-out_220ms_cubic-bezier(0.32,0.72,0,1)_both] data-[state=open]:animate-[side-peek-in_300ms_cubic-bezier(0.32,0.72,0,1)_both]",
               "transition-[width] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]",
               isExpanded
                 ? "w-full sm:w-full sm:border-l-0"
-                : "w-full sm:w-[500px] sm:border-l sm:elevation-float md:w-[580px] lg:w-[640px] xl:w-[680px]",
+                : "sm:elevation-float w-full sm:w-[500px] sm:border-l md:w-[580px] lg:w-[640px] xl:w-[680px]",
             )}
           >
             <DialogTitle className="sr-only">책 상세 정보</DialogTitle>
@@ -200,7 +202,9 @@ export default function BookDetailModalHost() {
                   type="button"
                   data-slot="dialog-expand"
                   onClick={() => setIsExpanded((prev) => !prev)}
-                  aria-label={isExpanded ? "사이드바로 보기" : "전체화면으로 보기"}
+                  aria-label={
+                    isExpanded ? "사이드바로 보기" : "전체화면으로 보기"
+                  }
                   title={isExpanded ? "사이드바로 보기" : "전체화면으로 보기"}
                   className={cn(
                     HEADER_ACTION_BUTTON_CLASS,
@@ -244,7 +248,7 @@ export default function BookDetailModalHost() {
 
             <div
               className={cn(
-                "mx-auto flex w-full min-w-0 max-w-lg flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain pt-4 pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(1.25rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:px-6 sm:py-5",
+                "mx-auto flex w-full max-w-lg min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain pt-4 pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(1.25rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] [scrollbar-width:none] sm:px-6 sm:py-5 [&::-webkit-scrollbar]:hidden",
                 isExpanded
                   ? "sm:mx-auto sm:max-w-3xl sm:px-8 sm:py-8"
                   : "sm:mx-0 sm:max-w-none",

@@ -5,15 +5,15 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground elevation-inset hover:bg-action-primary-hover",
+        default:
+          "bg-primary text-primary-foreground elevation-inset hover:bg-action-primary-hover",
         destructive:
           "text-text-primary bg-transparent hover:text-accent-red focus-visible:text-accent-red",
         outline:
           "border border-border-interactive bg-transparent text-text-primary hover:bg-bg-surface-hover typo-label-sm",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-bg-surface-active",
-        ghost:
-          "hover:bg-bg-surface-hover hover:text-text-primary",
+        ghost: "hover:bg-bg-surface-hover hover:text-text-primary",
         link: "text-text-primary underline-offset-4 decoration-border-interactive hover:underline",
         authPrimary:
           "w-full rounded-md btn-primary py-2 typo-label-sm font-medium",

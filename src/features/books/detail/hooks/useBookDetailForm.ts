@@ -6,6 +6,7 @@ import type {
 import type { UserBookWithInfo } from "@/shared/types/db";
 import {
   applyCurrentPageChange,
+  applyEndDateChange,
   applyStatusChange,
   buildUpdateUserBookPatch,
   createCurrentPageText,
@@ -62,7 +63,8 @@ export function useBookDetailForm({
   );
   const [pageCountError, setPageCountError] = useState<string | null>(null);
 
-  const [prevInitial, setPrevInitial] = useState<EditableUserBookFields>(initial);
+  const [prevInitial, setPrevInitial] =
+    useState<EditableUserBookFields>(initial);
   const [prevBookPageCount, setPrevBookPageCount] = useState<number | null>(
     data.book.page_count,
   );
@@ -135,7 +137,11 @@ export function useBookDetailForm({
         return applyStatusChange(prev, status, nextTotalPageCount);
       });
 
-      if (status === "completed" && totalPageCount !== null && totalPageCount > 0) {
+      if (
+        status === "completed" &&
+        totalPageCount !== null &&
+        totalPageCount > 0
+      ) {
         setCurrentPageText(String(totalPageCount));
         setPageCountError(null);
       }
@@ -228,12 +234,29 @@ export function useBookDetailForm({
     }));
   }, []);
 
-  const onEndDateChange = useCallback((value: string) => {
-    setForm((prev) => ({
-      ...prev,
-      end_date: value.trim() === "" ? null : value,
-    }));
-  }, []);
+  const onEndDateChange = useCallback(
+    (value: string) => {
+      const nextEndDate = value.trim() === "" ? null : value;
+      setForm((prev) => {
+        const nextTotalPageCount = getTotalPageCount(
+          prev,
+          data.book.page_count,
+        );
+        return applyEndDateChange(prev, value, nextTotalPageCount);
+      });
+
+      if (
+        nextEndDate &&
+        form.status !== "quit" &&
+        totalPageCount !== null &&
+        totalPageCount > 0
+      ) {
+        setCurrentPageText(String(totalPageCount));
+        setPageCountError(null);
+      }
+    },
+    [data.book.page_count, form.status, totalPageCount],
+  );
 
   const onNotesChange = useCallback((value: string) => {
     setForm((prev) => ({

@@ -82,7 +82,7 @@ export function ProfileAccountSection({
             닉네임
           </FormLabel>
           <FormContent className="w-full flex-col items-start gap-2">
-            <div className="bg-transparent hover:bg-bg-surface-hover focus-within:bg-bg-surface-hover flex w-full min-w-0 items-center rounded-md px-1.5 transition-colors">
+            <div className="hover:bg-bg-surface-hover focus-within:bg-bg-surface-hover flex w-full min-w-0 items-center rounded-md bg-transparent px-1.5 transition-colors">
               <Input
                 id="profile-nickname"
                 name="nickname"

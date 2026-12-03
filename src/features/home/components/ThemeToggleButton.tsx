@@ -14,7 +14,7 @@ export default function ThemeToggleButton() {
       aria-checked={isDark}
       aria-label={isDark ? "라이트 모드로 전환" : "다크 모드로 전환"}
       onClick={() => setTheme(isDark ? "light" : "dark")}
-      className="focus-visible:ring-accent-indigo/70 border-border-default bg-bg-surface relative inline-flex h-9 w-16 shrink-0 cursor-pointer items-center rounded-full border p-1 transition-colors hover:bg-bg-surface-hover focus-visible:outline-none focus-visible:ring-2 sm:h-10 sm:w-18"
+      className="focus-visible:ring-accent-indigo/70 border-border-default bg-bg-surface hover:bg-bg-surface-hover relative inline-flex h-9 w-16 shrink-0 cursor-pointer items-center rounded-full border p-1 transition-colors focus-visible:ring-2 focus-visible:outline-none sm:h-10 sm:w-18"
     >
       <span
         aria-hidden="true"

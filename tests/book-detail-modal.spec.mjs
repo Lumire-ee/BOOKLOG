@@ -224,27 +224,30 @@ async function installMocks(page, initialBookDetail) {
     }),
   );
 
-  await page.route(`**/api/user-books/${MOCK_USER_BOOK_ID}**`, async (route) => {
-    const method = route.request().method();
-    if (method === "GET") {
-      return route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify(currentDetail),
-      });
-    }
-    if (method === "PATCH") {
-      const body = route.request().postDataJSON() ?? {};
-      patchPayloads.push(body);
-      currentDetail = { ...currentDetail, ...body };
-      return route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify(currentDetail),
-      });
-    }
-    return route.continue();
-  });
+  await page.route(
+    `**/api/user-books/${MOCK_USER_BOOK_ID}**`,
+    async (route) => {
+      const method = route.request().method();
+      if (method === "GET") {
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify(currentDetail),
+        });
+      }
+      if (method === "PATCH") {
+        const body = route.request().postDataJSON() ?? {};
+        patchPayloads.push(body);
+        currentDetail = { ...currentDetail, ...body };
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify(currentDetail),
+        });
+      }
+      return route.continue();
+    },
+  );
 
   return {
     getPatchPayloads: () => patchPayloads,
@@ -268,11 +271,17 @@ async function assertLayoutAndAlignment(page, profile, scenario) {
       ? closeBtn.getBoundingClientRect().width > 0
       : false;
     const collapseBtnVisible =
-      (dialog.querySelector('[data-slot="dialog-collapse"]')?.getBoundingClientRect().width ?? 0) > 0;
+      (dialog
+        .querySelector('[data-slot="dialog-collapse"]')
+        ?.getBoundingClientRect().width ?? 0) > 0;
     const deleteBtnVisible =
-      (dialog.querySelector('[data-slot="dialog-delete"]')?.getBoundingClientRect().width ?? 0) > 0;
+      (dialog
+        .querySelector('[data-slot="dialog-delete"]')
+        ?.getBoundingClientRect().width ?? 0) > 0;
     const expandBtnVisible =
-      (dialog.querySelector('[data-slot="dialog-expand"]')?.getBoundingClientRect().width ?? 0) > 0;
+      (dialog
+        .querySelector('[data-slot="dialog-expand"]')
+        ?.getBoundingClientRect().width ?? 0) > 0;
     const mobileHeader = dialog.querySelector("header");
     const mobileHeaderVisible = mobileHeader
       ? getComputedStyle(mobileHeader).display !== "none"
@@ -287,9 +296,7 @@ async function assertLayoutAndAlignment(page, profile, scenario) {
     const coverRect = coverEl?.getBoundingClientRect() ?? null;
     const textRect = textWrapEl?.getBoundingClientRect() ?? null;
     const titleRect = titleEl?.getBoundingClientRect() ?? null;
-    const closeRect = closeBtnVisible
-      ? closeBtn.getBoundingClientRect()
-      : null;
+    const closeRect = closeBtnVisible ? closeBtn.getBoundingClientRect() : null;
 
     // 모달 내부 주요 요소 경계 검사
     const targets = [
@@ -298,7 +305,10 @@ async function assertLayoutAndAlignment(page, profile, scenario) {
       { label: "status", el: dialog.querySelector("#status") },
       { label: "current-page", el: dialog.querySelector("#current-page") },
       { label: "page-count", el: dialog.querySelector("#page-count") },
-      { label: "progressbar", el: dialog.querySelector('[role="progressbar"]') },
+      {
+        label: "progressbar",
+        el: dialog.querySelector('[role="progressbar"]'),
+      },
       { label: "start-date", el: dialog.querySelector("#start-date") },
       { label: "end-date", el: dialog.querySelector("#end-date") },
       { label: "notes", el: dialog.querySelector("#book-detail-notes") },
@@ -462,7 +472,9 @@ async function assertLayoutAndAlignment(page, profile, scenario) {
       `[${profile.name}] PC에서는 우측 상단 X 닫기 버튼이 보여야 함`,
     );
     assert.equal(
-      result.collapseBtnVisible && result.deleteBtnVisible && result.expandBtnVisible,
+      result.collapseBtnVisible &&
+        result.deleteBtnVisible &&
+        result.expandBtnVisible,
       true,
       `[${profile.name}] PC 상단 바 CTA 버튼(>>, 삭제, 넓게 보기)이 모두 보여야 함`,
     );
@@ -601,14 +613,13 @@ async function assertFieldInteractions(page, profile, getPatchPayloads) {
 
   // 6) 모달 닫기 동작 (PC: X 버튼 / Mobile: 뒤로가기 버튼)
   if (profile.isMobile) {
-    await page
-      .locator('[role="dialog"] header button')
-      .first()
-      .click();
+    await page.locator('[role="dialog"] header button').first().click();
   } else {
     await page.locator('[data-slot="dialog-close"]').click();
   }
-  await page.locator('[role="dialog"]').waitFor({ state: "hidden", timeout: 4000 });
+  await page
+    .locator('[role="dialog"]')
+    .waitFor({ state: "hidden", timeout: 4000 });
   assert.ok(
     !page.url().includes("bookId="),
     `[${profile.name}] 모달 닫힘 후 URL에서 bookId 쿼리가 제거되지 않음: ${page.url()}`,

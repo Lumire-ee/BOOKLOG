@@ -44,4 +44,3 @@ export function useBookDetail(userBookId: string | null): UseBookDetailResult {
     refetch,
   };
 }
-

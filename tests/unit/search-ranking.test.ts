@@ -1,4 +1,4 @@
-import { describe, it } from "node:test";
+import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 
 import type { SearchBook } from "@/features/books/search/lib/types";
@@ -54,10 +54,11 @@ describe("검색 판본 그룹화 (edition.ts - groupByBaseTitle)", () => {
 
     const grouped = groupByBaseTitle(books);
     assert.equal(grouped.length, 3);
-    assert.deepEqual(
-      grouped.map((b) => b.publisher).sort(),
-      ["민음사", "열린책들", "펭귄클래식"],
-    );
+    assert.deepEqual(grouped.map((b) => b.publisher).sort(), [
+      "민음사",
+      "열린책들",
+      "펭귄클래식",
+    ]);
     assert.notEqual(baseTitleKey(books[0]), baseTitleKey(books[1]));
   });
 

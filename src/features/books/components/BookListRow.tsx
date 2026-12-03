@@ -143,7 +143,7 @@ function BookListRowContent({
           className={cn(
             "ml-auto flex shrink-0 flex-col items-end",
             hasTopRight
-              ? "mr-9 transition-[margin] duration-150 ease-out [@media(hover:hover)]:mr-0 [@media(hover:hover)]:group-hover:mr-10 [@media(hover:hover)]:group-focus-within:mr-10"
+              ? "mr-9 transition-[margin] duration-150 ease-out [@media(hover:hover)]:mr-0 [@media(hover:hover)]:group-focus-within:mr-10 [@media(hover:hover)]:group-hover:mr-10"
               : "",
           )}
         >
@@ -178,7 +178,7 @@ export default function BookListRow({
     <div
       onMouseEnter={onHover}
       className={cn(
-        "group hover:bg-bg-surface-hover has-[button[data-item-menu='true']:hover]:bg-transparent has-[button[data-row-trigger='true']:focus-visible]:ring-ring relative flex w-full min-w-0 items-center gap-4 rounded-md px-2 py-3 text-left transition-colors duration-150 has-[button[data-row-trigger='true']:focus-visible]:ring-2 has-[button[data-row-trigger='true']:focus-visible]:ring-offset-2",
+        "group hover:bg-bg-surface-hover has-[button[data-row-trigger='true']:focus-visible]:ring-ring relative flex w-full min-w-0 items-center gap-4 rounded-md px-2 py-3 text-left transition-colors duration-150 has-[button[data-item-menu='true']:hover]:bg-transparent has-[button[data-row-trigger='true']:focus-visible]:ring-2 has-[button[data-row-trigger='true']:focus-visible]:ring-offset-2",
         onClick
           ? "active:bg-bg-surface-active cursor-pointer whitespace-normal active:opacity-80"
           : undefined,

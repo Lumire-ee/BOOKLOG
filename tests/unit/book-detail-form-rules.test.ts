@@ -1,9 +1,10 @@
-import { describe, it } from "node:test";
+import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 
 import type { EditableUserBookFields } from "@/features/books/detail/lib/types";
 import {
   applyCurrentPageChange,
+  applyEndDateChange,
   applyStatusChange,
   buildUpdateUserBookPatch,
   calculateProgressValue,
@@ -143,6 +144,47 @@ describe("독서 상태 전환 규칙 (applyStatusChange & applyCurrentPageChang
     assert.equal(revertedState.status, "reading");
     assert.equal(revertedState.current_page, 200);
     assert.equal(revertedState.end_date, null);
+  });
+
+  it("applyEndDateChange: 종료일 입력 시 완독으로 전환하고 빈 시작일·읽은 페이지를 동기화한다", () => {
+    const prev = createForm({
+      status: "reading",
+      current_page: 120,
+      start_date: null,
+      end_date: null,
+    });
+
+    const next = applyEndDateChange(prev, "2026-11-20", 350);
+    assert.equal(next.status, "completed");
+    assert.equal(next.start_date, "2026-11-20");
+    assert.equal(next.end_date, "2026-11-20");
+    assert.equal(next.current_page, 350);
+  });
+
+  it("applyEndDateChange: 중단(quit) 상태에서 종료일을 수정하면 quit 상태를 유지한다", () => {
+    const prev = createForm({
+      status: "quit",
+      current_page: 80,
+      start_date: "2026-11-01",
+      end_date: "2026-11-10",
+    });
+
+    const next = applyEndDateChange(prev, "2026-11-15", 350);
+    assert.equal(next.status, "quit");
+    assert.equal(next.end_date, "2026-11-15");
+    assert.equal(next.current_page, 80);
+  });
+
+  it("applyEndDateChange: 종료일을 비우면 end_date만 null로 초기화한다", () => {
+    const prev = createForm({
+      status: "completed",
+      start_date: "2026-11-01",
+      end_date: "2026-11-10",
+    });
+
+    const next = applyEndDateChange(prev, "", 350);
+    assert.equal(next.end_date, null);
+    assert.equal(next.status, "completed");
   });
 });
 

@@ -158,12 +158,23 @@ export default function DiscoverPage() {
   async function handleAddToLibrary(book: DiscoverBookItem, itemKey: string) {
     if (addingKey) return;
     setAddingKey(itemKey);
+    const isMobileViewport =
+      typeof window !== "undefined" &&
+      window.matchMedia("(max-width: 767px)").matches;
     try {
-      await registerBookToast(toSearchBook(book), {
-        onOpenDetail: (userBookId) => {
-          openBookDetail(userBookId);
-        },
-      });
+      const userBookId = await registerBookToast(
+        toSearchBook(book),
+        isMobileViewport
+          ? {}
+          : {
+              onOpenDetail: (id) => {
+                openBookDetail(id);
+              },
+            },
+      );
+      if (isMobileViewport) {
+        openBookDetail(userBookId);
+      }
     } catch {
       errorToast("책 추가에 실패했습니다. 잠시 후 다시 시도해보세요.");
     } finally {
@@ -211,7 +222,7 @@ export default function DiscoverPage() {
                   aria-controls={`discover-panel-${tab.id}`}
                   onClick={() => setActiveTab(tab.id)}
                   className={cn(
-                    "typo-label-sm inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-4 py-2 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 sm:flex-initial",
+                    "typo-label-sm focus-visible:ring-ring/50 inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-4 py-2 transition-colors outline-none focus-visible:ring-2 sm:flex-initial",
                     isSelected
                       ? "bg-accent-indigo text-white"
                       : "text-text-secondary hover:text-text-primary",
@@ -231,14 +242,14 @@ export default function DiscoverPage() {
           <div
             role="group"
             aria-label="KDC 장르 필터"
-            className="-mx-1 flex flex-nowrap items-center gap-2 overflow-x-auto px-1 pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0"
+            className="-mx-1 flex flex-nowrap items-center gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden"
           >
             <button
               type="button"
               aria-pressed={selectedKdc === ""}
               onClick={() => setSelectedKdc("")}
               className={cn(
-                "typo-label-sm shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                "typo-label-sm focus-visible:ring-ring/50 shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 transition-colors outline-none focus-visible:ring-2",
                 selectedKdc === ""
                   ? "border-accent-indigo bg-accent-indigo/15 text-accent-indigo font-medium"
                   : "border-border-default bg-bg-surface text-text-secondary hover:bg-bg-surface-hover hover:text-text-primary",
@@ -255,7 +266,7 @@ export default function DiscoverPage() {
                   aria-pressed={isSelected}
                   onClick={() => setSelectedKdc(genre.code)}
                   className={cn(
-                    "typo-label-sm shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                    "typo-label-sm focus-visible:ring-ring/50 shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 transition-colors outline-none focus-visible:ring-2",
                     isSelected
                       ? "border-accent-indigo bg-accent-indigo/15 text-accent-indigo font-medium"
                       : "border-border-default bg-bg-surface text-text-secondary hover:bg-bg-surface-hover hover:text-text-primary",
@@ -316,7 +327,7 @@ export default function DiscoverPage() {
                 return (
                   <li
                     key={itemKey}
-                    className="border-border-default bg-bg-surface flex min-w-0 flex-col justify-between gap-4 rounded-xl border p-4 transition-colors hover:border-accent-indigo/40"
+                    className="border-border-default bg-bg-surface hover:border-accent-indigo/40 flex min-w-0 flex-col justify-between gap-4 rounded-xl border p-4 transition-colors"
                   >
                     <div className="flex gap-3.5">
                       <div className="relative shrink-0">
