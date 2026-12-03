@@ -49,7 +49,7 @@ export function EmailField<T extends FieldValues & { email: string }>({
         autoCorrect="off"
         spellCheck={false}
         enterKeyHint="next"
-        className="border-border-subtitle text-base [@media(hover:hover)_and_(pointer:fine)]:text-sm w-full rounded-md border px-3 py-2"
+        className="bg-bg-base/45 border-charcoal/25 h-10 w-full rounded-md border px-3 py-2 text-base [@media(hover:hover)_and_(pointer:fine)]:text-sm"
         autoComplete="email"
         aria-invalid={Boolean(emailError)}
         aria-describedby={emailErrorMessage ? "email-error" : undefined}
@@ -99,7 +99,7 @@ export function PasswordField({
         id="password"
         type="password"
         enterKeyHint="done"
-        className="border-border-subtitle text-base [@media(hover:hover)_and_(pointer:fine)]:text-sm w-full rounded-md border px-3 py-2"
+        className="bg-bg-base/45 border-charcoal/25 h-10 w-full rounded-md border px-3 py-2 text-base [@media(hover:hover)_and_(pointer:fine)]:text-sm"
         autoComplete={autoComplete}
         aria-invalid={Boolean(errors.password)}
         aria-describedby={passwordErrorMessage ? "password-error" : undefined}

@@ -1,7 +1,6 @@
 import {
   CircleCheckIcon,
   InfoIcon,
-  Loader2Icon,
   OctagonXIcon,
   TriangleAlertIcon,
 } from "lucide-react";
@@ -18,7 +17,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       className="toaster group pointer-events-auto"
       toastOptions={{
         classNames: {
-          toast: "pointer-events-auto",
+          toast: "pointer-events-auto elevation-float font-sans",
           actionButton: "pointer-events-auto cursor-pointer",
         },
       }}
@@ -27,14 +26,13 @@ const Toaster = ({ ...props }: ToasterProps) => {
         info: <InfoIcon className="size-4" />,
         warning: <TriangleAlertIcon className="size-4" />,
         error: <OctagonXIcon className="size-4" />,
-        loading: <Loader2Icon className="size-4 animate-spin" />,
       }}
       style={
         {
-          "--normal-bg": "var(--color-bg-base)",
+          "--normal-bg": "var(--color-bg-elevated)",
           "--normal-text": "var(--color-text-primary)",
           "--normal-border": "var(--color-border-default)",
-          "--border-radius": "0.5rem",
+          "--border-radius": "0.75rem",
         } as React.CSSProperties
       }
       {...props}

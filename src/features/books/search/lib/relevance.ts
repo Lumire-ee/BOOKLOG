@@ -1,10 +1,16 @@
 import type { SearchBook } from "./types";
 import { normalizeCompactText, normalizeText } from "./normalize";
-import { isSetBook } from "./edition";
+import { hasVariantKeyword, isSetBook } from "./edition";
 import { qualityScore } from "./merge";
 
 const SHORT_QUERY_NOISE_REGEX =
   /(?:EBS|수능특강|교과서|기출|모의고사|변형문제)/i;
+const COMPANION_BOOK_REGEX =
+  /(?:가이드북|가이드|해설서|해설|퀴즈|컬러링|색칠|워크북|필사|요약본|다이제스트|만화|코믹스|사전|백과)/i;
+const ENGLISH_EDITION_REGEX =
+  /(영문판|영어판|영어원서|원서|english\s*edition|\benglish\b)/i;
+const KOREAN_CHAR_REGEX = /[가-힣]/;
+const LATIN_ONLY_QUERY_REGEX = /^[a-zA-Z\s.'-]+$/;
 
 const VOLUME_PATTERNS: readonly RegExp[] = [
   /(?:제\s*|시리즈\s*)(\d+)(?:\s*권|\s*부|\s*편|\b)/i,
@@ -13,7 +19,9 @@ const VOLUME_PATTERNS: readonly RegExp[] = [
 ];
 
 interface PreparedQuery {
+  rawQuery: string;
   compactQuery: string;
+  isLatinOnlyQuery: boolean;
   prefixRegex: RegExp;
   wordBoundaryRegex: RegExp;
 }
@@ -28,7 +36,9 @@ function prepareQuery(query: string): PreparedQuery {
   const normalizedQuery = normalizeText(trimmedQuery);
 
   return {
+    rawQuery: trimmedQuery,
     compactQuery,
+    isLatinOnlyQuery: LATIN_ONLY_QUERY_REGEX.test(trimmedQuery),
     prefixRegex: new RegExp(
       `^${escapeRegExp(trimmedQuery)}(?:\\s*\\d+|\\s*[:.,\\-\\[(]|\\s*시리즈|\\s*세트|$)`,
       "i",
@@ -38,6 +48,34 @@ function prepareQuery(query: string): PreparedQuery {
       "i",
     ),
   };
+}
+
+function isAuthorMatched(
+  author: string,
+  compactQuery: string,
+): "exact" | "boundary" | "none" {
+  const compactAuthor = normalizeCompactText(author);
+  if (!compactAuthor || !compactQuery) return "none";
+  if (compactAuthor === compactQuery) return "exact";
+
+  // 쉼표/공백으로 구분된 개별 저자 토큰 단위로 매칭 ("듄4"가 "듄45"에 오매칭되는 것 방지)
+  const authorTokens = author
+    .split(/[,/·()]+/)
+    .map((token) => normalizeCompactText(token))
+    .filter(Boolean);
+
+  if (authorTokens.some((token) => token === compactQuery)) {
+    return "exact";
+  }
+
+  // 쿼리가 숫자로 끝날 때 바로 뒤에 다른 숫자가 붙는 저자명("듄4" -> "듄45") 차단
+  const endsWithDigit = /\d$/.test(compactQuery);
+  if (endsWithDigit) {
+    const safePattern = new RegExp(`${escapeRegExp(compactQuery)}(?!\\d)`, "i");
+    return safePattern.test(compactAuthor) ? "boundary" : "none";
+  }
+
+  return compactAuthor.includes(compactQuery) ? "boundary" : "none";
 }
 
 function isIrrelevantBookWithPrepared(
@@ -50,13 +88,10 @@ function isIrrelevantBookWithPrepared(
   const title = book.title?.trim() || "";
   const author = book.author?.trim() || "";
   const compactTitle = normalizeCompactText(title);
-  const compactAuthor = normalizeCompactText(author);
+  const authorMatch = isAuthorMatched(author, compactQuery);
 
-  // 1. 제목과 저자 어디에도 검색어가 포함되어 있지 않은 경우 (구글 본문 매칭 등 노이즈 차단)
-  if (
-    !compactTitle.includes(compactQuery) &&
-    !compactAuthor.includes(compactQuery)
-  ) {
+  // 1. 제목과 저자 어디에도 검색어가 유효하게 포함되어 있지 않은 경우
+  if (!compactTitle.includes(compactQuery) && authorMatch === "none") {
     return true;
   }
 
@@ -105,25 +140,32 @@ function calculateRelevanceScoreWithPrepared(
   const title = book.title?.trim() || "";
   const author = book.author?.trim() || "";
   const compactTitle = normalizeCompactText(title);
-  const compactAuthor = normalizeCompactText(author);
   const { compactQuery, prefixRegex, wordBoundaryRegex } = prepared;
 
   let score = 0;
 
-  // 1. 제목 일치도 점수
+  // 1. 제목 일치도 점수 (공백 유무 무관하게 "듄4" <-> "듄 4: ..." 접두 일치 인정)
+  const startsWithCompact =
+    compactTitle.startsWith(compactQuery) &&
+    (!/\d$/.test(compactQuery) ||
+      !/^\d/.test(compactTitle.slice(compactQuery.length)));
+
   if (compactTitle === compactQuery) {
     score += 1000;
-  } else if (prefixRegex.test(title)) {
-    score += 600;
+  } else if (prefixRegex.test(title) || startsWithCompact) {
+    score += 650;
   } else if (wordBoundaryRegex.test(title)) {
-    score += 300;
+    score += 350;
   } else if (compactTitle.includes(compactQuery)) {
-    score += 150;
+    score += 220;
   }
 
-  // 2. 저자 매칭 점수
-  if (compactAuthor.includes(compactQuery)) {
-    score += 250;
+  // 2. 저자 매칭 점수 (토큰 정확 일치 우선, "듄4" -> "듄45" 오매칭 차단)
+  const authorMatch = isAuthorMatched(author, compactQuery);
+  if (authorMatch === "exact") {
+    score += 260;
+  } else if (authorMatch === "boundary") {
+    score += 140;
   }
 
   // 3. 시리즈 권수 우선순위 가산점 (앞 권 및 세트 우선)
@@ -136,7 +178,53 @@ function calculateRelevanceScoreWithPrepared(
     score += Math.max(5, 30 - vol);
   }
 
-  // 4. 기본 메타데이터 품질 가산점
+  // 4. 카카오 원본 정확도(인기도) 순위 및 소스 가산점
+  if (book.source === "kakao") {
+    score += 60;
+    if (typeof book.sourceRank === "number") {
+      score += Math.max(0, 100 - book.sourceRank * 3);
+    }
+  } else if (typeof book.sourceRank === "number") {
+    score += Math.max(0, 20 - book.sourceRank);
+  }
+
+  // 5. 표지 이미지 유무 (사진 있는 정식 도서 최우선, 사진 없음 최하단 후순위)
+  if (book.image?.trim()) {
+    score += 80;
+  } else {
+    score -= 180;
+  }
+
+  // 6. 한국어 메타데이터 우선 & 영문/외국어 판본 후순위
+  const hasKoreanMeta =
+    KOREAN_CHAR_REGEX.test(title) ||
+    KOREAN_CHAR_REGEX.test(author) ||
+    KOREAN_CHAR_REGEX.test(book.publisher || "");
+  const isEnglishEdition = ENGLISH_EDITION_REGEX.test(title) || !hasKoreanMeta;
+
+  if (!prepared.isLatinOnlyQuery) {
+    if (hasKoreanMeta) {
+      score += 40;
+    }
+    if (isEnglishEdition) {
+      score -= 120;
+    }
+  }
+
+  // 7. 파생 판본(양장본·리커버·기념판·큰글자·전자책 등) 후순위 감점
+  if (hasVariantKeyword(title)) {
+    score -= 60;
+  }
+
+  // 8. 파생 부가 도서(가이드북·해설서·퀴즈·만화 등) 후순위 감점 (검색어에 직접 포함된 경우 제외)
+  if (
+    COMPANION_BOOK_REGEX.test(title) &&
+    !COMPANION_BOOK_REGEX.test(prepared.rawQuery)
+  ) {
+    score -= 80;
+  }
+
+  // 9. 기본 메타데이터 품질 가산점
   score += qualityScore(book);
 
   return score;

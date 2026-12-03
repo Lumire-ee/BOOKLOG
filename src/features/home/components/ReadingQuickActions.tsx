@@ -17,7 +17,8 @@ export default function ReadingQuickActions({
       <Button
         type="button"
         size="sm"
-        variant="secondary"
+        variant="outline"
+        className="hover:bg-bg-surface-active hover:border-border-interactive bg-transparent shadow-none"
         data-quick-action="true"
         disabled={disabled}
         onClick={(event) => {
@@ -32,7 +33,8 @@ export default function ReadingQuickActions({
       <Button
         type="button"
         size="sm"
-        variant="secondary"
+        variant="outline"
+        className="hover:bg-bg-surface-active hover:border-border-interactive bg-transparent shadow-none"
         data-quick-action="true"
         disabled={disabled}
         onClick={(event) => {

@@ -16,11 +16,13 @@ type StatusSnapshot = {
   status: BookStatus;
   start_date: string | null;
   end_date: string | null;
+  current_page?: number | null;
 };
 
 type UpdateStatusParams = {
   userBookId: string;
   status: ReadingStatusAction;
+  totalPageCount?: number | null;
   previousSnapshot?: StatusSnapshot;
 };
 
@@ -62,6 +64,7 @@ export function useReadingQuickActions() {
     mutationFn: async ({
       userBookId,
       status,
+      totalPageCount,
       previousSnapshot,
     }: UpdateStatusParams) => {
       const today = todayKST();
@@ -70,6 +73,14 @@ export function useReadingQuickActions() {
         start_date: previousSnapshot?.start_date ?? today,
         end_date: previousSnapshot?.end_date ?? today,
       };
+      if (
+        status === "completed" &&
+        totalPageCount !== undefined &&
+        totalPageCount !== null &&
+        totalPageCount > 0
+      ) {
+        patch.current_page = totalPageCount;
+      }
       return updateUserBook(userBookId, patch);
     },
     onSuccess: (_data, variables) => {
@@ -87,13 +98,17 @@ export function useReadingQuickActions() {
           action: {
             label: "되돌리기",
             onClick: () => {
+              const restorePatch: UpdateUserBookPatch = {
+                status: snapshot.status,
+                start_date: snapshot.start_date,
+                end_date: snapshot.end_date,
+              };
+              if ("current_page" in snapshot) {
+                restorePatch.current_page = snapshot.current_page;
+              }
               restoreStatus({
                 userBookId: variables.userBookId,
-                patch: {
-                  status: snapshot.status,
-                  start_date: snapshot.start_date,
-                  end_date: snapshot.end_date,
-                },
+                patch: restorePatch,
               });
             },
           },

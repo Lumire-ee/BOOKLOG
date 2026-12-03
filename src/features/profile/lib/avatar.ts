@@ -50,7 +50,9 @@ export function getUserAvatarImageUrl(user: User | null) {
     : null;
 }
 
-export function getPrimaryOAuthProvider(user: User | null): OAuthProvider | null {
+export function getPrimaryOAuthProvider(
+  user: User | null,
+): OAuthProvider | null {
   const providers = Array.isArray(user?.app_metadata.providers)
     ? user.app_metadata.providers
     : [];

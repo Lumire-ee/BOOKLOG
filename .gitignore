@@ -33,3 +33,13 @@ research-reports/
 
 # Separate mobile native app repository
 /mobile/
+
+# Markdown docs (keep README.md)
+*.md
+!README.md
+
+# E2E test screenshots & Playwright artifacts
+artifacts/e2e-screenshots/*.png
+playwright-report/
+test-results/
+

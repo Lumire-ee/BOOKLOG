@@ -1,5 +1,8 @@
 import type { LibraryFolder, UserBookWithInfo } from "@/shared/types/db";
-import type { FolderOption, LibraryFolderEntry } from "@/features/home/lib/types";
+import type {
+  FolderOption,
+  LibraryFolderEntry,
+} from "@/features/home/lib/types";
 
 export function deriveSelection(
   items: UserBookWithInfo[],

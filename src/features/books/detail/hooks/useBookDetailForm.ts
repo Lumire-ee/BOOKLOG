@@ -6,6 +6,7 @@ import type {
 import type { UserBookWithInfo } from "@/shared/types/db";
 import {
   applyCurrentPageChange,
+  applyEndDateChange,
   applyStatusChange,
   buildUpdateUserBookPatch,
   createCurrentPageText,
@@ -44,6 +45,7 @@ type UseBookDetailFormResult = {
     status: EditableUserBookFields["status"];
     start_date: string | null;
     end_date: string | null;
+    current_page: number | null;
   }) => void;
 };
 
@@ -61,7 +63,8 @@ export function useBookDetailForm({
   );
   const [pageCountError, setPageCountError] = useState<string | null>(null);
 
-  const [prevInitial, setPrevInitial] = useState<EditableUserBookFields>(initial);
+  const [prevInitial, setPrevInitial] =
+    useState<EditableUserBookFields>(initial);
   const [prevBookPageCount, setPrevBookPageCount] = useState<number | null>(
     data.book.page_count,
   );
@@ -126,9 +129,24 @@ export function useBookDetailForm({
 
   const onStatusChange = useCallback(
     (status: EditableUserBookFields["status"]) => {
-      setForm((prev) => applyStatusChange(prev, status));
+      setForm((prev) => {
+        const nextTotalPageCount = getTotalPageCount(
+          prev,
+          data.book.page_count,
+        );
+        return applyStatusChange(prev, status, nextTotalPageCount);
+      });
+
+      if (
+        status === "completed" &&
+        totalPageCount !== null &&
+        totalPageCount > 0
+      ) {
+        setCurrentPageText(String(totalPageCount));
+        setPageCountError(null);
+      }
     },
-    [],
+    [data.book.page_count, totalPageCount],
   );
 
   const onCurrentPageTextChange = useCallback(
@@ -216,12 +234,29 @@ export function useBookDetailForm({
     }));
   }, []);
 
-  const onEndDateChange = useCallback((value: string) => {
-    setForm((prev) => ({
-      ...prev,
-      end_date: value.trim() === "" ? null : value,
-    }));
-  }, []);
+  const onEndDateChange = useCallback(
+    (value: string) => {
+      const nextEndDate = value.trim() === "" ? null : value;
+      setForm((prev) => {
+        const nextTotalPageCount = getTotalPageCount(
+          prev,
+          data.book.page_count,
+        );
+        return applyEndDateChange(prev, value, nextTotalPageCount);
+      });
+
+      if (
+        nextEndDate &&
+        form.status !== "quit" &&
+        totalPageCount !== null &&
+        totalPageCount > 0
+      ) {
+        setCurrentPageText(String(totalPageCount));
+        setPageCountError(null);
+      }
+    },
+    [data.book.page_count, form.status, totalPageCount],
+  );
 
   const onNotesChange = useCallback((value: string) => {
     setForm((prev) => ({
@@ -235,13 +270,21 @@ export function useBookDetailForm({
       status: EditableUserBookFields["status"];
       start_date: string | null;
       end_date: string | null;
+      current_page: number | null;
     }) => {
       setForm((prev) => ({
         ...prev,
         status: snapshot.status,
         start_date: snapshot.start_date,
         end_date: snapshot.end_date,
+        current_page: snapshot.current_page,
       }));
+      setCurrentPageText(
+        snapshot.current_page == 0 || snapshot.current_page === null
+          ? ""
+          : String(snapshot.current_page),
+      );
+      setPageCountError(null);
     },
     [],
   );

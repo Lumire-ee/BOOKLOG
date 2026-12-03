@@ -4,6 +4,7 @@ import type { User } from "@supabase/supabase-js";
 import { LogOut, UserPen } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import BookLogLogo from "@/components/BookLogLogo";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -51,7 +52,8 @@ export default function HomeHeader({
   const email = getUserEmail(user);
   const { data: profileNickname } = useProfileNickname(user?.id ?? null);
   const displayNickname = resolveDisplayNickname(user, profileNickname ?? null);
-  const shouldResumeDeleteFlow = Boolean(user) && hasFreshAccountDeletePending();
+  const shouldResumeDeleteFlow =
+    Boolean(user) && hasFreshAccountDeletePending();
 
   return (
     <>
@@ -59,14 +61,15 @@ export default function HomeHeader({
         <div className="flex items-center">
           <Link
             to="/home"
-            className="typo-heading-md sm:typo-heading-lg text-accent-indigo shrink-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            aria-label="BookLog 홈"
+            className="focus-visible:ring-ring/50 inline-flex shrink-0 items-center rounded-md outline-none focus-visible:ring-2"
           >
-            BookLog
+            <BookLogLogo className="h-6 sm:h-7" />
           </Link>
 
           <nav
             aria-label="주요 메뉴"
-            className="absolute left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 p-0.5 sm:static sm:ml-6 sm:translate-x-0 sm:gap-4 sm:p-1"
+            className="absolute left-1/2 z-10 flex -translate-x-1/2 items-center gap-0.5 p-0.5 sm:static sm:ml-6 sm:translate-x-0 sm:gap-4 sm:p-1"
           >
             <NavLink
               to="/home"
@@ -74,6 +77,12 @@ export default function HomeHeader({
               className={({ isActive }) => headerNavLinkClass(isActive)}
             >
               홈
+            </NavLink>
+            <NavLink
+              to="/discover"
+              className={({ isActive }) => headerNavLinkClass(isActive)}
+            >
+              추천
             </NavLink>
             <NavLink
               to="/stats"
@@ -84,7 +93,7 @@ export default function HomeHeader({
           </nav>
         </div>
 
-        <div className="flex shrink-0 items-center justify-end gap-2">
+        <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-2">
           <ThemeToggleButton />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -111,7 +120,7 @@ export default function HomeHeader({
               </Button>
             </DropdownMenuTrigger>
 
-            <DropdownMenuContent className="w-72 p-0">
+            <DropdownMenuContent align="end" className="w-72 p-0">
               <div className="typo-label-sm text-text-primary px-2 pt-4 text-center">
                 {email}
               </div>
@@ -138,7 +147,9 @@ export default function HomeHeader({
                 <div className="w-full space-y-2">
                   <DropdownMenuItem
                     className="hover:bg-bg-surface-hover focus:bg-bg-surface-hover typo-label-sm h-9 justify-center gap-1.5 rounded-md"
-                    onSelect={() => setIsEditModalOpen(true)}
+                    onSelect={() => {
+                      requestAnimationFrame(() => setIsEditModalOpen(true));
+                    }}
                   >
                     <UserPen className="size-4" />
                     정보 수정

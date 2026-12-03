@@ -1,0 +1,191 @@
+name: BookLog CI & Impact QA
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-and-build:
+    name: Lint, Pattern, Build & Impact Analysis
+    runs-on: ubuntu-latest
+    outputs:
+      modal_affected: ${{ steps.impact.outputs.modal_affected }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Analyze impact map & modal trigger
+        id: impact
+        env:
+          IMPACT_REPORT_FILE: impact-report.md
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            node scripts/analyze-impact.mjs "origin/${{ github.base_ref }}" "HEAD"
+          else
+            node scripts/analyze-impact.mjs "${{ github.event.before }}" "${{ github.sha }}"
+          fi
+
+      - name: Post or update PR impact comment
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("fs");
+            const body = fs.readFileSync("impact-report.md", "utf8");
+            const marker = "<!-- booklog-impact-qa -->";
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+            const existing = comments.find((c) => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }
+
+      - name: Backend syntax check
+        run: |
+          for file in backend/*.js backend/middleware/*.js; do
+            node --check "$file"
+          done
+
+      - name: ESLint check
+        run: npm run lint
+
+      - name: Pattern lint check
+        run: npm run lint:patterns
+
+      - name: Production build check
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://uknebdjdvafxlpzrnlrh.supabase.co' }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY || 'ci-placeholder-key' }}
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://booklog-backend-jasy.onrender.com' }}
+        run: npm run build
+
+  unit-and-integration:
+    name: Vitest Unit & MSW / Backend Integration Tests
+    needs: quality-and-build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Vitest unit tests
+        run: npm run test:unit
+
+      - name: Run MSW frontend integration tests
+        run: npm run test:integration:fe
+
+      - name: Run backend integration tests
+        run: npm run test:integration:be
+
+  e2e-critical-path:
+    name: Playwright Functional E2E & Visual Regression
+    needs: [quality-and-build, unit-and-integration]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build preview bundle
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://uknebdjdvafxlpzrnlrh.supabase.co' }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY || 'ci-placeholder-key' }}
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://booklog-backend-jasy.onrender.com' }}
+        run: npm run build
+
+      - name: Warm up backend API (avoid Render cold-start timeout)
+        env:
+          API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://booklog-backend-jasy.onrender.com' }}
+        run: |
+          curl -sS --max-time 60 "${API_BASE_URL}/health" || true
+
+      - name: Run Playwright Functional E2E & Visual Regression
+        env:
+          E2E_URL: http://127.0.0.1:5173
+          CHROME_PATH: /usr/bin/google-chrome
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://uknebdjdvafxlpzrnlrh.supabase.co' }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          E2E_TEST_EMAIL: ${{ secrets.E2E_TEST_EMAIL }}
+          E2E_TEST_PASSWORD: ${{ secrets.E2E_TEST_PASSWORD }}
+        run: npm run test:e2e
+
+  auto-merge:
+    name: Auto-Merge PR on CI Pass
+    needs: [quality-and-build, unit-and-integration, e2e-critical-path]
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (
+        startsWith(github.head_ref, 'feat/') ||
+        startsWith(github.head_ref, 'fix/') ||
+        startsWith(github.head_ref, 'refactor/') ||
+        startsWith(github.head_ref, 'perf/') ||
+        startsWith(github.head_ref, 'chore/')
+      )
+    runs-on: ubuntu-latest
+    steps:
+      - name: Squash & Merge PR into main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh pr merge "$PR_NUMBER" --repo "${{ github.repository }}" --squash --delete-branch
+
+  trigger-cd:
+    name: Run CD Pipeline After Auto-Merge
+    needs: auto-merge
+    uses: ./.github/workflows/cd.yml
+    secrets: inherit

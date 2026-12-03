@@ -60,7 +60,7 @@ export default function DetailFlowScene({
         transition={{ duration: 0.8, ease: [0.25, 1, 0.35, 1] }}
         className="w-full"
       >
-        <div className="bg-bg-elevated border-border-skeleton mx-auto w-full max-w-[640px] rounded-xl border p-4 sm:p-5">
+        <div className="bg-bg-surface border-border-default mx-auto w-full max-w-[640px] rounded-xl border p-4 sm:p-5">
           <div className="w-full min-w-0 space-y-4">
             <div className="flex gap-4 px-3 sm:gap-10">
               <DemoBookCover
@@ -207,7 +207,7 @@ export default function DetailFlowScene({
                 <BookDetailFormRow>
                   <BookDetailFormFullRow>
                     <Separator className="mb-5" />
-                    <div className="bg-bg-surface text-text-primary max-h-48 min-h-24 w-full overflow-hidden rounded-md px-3 py-2 text-base leading-relaxed font-normal whitespace-pre-wrap md:text-sm md:leading-relaxed">
+                    <div className="bg-bg-surface text-text-body max-h-48 min-h-24 w-full overflow-hidden rounded-md px-3 py-2 text-base leading-relaxed font-normal whitespace-pre-wrap md:text-sm md:leading-relaxed">
                       {detailNotes}
                     </div>
                   </BookDetailFormFullRow>

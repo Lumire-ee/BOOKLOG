@@ -31,4 +31,3 @@ export function deriveSearchPhaseView(searchPhase: SearchPhase) {
     showCaret,
   };
 }
-

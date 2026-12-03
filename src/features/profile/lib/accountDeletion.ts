@@ -9,7 +9,10 @@ type AccountDeletePendingPayload = {
 };
 
 function canUseSessionStorage() {
-  return typeof window !== "undefined" && typeof window.sessionStorage !== "undefined";
+  return (
+    typeof window !== "undefined" &&
+    typeof window.sessionStorage !== "undefined"
+  );
 }
 
 export function setAccountDeletePending(provider: OAuthProvider) {

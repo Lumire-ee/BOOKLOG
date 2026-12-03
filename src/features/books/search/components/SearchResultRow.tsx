@@ -5,25 +5,35 @@ import { BookPlus } from "lucide-react";
 
 interface SearchResultRowProps {
   book: SearchBook;
+  isActive?: boolean;
+  isPriority?: boolean;
   onHover: () => void;
   onSelect: () => void;
 }
 
 export default function SearchResultRow({
   book,
+  isActive = false,
+  isPriority = false,
   onHover,
   onSelect,
 }: SearchResultRowProps) {
   return (
     <BookListRow
       thumbnail={book.image}
+      directThumbnail
+      imageLoading="eager"
+      imageFetchPriority={isPriority ? "high" : "auto"}
       title={book.title}
       author={
-        book.publisher
-          ? `${book.author} · ${book.publisher}`
-          : book.author
+        book.publisher ? `${book.author} · ${book.publisher}` : book.author
       }
       onHover={onHover}
+      className={
+        isActive
+          ? "bg-bg-surface-active ring-accent-indigo/35 rounded-lg ring-1"
+          : undefined
+      }
       right={
         <Button
           type="button"

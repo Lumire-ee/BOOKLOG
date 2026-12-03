@@ -1,10 +1,45 @@
 import { supabase } from "@/lib/supabaseClient";
+import { API_BASE_URL } from "@/shared/constants/apiBaseUrl";
 import type { SearchBook } from "./types";
 
 export type AddBookToUserResult = {
   userBookId: string;
   isNew: boolean;
 };
+
+async function enrichBookMetadataInBackground(
+  userBookId: string,
+  book: SearchBook,
+): Promise<void> {
+  const description = book.description?.trim() || undefined;
+  const kdcCode = book.kdcCode?.trim() || undefined;
+  const genre = book.genre?.trim() || undefined;
+
+  if (!description && !kdcCode && !genre) return;
+
+  try {
+    const { data: sessionData } = await supabase.auth.getSession();
+    const accessToken = sessionData.session?.access_token;
+    if (!accessToken) return;
+
+    await fetch(`${API_BASE_URL}/api/books/enrich`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        userBookId,
+        isbn: book.isbn,
+        description,
+        kdcCode,
+        genre,
+      }),
+    });
+  } catch {
+    // 메타데이터 보강 실패는 책 등록 흐름에 영향을 주지 않도록 무시
+  }
+}
 
 export async function registerBook(
   book: SearchBook,
@@ -34,6 +69,8 @@ export async function registerBook(
   if (!result.userBookId) {
     throw new Error("userBookId가 없습니다.");
   }
+
+  void enrichBookMetadataInBackground(result.userBookId, book);
 
   return result;
 }

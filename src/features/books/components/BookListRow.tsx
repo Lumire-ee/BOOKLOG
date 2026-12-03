@@ -1,5 +1,9 @@
 import { cn } from "@/lib/utils";
-import { toProxiedThumbnailSrc } from "@/features/books/lib/thumbnailProxy";
+import {
+  fallbackToProxiedThumbnail,
+  toDirectThumbnailSrc,
+  toProxiedThumbnailSrc,
+} from "@/features/books/lib/thumbnailProxy";
 import { THUMB_SIZES } from "@/shared/constants/thumbnail";
 import { formatAuthor } from "@/shared/utils/formatAuthor";
 import type { ReactNode } from "react";
@@ -11,6 +15,9 @@ type BookListRowProps = {
   centerOverlay?: ReactNode;
   hideThumbnailOnMobile?: boolean;
   hideAuthorOnMobile?: boolean;
+  directThumbnail?: boolean;
+  imageLoading?: "eager" | "lazy";
+  imageFetchPriority?: "high" | "low" | "auto";
   title: string;
   author: string;
   rating?: ReactNode;
@@ -28,6 +35,9 @@ function BookListRowContent({
   thumbnailOverlay,
   hideThumbnailOnMobile,
   hideAuthorOnMobile,
+  directThumbnail = false,
+  imageLoading = "lazy",
+  imageFetchPriority = "auto",
   title,
   author,
   rating,
@@ -42,6 +52,9 @@ function BookListRowContent({
   | "thumbnailOverlay"
   | "hideThumbnailOnMobile"
   | "hideAuthorOnMobile"
+  | "directThumbnail"
+  | "imageLoading"
+  | "imageFetchPriority"
   | "title"
   | "author"
   | "rating"
@@ -51,6 +64,10 @@ function BookListRowContent({
 > & {
   hasTopRight: boolean;
 }) {
+  const imageSrc = directThumbnail
+    ? toDirectThumbnailSrc(thumbnail)
+    : toProxiedThumbnailSrc(thumbnail, THUMB_SIZES.SMALL);
+
   return (
     <>
       {leading ? <div className="shrink-0">{leading}</div> : null}
@@ -60,16 +77,25 @@ function BookListRowContent({
           hideThumbnailOnMobile ? "hidden sm:block" : undefined,
         )}
       >
-        {thumbnail ? (
+        {imageSrc ? (
           <img
-            src={toProxiedThumbnailSrc(thumbnail, THUMB_SIZES.SMALL)}
+            src={imageSrc}
             alt={title}
-            loading="lazy"
+            loading={imageLoading}
+            fetchPriority={imageFetchPriority}
             decoding="async"
-            className="bg-bg-surface-subtitle h-16 w-12 rounded-md object-cover"
+            referrerPolicy={directThumbnail ? "no-referrer" : undefined}
+            onError={
+              directThumbnail
+                ? (event) => {
+                    fallbackToProxiedThumbnail(event.currentTarget, thumbnail);
+                  }
+                : undefined
+            }
+            className="bg-bg-surface-subtitle border-border-default h-16 w-12 rounded-md border object-cover"
           />
         ) : (
-          <div className="bg-bg-surface-subtitle h-16 w-12 rounded-md" />
+          <div className="bg-bg-surface-subtitle border-border-default h-16 w-12 rounded-md border" />
         )}
         {thumbnailOverlay ? (
           <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
@@ -117,7 +143,7 @@ function BookListRowContent({
           className={cn(
             "ml-auto flex shrink-0 flex-col items-end",
             hasTopRight
-              ? "mr-9 transition-[margin] duration-150 ease-out [@media(hover:hover)]:mr-0 [@media(hover:hover)]:group-hover:mr-10 [@media(hover:hover)]:group-focus-within:mr-10"
+              ? "mr-9 transition-[margin] duration-150 ease-out [@media(hover:hover)]:mr-0 [@media(hover:hover)]:group-focus-within:mr-10 [@media(hover:hover)]:group-hover:mr-10"
               : "",
           )}
         >
@@ -135,6 +161,9 @@ export default function BookListRow({
   centerOverlay,
   hideThumbnailOnMobile,
   hideAuthorOnMobile,
+  directThumbnail,
+  imageLoading,
+  imageFetchPriority,
   title,
   author,
   rating,
@@ -149,9 +178,9 @@ export default function BookListRow({
     <div
       onMouseEnter={onHover}
       className={cn(
-        "group hover:bg-bg-surface-hover has-[button[data-item-menu='true']:hover]:bg-transparent has-[button[data-row-trigger='true']:focus-visible]:ring-ring relative flex w-full min-w-0 items-center gap-4 rounded-md px-2 py-3 text-left transition-[background-color,transform] duration-150 has-[button[data-row-trigger='true']:focus-visible]:ring-2 has-[button[data-row-trigger='true']:focus-visible]:ring-offset-2",
+        "group hover:bg-bg-surface-hover has-[button[data-row-trigger='true']:focus-visible]:ring-ring relative flex w-full min-w-0 items-center gap-4 rounded-md px-2 py-3 text-left transition-colors duration-150 has-[button[data-item-menu='true']:hover]:bg-transparent has-[button[data-row-trigger='true']:focus-visible]:ring-2 has-[button[data-row-trigger='true']:focus-visible]:ring-offset-2",
         onClick
-          ? "active:bg-bg-surface-hover/80 cursor-pointer whitespace-normal active:scale-[0.995]"
+          ? "active:bg-bg-surface-active cursor-pointer whitespace-normal active:opacity-80"
           : undefined,
         className,
       )}
@@ -172,6 +201,9 @@ export default function BookListRow({
         thumbnailOverlay={thumbnailOverlay}
         hideThumbnailOnMobile={hideThumbnailOnMobile}
         hideAuthorOnMobile={hideAuthorOnMobile}
+        directThumbnail={directThumbnail}
+        imageLoading={imageLoading}
+        imageFetchPriority={imageFetchPriority}
         title={title}
         author={author}
         rating={rating}

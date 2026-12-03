@@ -1,5 +1,14 @@
 import { useMemo, useState } from "react";
-import { Check, Loader2 } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import {
+  AlertCircle,
+  BookOpen,
+  Check,
+  Pencil,
+  SearchX,
+  Trash2,
+} from "lucide-react";
+import StateFallback from "@/components/StateFallback";
 import type { LibraryFolder, UserBookWithInfo } from "@/shared/types/db";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -7,7 +16,6 @@ import { cn } from "@/lib/utils";
 import BookListRow from "@/features/books/components/BookListRow";
 import HomeBookSectionSkeleton from "@/features/home/components/HomeBookSectionSkeleton";
 import HomeRatingStars from "@/features/home/components/HomeRatingStars";
-import BookItemMenu from "@/features/home/components/BookItemMenu";
 import LibraryCreateFolderDialog from "@/features/home/components/LibraryCreateFolderDialog";
 import LibraryDeleteBooksDialog from "@/features/home/components/LibraryDeleteBooksDialog";
 import LibraryDeleteFolderDialog from "@/features/home/components/LibraryDeleteFolderDialog";
@@ -19,7 +27,6 @@ import { useHomeLibraryMutations } from "@/features/home/hooks/useHomeLibraryMut
 import { useInfiniteSlice } from "@/features/home/hooks/useInfiniteSlice";
 import { useLibraryFolders } from "@/features/home/hooks/useLibraryFolders";
 import { useLibraryMultiSelect } from "@/features/home/hooks/useLibraryMultiSelect";
-import { useReadingQuickActions } from "@/features/home/hooks/useReadingQuickActions";
 import { STATUS_LABEL } from "@/features/home/lib/librarySectionConstants";
 import {
   countLibraryBooksByStatus,
@@ -64,11 +71,6 @@ export default function HomeLibrarySection({
   onOpenBook,
 }: HomeLibrarySectionProps) {
   const {
-    removeBook,
-    deletingBookId,
-    isDeleting: isSingleDeleting,
-  } = useReadingQuickActions();
-  const {
     data: foldersData,
     isLoading: foldersLoading,
     isError: foldersError,
@@ -96,6 +98,7 @@ export default function HomeLibrarySection({
     clearSelection,
   } = useLibraryMultiSelect(items);
 
+  const prefersReducedMotion = Boolean(useReducedMotion());
   const [expandedFolderId, setExpandedFolderId] = useState<string | null>(null);
   const [filter, setFilter] = useState<LibraryFilterState>(
     INITIAL_LIBRARY_FILTER,
@@ -261,7 +264,7 @@ export default function HomeLibrarySection({
         thumbnail={item.book.thumbnail ?? ""}
         leading={
           isEditMode && isSelected ? (
-            <span className="bg-accent-indigo/90 flex size-5 items-center justify-center rounded-sm text-white shadow-sm">
+            <span className="bg-accent-indigo/90 flex size-5 items-center justify-center rounded-sm text-white">
               <Check className="size-3.5" />
             </span>
           ) : undefined
@@ -284,19 +287,8 @@ export default function HomeLibrarySection({
         }
         right={renderRight(item)}
         className={cn(
-          isEditMode && isSelected ? "bg-bg-surface-hover" : undefined,
+          isEditMode && isSelected ? "bg-bg-surface-active" : undefined,
         )}
-        topRight={
-          !isEditMode ? (
-            <BookItemMenu
-              bookTitle={item.book.title}
-              onEdit={() => onOpenBook(item.id)}
-              onDelete={() => removeBook(item.id)}
-              isDeleting={isSingleDeleting && deletingBookId === item.id}
-              triggerClassName="opacity-100 pointer-events-auto transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-hover:pointer-events-auto [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-focus-within:pointer-events-auto"
-            />
-          ) : undefined
-        }
       />
     );
   }
@@ -357,18 +349,21 @@ export default function HomeLibrarySection({
           {isSectionLoading ? (
             <HomeBookSectionSkeleton layout="row" />
           ) : isSectionError ? (
-            <p className="typo-label-sm text-status-danger">
-              서재를 불러오지 못했습니다.
-            </p>
+            <StateFallback
+              variant="dashed"
+              tone="danger"
+              role="alert"
+              icon={AlertCircle}
+              title="서재를 불러오지 못했습니다."
+            />
           ) : items.length === 0 ? (
-            <p className="typo-label-sm text-text-secondary">{emptyText}</p>
+            <StateFallback variant="dashed" icon={BookOpen} title={emptyText} />
           ) : (
             <>
               <LibraryFilterBar
                 filter={filter}
                 statusCounts={statusCounts}
                 filteredCount={filteredItems.length}
-                hasActiveFilter={hasActiveFilter}
                 onStatusChange={(status) =>
                   setFilter((prev) => ({ ...prev, status }))
                 }
@@ -381,25 +376,26 @@ export default function HomeLibrarySection({
                 onKeywordChange={(keyword) =>
                   setFilter((prev) => ({ ...prev, keyword }))
                 }
-                onReset={() => setFilter(INITIAL_LIBRARY_FILTER)}
               />
 
               {filteredItems.length === 0 ? (
-                <div className="border-border-default flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
-                  <p className="typo-label-sm text-text-secondary">
-                    선택한 조건에 맞는 책이 없습니다.
-                  </p>
-                  {hasActiveFilter ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setFilter(INITIAL_LIBRARY_FILTER)}
-                    >
-                      필터 초기화
-                    </Button>
-                  ) : null}
-                </div>
+                <StateFallback
+                  variant="dashed"
+                  icon={SearchX}
+                  title="선택한 조건에 맞는 책이 없습니다."
+                  action={
+                    hasActiveFilter ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setFilter(INITIAL_LIBRARY_FILTER)}
+                      >
+                        필터 초기화
+                      </Button>
+                    ) : undefined
+                  }
+                />
               ) : (
                 <>
                   {folderEntries.length > 0 ? (
@@ -411,107 +407,145 @@ export default function HomeLibrarySection({
                             folder={folder}
                             books={books}
                             isExpanded={effectiveExpandedFolderId === folder.id}
-                            isEditMode={isEditMode}
                             onToggle={() =>
                               setExpandedFolderId((prev) =>
                                 prev === folder.id ? null : folder.id,
                               )
                             }
-                            onRequestRename={(target) =>
-                              openDialog({
-                                type: "renameFolder",
-                                folder: target,
-                              })
-                            }
-                            onRequestDelete={(target) =>
-                              openDialog({
-                                type: "deleteFolder",
-                                folder: target,
-                              })
-                            }
                           />
                         ))}
                       </div>
 
-                      {expandedFolderEntry ? (
-                        <div className="border-accent-indigo/40 ring-accent-indigo/40 bg-bg-surface-hover space-y-2 rounded-lg border p-3 ring-1 sm:p-4">
-                          <p className="typo-label-sm text-text-primary px-1">
-                            {expandedFolderEntry.folder.name}
-                          </p>
-                          <div className="grid gap-2 md:grid-cols-2">
-                            {expandedFolderEntry.books.map((item) =>
-                              renderBookRow(item),
-                            )}
+                      <AnimatePresence initial={false} mode="wait">
+                        {expandedFolderEntry ? (
+                          <motion.div
+                            key={expandedFolderEntry.folder.id}
+                            initial={
+                              prefersReducedMotion
+                                ? false
+                                : { opacity: 0, height: 0, y: -4 }
+                            }
+                            animate={{ opacity: 1, height: "auto", y: 0 }}
+                            exit={
+                              prefersReducedMotion
+                                ? { opacity: 0 }
+                                : { opacity: 0, height: 0, y: -4 }
+                            }
+                            transition={
+                              prefersReducedMotion
+                                ? { duration: 0 }
+                                : {
+                                    duration: 0.22,
+                                    ease: [0.32, 0.72, 0, 1],
+                                  }
+                            }
+                            className="overflow-hidden p-px"
+                          >
+                            <div className="border-accent-indigo/40 ring-accent-indigo/40 bg-bg-surface-hover space-y-3 rounded-lg border p-3 ring-1 sm:p-4">
+                              <div className="flex flex-wrap items-center gap-2 px-1">
+                                <p className="typo-label-md text-text-primary">
+                                  {expandedFolderEntry.folder.name}
+                                </p>
+                                {!isEditMode ? (
+                                  <div className="flex items-center gap-1">
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="sm"
+                                      className="text-text-secondary hover:text-text-primary h-7 gap-1 px-2 text-xs"
+                                      onClick={() =>
+                                        openDialog({
+                                          type: "renameFolder",
+                                          folder: expandedFolderEntry.folder,
+                                        })
+                                      }
+                                    >
+                                      <Pencil
+                                        className="size-3.5"
+                                        aria-hidden="true"
+                                      />
+                                      이름 변경
+                                    </Button>
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="sm"
+                                      className="text-text-secondary hover:text-accent-red focus:text-accent-red h-7 gap-1 px-2 text-xs"
+                                      onClick={() =>
+                                        openDialog({
+                                          type: "deleteFolder",
+                                          folder: expandedFolderEntry.folder,
+                                        })
+                                      }
+                                    >
+                                      <Trash2
+                                        className="size-3.5"
+                                        aria-hidden="true"
+                                      />
+                                      폴더 삭제
+                                    </Button>
+                                  </div>
+                                ) : null}
+                              </div>
+                              <div className="grid gap-2 md:grid-cols-2">
+                                {expandedFolderEntry.books.map((item) =>
+                                  renderBookRow(item),
+                                )}
+                              </div>
+                            </div>
+                          </motion.div>
+                        ) : null}
+                      </AnimatePresence>
+                    </div>
+                  ) : null}
+
+                  {visibleUnfiledBooks.length > 0 ? (
+                    <div
+                      className={cn(
+                        "space-y-2",
+                        folderEntries.length > 0
+                          ? "border-divider mt-6 border-t pt-4"
+                          : undefined,
+                      )}
+                    >
+                      <div className="grid min-w-0 gap-2 md:grid-cols-2">
+                        {visibleUnfiledBooks.map((item, index) => (
+                          <div
+                            key={item.id}
+                            className="min-w-0"
+                            style={
+                              index >= LIBRARY_PAGE_SIZE
+                                ? {
+                                    contentVisibility: "auto",
+                                    containIntrinsicSize: "auto none auto 88px",
+                                  }
+                                : undefined
+                            }
+                          >
+                            {renderBookRow(item)}
                           </div>
+                        ))}
+                      </div>
+
+                      {hasMoreUnfiledBooks ? (
+                        <div
+                          ref={unfiledSentinelRef}
+                          className="flex flex-col items-center justify-center gap-2 pt-4"
+                        >
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={loadMoreUnfiledBooks}
+                            className="gap-1.5"
+                          >
+                            더 보기 ({visibleUnfiledCount} / {totalUnfiledCount}
+                            권)
+                          </Button>
                         </div>
                       ) : null}
                     </div>
                   ) : null}
-
-                  <div
-                    className={cn(
-                      "space-y-2",
-                      folderEntries.length > 0
-                        ? "border-border-default mt-6 border-t pt-4"
-                        : undefined,
-                    )}
-                  >
-                    <p className="typo-label-sm text-text-primary px-1">
-                      미분류
-                    </p>
-                    {visibleUnfiledBooks.length > 0 ? (
-                      <>
-                        <div className="grid min-w-0 gap-2 md:grid-cols-2">
-                          {visibleUnfiledBooks.map((item, index) => (
-                            <div
-                              key={item.id}
-                              className="min-w-0"
-                              style={
-                                index >= LIBRARY_PAGE_SIZE
-                                  ? {
-                                      contentVisibility: "auto",
-                                      containIntrinsicSize: "auto none auto 88px",
-                                    }
-                                  : undefined
-                              }
-                            >
-                              {renderBookRow(item)}
-                            </div>
-                          ))}
-                        </div>
-
-                        {hasMoreUnfiledBooks ? (
-                          <div
-                            ref={unfiledSentinelRef}
-                            className="flex flex-col items-center justify-center gap-2 pt-4"
-                          >
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={loadMoreUnfiledBooks}
-                              className="gap-1.5"
-                            >
-                              <Loader2
-                                aria-hidden="true"
-                                className="size-3.5 animate-spin"
-                              />
-                              더 보기 ({visibleUnfiledCount} /{" "}
-                              {totalUnfiledCount}권)
-                            </Button>
-                          </div>
-                        ) : totalUnfiledCount > LIBRARY_PAGE_SIZE ? (
-                          <p className="typo-caption text-text-secondary pt-3 text-center">
-                            모든 책을 불러왔습니다 (총 {totalUnfiledCount}권)
-                          </p>
-                        ) : null}
-                      </>
-                    ) : (
-                      <p className="typo-label-sm text-text-secondary px-1">
-                        미분류 책이 없습니다.
-                      </p>
-                    )}
-                  </div>
                 </>
               )}
             </>

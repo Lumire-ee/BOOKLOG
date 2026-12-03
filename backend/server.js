@@ -16,8 +16,11 @@ const DEFAULT_ALLOWED_ORIGINS = [
   "https://daily-booklog.vercel.app",
   "http://localhost:5173",
   "http://127.0.0.1:5173",
+  "http://localhost:4173",
+  "http://127.0.0.1:4173",
 ];
-const VERCEL_PREVIEW_PATTERN = /^https:\/\/daily-booklog-[a-z0-9-]+\.vercel\.app$/;
+const VERCEL_PREVIEW_PATTERN =
+  /^https:\/\/daily-booklog-[a-z0-9-]+\.vercel\.app$/;
 
 function parseAllowedOrigins() {
   const raw = process.env.CORS_ORIGINS?.trim();
@@ -54,18 +57,42 @@ app.use(
         return;
       }
       const normalized = origin.replace(/\/+$/, "");
-      if (allowedOrigins.has(normalized) || VERCEL_PREVIEW_PATTERN.test(normalized)) {
+      if (
+        allowedOrigins.has(normalized) ||
+        VERCEL_PREVIEW_PATTERN.test(normalized)
+      ) {
         callback(null, true);
         return;
       }
-      callback(Object.assign(new Error("CORS origin not allowed"), { status: 403 }));
+      callback(
+        Object.assign(new Error("CORS origin not allowed"), { status: 403 }),
+      );
     },
-    methods: ["GET", "PATCH", "DELETE", "OPTIONS"],
+    methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
   }),
 );
 
 app.use(express.json({ limit: "256kb" }));
+
+const { recordErrorLog } = await import("./opsLogStore.js");
+
+// 5xx / 429 응답 자동 장애 로그 기록
+app.use((req, res, next) => {
+  res.on("finish", () => {
+    if (res.locals?._errorLogged) return;
+    if (res.statusCode >= 500 || res.statusCode === 429) {
+      recordErrorLog({
+        method: req.method,
+        path: (req.originalUrl || req.url || "").split("?")[0],
+        status: res.statusCode,
+        code: res.statusCode === 429 ? "rate_limited" : "http_error",
+        message: res.statusMessage || `HTTP ${res.statusCode}`,
+      });
+    }
+  });
+  next();
+});
 
 app.get("/healthz", (_req, res) => {
   res.status(200).json({
@@ -79,21 +106,37 @@ const { thumbRoute } = await import("./thumbRoute.js");
 const { userBookRoute } = await import("./userBookRoute.js");
 const { accountRoute } = await import("./accountRoute.js");
 const { bookSearchRoute } = await import("./bookSearchRoute.js");
+const { nearbyLibraryRoute } = await import("./nearbyLibraryRoute.js");
+const { discoverRoute } = await import("./discoverRoute.js");
+const { adminRoute } = await import("./adminRoute.js");
 
 app.use("/api", thumbRoute);
 app.use("/api", userBookRoute);
 app.use("/api", accountRoute);
 app.use("/api", bookSearchRoute);
+app.use("/api", nearbyLibraryRoute);
+app.use("/api", discoverRoute);
+app.use("/api", adminRoute);
 
 app.use((_req, res) => {
   res.status(404).json({ code: "not_found", error: "Not found" });
 });
 
 // Express 5 전역 JSON 에러 핸들러
-app.use((err, _req, res, _next) => {
+app.use((err, req, res, _next) => {
   const status = typeof err?.status === "number" ? err.status : 500;
   if (status >= 500) {
     console.error("[server] Unhandled error:", err);
+  }
+  if (status >= 500 || status === 429) {
+    res.locals._errorLogged = true;
+    recordErrorLog({
+      method: req.method,
+      path: (req.originalUrl || req.url || "").split("?")[0],
+      status,
+      code: err?.code || (status === 429 ? "rate_limited" : "unhandled_error"),
+      message: err?.message || "Internal server error",
+    });
   }
   const message =
     status >= 500 ? "Internal server error" : err?.message || "Request failed";
@@ -106,5 +149,6 @@ app.use((err, _req, res, _next) => {
 const PORT = Number(process.env.PORT ?? 5000);
 
 app.listen(PORT, () => {
+  // eslint-disable-next-line no-console
   console.log(`BookLog 백엔드 서버가 포트 ${PORT}에서 실행 중입니다.`);
 });

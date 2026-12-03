@@ -1,10 +1,11 @@
+import { AlertCircle, BookOpen } from "lucide-react";
+import StateFallback from "@/components/StateFallback";
 import BookListRow from "@/features/books/components/BookListRow";
 import type { UserBookWithInfo } from "@/shared/types/db";
 import type { ReactNode } from "react";
 import ReadingBookCard from "./ReadingBookCard";
 import HomeBookSectionSkeleton from "./HomeBookSectionSkeleton";
 import { useReadingQuickActions } from "../hooks/useReadingQuickActions";
-import BookItemMenu from "./BookItemMenu";
 
 type HomeBookSectionProps = {
   title: string;
@@ -30,14 +31,8 @@ export default function HomeBookSection({
   showQuickActions = false,
 }: HomeBookSectionProps) {
   const isCardLayout = layout === "card";
-  const {
-    updateStatus,
-    pendingVariables,
-    isUpdatingStatus,
-    removeBook,
-    deletingBookId,
-    isDeleting,
-  } = useReadingQuickActions();
+  const { updateStatus, pendingVariables, isUpdatingStatus } =
+    useReadingQuickActions();
 
   return (
     <div>
@@ -46,11 +41,15 @@ export default function HomeBookSection({
         {loading ? (
           <HomeBookSectionSkeleton layout={layout} />
         ) : isError ? (
-          <p className="typo-label-sm text-status-danger">
-            책 목록을 불러오지 못했습니다.
-          </p>
+          <StateFallback
+            variant="dashed"
+            tone="danger"
+            role="alert"
+            icon={AlertCircle}
+            title="책 목록을 불러오지 못했습니다."
+          />
         ) : items.length === 0 ? (
-          <p className="typo-label-sm text-text-secondary">{emptyText}</p>
+          <StateFallback variant="dashed" icon={BookOpen} title={emptyText} />
         ) : (
           <>
             {isCardLayout ? (
@@ -68,10 +67,13 @@ export default function HomeBookSection({
                       updateStatus({
                         userBookId,
                         status: "completed",
+                        totalPageCount:
+                          item.page_count_override ?? item.book.page_count,
                         previousSnapshot: {
                           status: item.status,
                           start_date: item.start_date,
                           end_date: item.end_date,
+                          current_page: item.current_page,
                         },
                       })
                     }
@@ -86,9 +88,6 @@ export default function HomeBookSection({
                         },
                       })
                     }
-                    onDelete={(userBookId) => removeBook(userBookId)}
-                    isDeleting={isDeleting}
-                    deletingUserBookId={deletingBookId}
                   />
                 ))}
               </div>
@@ -102,15 +101,6 @@ export default function HomeBookSection({
                     author={item.book.author}
                     onClick={() => onOpenBook(item.id)}
                     right={renderRight?.(item)}
-                    topRight={
-                      <BookItemMenu
-                        bookTitle={item.book.title}
-                        onEdit={() => onOpenBook(item.id)}
-                        onDelete={() => removeBook(item.id)}
-                        isDeleting={isDeleting && deletingBookId === item.id}
-                        triggerClassName="opacity-100 pointer-events-auto transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-hover:pointer-events-auto [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-focus-within:pointer-events-auto"
-                      />
-                    }
                   />
                 ))}
               </div>

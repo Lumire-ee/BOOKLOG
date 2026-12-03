@@ -22,7 +22,11 @@ type Props = {
 const STATUS_CONFIG = {
   to_read: { label: "읽기 전", variant: "to_read" as const, icon: Clock },
   reading: { label: "읽는 중", variant: "reading" as const, icon: BookOpen },
-  completed: { label: "완독", variant: "completed" as const, icon: CircleCheck },
+  completed: {
+    label: "완독",
+    variant: "completed" as const,
+    icon: CircleCheck,
+  },
   quit: { label: "중단", variant: "quit" as const, icon: CircleSlash },
 } as const;
 

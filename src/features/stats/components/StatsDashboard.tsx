@@ -1,16 +1,21 @@
+import { AlertCircle } from "lucide-react";
+import StateFallback from "@/components/StateFallback";
 import { Button } from "@/components/ui/button";
 import {
   computeMonthlyCountAxisMax,
   computeRatingCountAxisMax,
 } from "@/features/stats/lib/stats";
 import type { ReadingStats } from "@/features/stats/lib/types";
+import GenreDistributionSection from "@/features/stats/components/GenreDistributionSection";
 import MonthlyCompletedSection from "@/features/stats/components/MonthlyCompletedSection";
 import RatingDistributionSection from "@/features/stats/components/RatingDistributionSection";
 import StatsDashboardSkeleton from "@/features/stats/components/StatsDashboardSkeleton";
 import SummaryCardsSection from "@/features/stats/components/SummaryCardsSection";
+import type { UserBookWithInfo } from "@/shared/types/db";
 
 type StatsDashboardProps = {
   stats: ReadingStats;
+  userBooks: UserBookWithInfo[];
   hasBooks: boolean;
   loading: boolean;
   isError: boolean;
@@ -19,6 +24,7 @@ type StatsDashboardProps = {
 
 export default function StatsDashboard({
   stats,
+  userBooks,
   hasBooks,
   loading,
   isError,
@@ -30,19 +36,18 @@ export default function StatsDashboard({
 
   if (isError) {
     return (
-      <section className="border-border-default bg-bg-surface rounded-xl border p-8 text-center">
-        <p className="typo-body-md text-text-primary">
-          독서 통계를 불러오지 못했습니다.
-        </p>
-        <Button
-          type="button"
-          variant="outline"
-          className="mt-4"
-          onClick={onRetry}
-        >
-          다시 시도
-        </Button>
-      </section>
+      <StateFallback
+        variant="card"
+        tone="danger"
+        role="alert"
+        icon={AlertCircle}
+        title="독서 통계를 불러오지 못했습니다."
+        action={
+          <Button type="button" variant="outline" onClick={onRetry}>
+            다시 시도
+          </Button>
+        }
+      />
     );
   }
 
@@ -56,6 +61,8 @@ export default function StatsDashboard({
   return (
     <div className="space-y-8">
       <SummaryCardsSection summary={stats.summary} />
+
+      <GenreDistributionSection userBooks={userBooks} />
 
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <RatingDistributionSection

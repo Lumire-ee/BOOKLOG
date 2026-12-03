@@ -42,7 +42,9 @@ export function qualityScore(book: SearchBook): number {
  * 구글 북스 등에서 제공되는 페이지 수(pageCount)를
  * 동일한 도서(ISBN 일치 또는 정규화 제목+저자 일치)인 카카오 도서 등에 교차 주입합니다.
  */
-export function enrichPageCounts(books: ReadonlyArray<SearchBook>): SearchBook[] {
+export function enrichPageCounts(
+  books: ReadonlyArray<SearchBook>,
+): SearchBook[] {
   const isbnToPageCount = new Map<string, number>();
   const titleAuthorToPageCount = new Map<string, number>();
 

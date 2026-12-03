@@ -64,7 +64,7 @@ export default function SetNicknameModal({
           <DialogTitle className="typo-heading-md text-text-primary">
             닉네임 설정
           </DialogTitle>
-          <DialogDescription className="typo-label-sm text-text-secondary">
+          <DialogDescription className="typo-body-sm text-text-secondary">
             닉네임은 언제든지 변경할 수 있습니다.
           </DialogDescription>
         </DialogHeader>
@@ -102,7 +102,8 @@ export default function SetNicknameModal({
           <DialogFooter>
             <Button
               type="submit"
-              className="btn-primary typo-label-sm text-text-inverse w-full cursor-pointer rounded-full py-2 font-medium"
+              variant="default"
+              className="btn-primary typo-label-sm text-text-inverse w-full cursor-pointer rounded-md py-2 font-medium"
               disabled={loading}
             >
               저장

@@ -1,0 +1,56 @@
+name: Update Visual Regression Snapshots (Linux CI)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-snapshots:
+    name: Generate & Commit Linux CI Visual Snapshots
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build production preview bundle
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://uknebdjdvafxlpzrnlrh.supabase.co' }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY || 'ci-placeholder-key' }}
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://booklog-backend-jasy.onrender.com' }}
+        run: npm run build
+
+      - name: Generate visual snapshots on Ubuntu Chromium
+        env:
+          E2E_URL: http://127.0.0.1:5173
+          CHROME_PATH: /usr/bin/google-chrome
+          UPDATE_SNAPSHOTS: "1"
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://uknebdjdvafxlpzrnlrh.supabase.co' }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          E2E_TEST_EMAIL: ${{ secrets.E2E_TEST_EMAIL }}
+          E2E_TEST_PASSWORD: ${{ secrets.E2E_TEST_PASSWORD }}
+        run: npx playwright test --project=setup-reset --project=visual-regression --update-snapshots
+
+      - name: Commit & Push updated baseline snapshots
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tests/e2e/__snapshots__
+          if git diff --cached --quiet; then
+            echo "변경된 스냅샷이 없습니다."
+            exit 0
+          fi
+          git commit -m "test(visual): CI(Ubuntu) 환경 기준 시각적 회귀 스냅샷 갱신"
+          git push origin HEAD:${{ github.ref_name }}

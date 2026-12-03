@@ -92,7 +92,7 @@ export default function LoginPage() {
           <div className="mt-2 flex items-center justify-center">
             <Link
               to="/privacy-policy"
-              className="typo-label-sm text-text-primary hover:bg-transparent hover:underline"
+              className="typo-label-sm text-text-primary underline-offset-4 transition-colors hover:bg-transparent hover:underline"
             >
               개인정보 처리방침
             </Link>
@@ -102,7 +102,7 @@ export default function LoginPage() {
     >
       <form
         onSubmit={handleSubmit(onLogin)}
-        className="border-border-default bg-bg-surface space-y-6 rounded-xl border p-6"
+        className="border-border-default bg-bg-surface space-y-6 rounded-2xl border p-6 sm:p-8"
       >
         <div className="space-y-2">
           <Button

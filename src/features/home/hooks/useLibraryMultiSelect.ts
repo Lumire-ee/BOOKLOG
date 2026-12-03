@@ -6,8 +6,12 @@ export function useLibraryMultiSelect(items: UserBookWithInfo[]) {
   const [isEditMode, setIsEditMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
-  const { availableBookIdSet, selectedBookIds, selectedBookIdSet, selectedBooks } =
-    useMemo(() => deriveSelection(items, selectedIds), [items, selectedIds]);
+  const {
+    availableBookIdSet,
+    selectedBookIds,
+    selectedBookIdSet,
+    selectedBooks,
+  } = useMemo(() => deriveSelection(items, selectedIds), [items, selectedIds]);
 
   const selectedCount = selectedBookIds.length;
 

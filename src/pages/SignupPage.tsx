@@ -73,7 +73,7 @@ export default function SignupPage() {
           <div className="mt-2 flex items-center justify-center">
             <Link
               to="/privacy-policy"
-              className="typo-label-sm text-text-primary hover:bg-transparent hover:underline"
+              className="typo-label-sm text-text-primary underline-offset-4 transition-colors hover:bg-transparent hover:underline"
             >
               개인정보 처리방침
             </Link>
@@ -83,16 +83,18 @@ export default function SignupPage() {
     >
       <form
         onSubmit={handleSubmit(onSignup)}
-        className="border-border-default bg-bg-surface space-y-6 rounded-xl border p-6"
+        className="border-border-default bg-bg-surface space-y-6 rounded-2xl border p-6 sm:p-8"
       >
-        <EmailField register={register} errors={errors} rules={emailRules} />
+        <div className="space-y-4">
+          <EmailField register={register} errors={errors} rules={emailRules} />
 
-        <PasswordField
-          register={register}
-          errors={errors}
-          rules={signupPasswordRules}
-          autoComplete="new-password"
-        />
+          <PasswordField
+            register={register}
+            errors={errors}
+            rules={signupPasswordRules}
+            autoComplete="new-password"
+          />
+        </div>
 
         {feedback && (
           <p

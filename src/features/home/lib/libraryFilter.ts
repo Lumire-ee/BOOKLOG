@@ -3,7 +3,11 @@ import { formatAuthor } from "@/shared/utils/formatAuthor";
 
 export type LibraryStatusFilter = "all" | Exclude<BookStatus, "reading">;
 export type LibraryDatePeriod = "all" | "7d" | "30d" | "this_year";
-export type LibrarySortOrder = "newest" | "oldest";
+export type LibrarySortOrder =
+  | "newest"
+  | "oldest"
+  | "rating_desc"
+  | "rating_asc";
 
 export type LibraryFilterState = {
   status: LibraryStatusFilter;
@@ -49,7 +53,10 @@ function matchesDatePeriod(
   return true;
 }
 
-function matchesKeyword(item: UserBookWithInfo, compactKeyword: string): boolean {
+function matchesKeyword(
+  item: UserBookWithInfo,
+  compactKeyword: string,
+): boolean {
   if (!compactKeyword) return true;
 
   const title = normalizeSearchToken(item.book.title ?? "");
@@ -115,6 +122,21 @@ export function filterAndSortLibraryBooks(
   return [...filtered].sort((a, b) => {
     const timeA = new Date(a.created_at).getTime() || 0;
     const timeB = new Date(b.created_at).getTime() || 0;
+
+    if (filter.sort === "rating_desc" || filter.sort === "rating_asc") {
+      const hasRatingA = a.rating !== null;
+      const hasRatingB = b.rating !== null;
+      if (hasRatingA !== hasRatingB) {
+        return hasRatingA ? -1 : 1;
+      }
+      if (hasRatingA && hasRatingB && a.rating !== b.rating) {
+        return filter.sort === "rating_desc"
+          ? b.rating! - a.rating!
+          : a.rating! - b.rating!;
+      }
+      return timeB - timeA;
+    }
+
     return filter.sort === "newest" ? timeB - timeA : timeA - timeB;
   });
 }

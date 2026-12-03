@@ -1,5 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Navigate, useNavigate } from "react-router-dom";
+import { AlertCircle } from "lucide-react";
+import StateFallback from "@/components/StateFallback";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { upsertProfileNickname } from "@/features/profile/api/profileApi";
@@ -48,18 +50,23 @@ export default function OnboardingPage() {
   if (isNicknameError) {
     return (
       <div className="flex min-h-dvh w-full items-center justify-center p-4">
-        <div className="border-border-default bg-bg-surface w-full max-w-sm space-y-4 rounded-xl border p-6 text-center">
-          <p className="typo-body-sm text-text-primary">
-            프로필 정보를 불러오지 못했습니다.
-          </p>
-          <Button
-            type="button"
-            variant="authPrimary"
-            onClick={() => refetch()}
-          >
-            다시 시도
-          </Button>
-        </div>
+        <StateFallback
+          variant="card"
+          tone="danger"
+          role="alert"
+          icon={AlertCircle}
+          title="프로필 정보를 불러오지 못했습니다."
+          action={
+            <Button
+              type="button"
+              variant="authPrimary"
+              onClick={() => refetch()}
+            >
+              다시 시도
+            </Button>
+          }
+          className="max-w-sm rounded-2xl p-6 sm:p-8"
+        />
       </div>
     );
   }
