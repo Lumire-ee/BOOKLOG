@@ -1,0 +1,83 @@
+name: Auto Create Pull Request
+
+on:
+  push:
+    branches:
+      - "feat/**"
+      - "fix/**"
+      - "refactor/**"
+      - "perf/**"
+      - "chore/**"
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: auto-pr-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  create-pr:
+    name: Create PR to main if not exists
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check existing PR and create if needed
+        uses: actions/github-script@v7
+        with:
+          # PR 생성 직후 pull_request CI를 자동 트리거하려면 Repository Secret에
+          # PR_BOT_TOKEN(repo/workflow 권한 PAT)을 등록하세요.
+          # 미등록 시 GITHUB_TOKEN으로 PR은 생성되나, GitHub 보안 정책상
+          # 첫 CI는 후속 푸시 또는 gh pr create 시 실행됩니다.
+          github-token: ${{ secrets.PR_BOT_TOKEN || secrets.GITHUB_TOKEN }}
+          script: |
+            const { owner, repo } = context.repo;
+            const branch = context.ref.replace(/^refs\/heads\//, "");
+            const base = "main";
+
+            const { data: existingPrs } = await github.rest.pulls.list({
+              owner,
+              repo,
+              head: `${owner}:${branch}`,
+              base,
+              state: "open",
+            });
+
+            if (existingPrs.length > 0) {
+              core.info(
+                `이미 열린 PR(#${existingPrs[0].number})이 존재합니다: ${existingPrs[0].html_url}`,
+              );
+              return;
+            }
+
+            const headCommit = context.payload.head_commit;
+            const rawMessage = headCommit?.message ?? `chore: ${branch} 변경 사항 반영`;
+            const [firstLine, ...restLines] = rawMessage.split("\n");
+            const title = firstLine.trim() || `chore: ${branch}`;
+            const commitBody = restLines.join("\n").trim();
+
+            const commits = context.payload.commits ?? [];
+            const commitList = commits
+              .map((c) => `- ${c.message.split("\n")[0]} (\`${c.id.slice(0, 7)}\`)`)
+              .join("\n");
+
+            const body = [
+              "## 변경 요약",
+              commitBody || commitList || `- \`${branch}\` 브랜치 변경 사항`,
+              "",
+              "## 자동 검증 파이프라인",
+              "- CI 게이트(린트·빌드 → Vitest 유닛 → MSW·백엔드 통합 → Playwright E2E) 통과 시 `main`으로 자동 Squash Merge 후 CD 배포가 진행됩니다.",
+              "",
+              `> 이 PR은 \`${branch}\` 브랜치 푸시 시 \`Auto Create Pull Request\` 워크플로우에 의해 자동 생성되었습니다.`,
+            ].join("\n");
+
+            const { data: created } = await github.rest.pulls.create({
+              owner,
+              repo,
+              title,
+              head: branch,
+              base,
+              body,
+            });
+
+            core.info(`자동 PR 생성 완료 (#${created.number}): ${created.html_url}`);
