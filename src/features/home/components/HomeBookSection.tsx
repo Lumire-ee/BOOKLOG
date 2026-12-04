@@ -58,7 +58,7 @@ export default function HomeBookSection({
                   <ReadingBookCard
                     key={item.id}
                     item={item}
-                    isPriority={index < 3}
+                    isPriority={index === 0}
                     onOpenBook={onOpenBook}
                     showQuickActions={showQuickActions}
                     isUpdatingStatus={isUpdatingStatus}

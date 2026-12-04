@@ -62,13 +62,9 @@ export default defineConfig(({ mode }) => {
         output: {
           manualChunks(id) {
             if (!id.includes("node_modules")) return undefined;
+            // React에 의존하지 않는 독립 대형 SDK만 분리해 Rollup이 React 코어를
+            // 페이지 전용 청크(recharts/framer-motion)로 끌어들이는 현상을 방지
             if (id.includes("@supabase/")) return "supabase-vendor";
-            if (id.includes("framer-motion") || id.includes("motion-dom")) {
-              return "motion-vendor";
-            }
-            if (id.includes("recharts") || id.includes("d3-")) {
-              return "charts-vendor";
-            }
             return undefined;
           },
         },

@@ -13,13 +13,43 @@ import {
   syncSessionCookie,
 } from "../api/sessionCookieApi";
 
+function readStoredInitialSession(): Session | null {
+  if (typeof window === "undefined") return null;
+  try {
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const key = window.localStorage.key(i);
+      if (!key || !key.startsWith("sb-") || !key.endsWith("-auth-token")) {
+        continue;
+      }
+      const raw = window.localStorage.getItem(key);
+      if (!raw) continue;
+      const parsed = JSON.parse(raw) as Partial<Session> | null;
+      if (parsed?.access_token && parsed?.user?.id) {
+        return parsed as Session;
+      }
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
-  const [user, setUser] = useState<User | null>(null);
-  const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [initialStoredSession] = useState<Session | null>(() =>
+    readStoredInitialSession(),
+  );
+  const [user, setUser] = useState<User | null>(
+    () => initialStoredSession?.user ?? null,
+  );
+  const [session, setSession] = useState<Session | null>(
+    () => initialStoredSession,
+  );
+  const [loading, setLoading] = useState<boolean>(() => !initialStoredSession);
   const [isPasswordRecovery, setIsPasswordRecovery] = useState<boolean>(false);
-  const lastUserIdRef = useRef<string | null>(null);
+  const lastUserIdRef = useRef<string | null>(
+    initialStoredSession?.user?.id ?? null,
+  );
 
   useEffect(() => {
     let mounted = true;
