@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   AlertCircle,
   BookOpen,
@@ -98,7 +97,6 @@ export default function HomeLibrarySection({
     clearSelection,
   } = useLibraryMultiSelect(items);
 
-  const prefersReducedMotion = Boolean(useReducedMotion());
   const [expandedFolderId, setExpandedFolderId] = useState<string | null>(null);
   const [filter, setFilter] = useState<LibraryFilterState>(
     INITIAL_LIBRARY_FILTER,
@@ -416,32 +414,20 @@ export default function HomeLibrarySection({
                         ))}
                       </div>
 
-                      <AnimatePresence initial={false} mode="wait">
-                        {expandedFolderEntry ? (
-                          <motion.div
-                            key={expandedFolderEntry.folder.id}
-                            initial={
-                              prefersReducedMotion
-                                ? false
-                                : { opacity: 0, height: 0, y: -4 }
-                            }
-                            animate={{ opacity: 1, height: "auto", y: 0 }}
-                            exit={
-                              prefersReducedMotion
-                                ? { opacity: 0 }
-                                : { opacity: 0, height: 0, y: -4 }
-                            }
-                            transition={
-                              prefersReducedMotion
-                                ? { duration: 0 }
-                                : {
-                                    duration: 0.22,
-                                    ease: [0.32, 0.72, 0, 1],
-                                  }
-                            }
-                            className="overflow-hidden p-px"
-                          >
-                            <div className="border-accent-indigo/40 ring-accent-indigo/40 bg-bg-surface-hover space-y-3 rounded-lg border p-3 ring-1 sm:p-4">
+                      <div
+                        className={cn(
+                          "grid transition-[grid-template-rows,opacity] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+                          expandedFolderEntry
+                            ? "grid-rows-[1fr] opacity-100"
+                            : "grid-rows-[0fr] opacity-0",
+                        )}
+                      >
+                        <div className="overflow-hidden p-px">
+                          {expandedFolderEntry ? (
+                            <div
+                              key={expandedFolderEntry.folder.id}
+                              className="animate-in fade-in-0 slide-in-from-top-1 border-accent-indigo/40 ring-accent-indigo/40 bg-bg-surface-hover space-y-3 rounded-lg border p-3 ring-1 duration-200 motion-reduce:animate-none sm:p-4"
+                            >
                               <div className="flex flex-wrap items-center gap-2 px-1">
                                 <p className="typo-label-md text-text-primary">
                                   {expandedFolderEntry.folder.name}
@@ -493,9 +479,9 @@ export default function HomeLibrarySection({
                                 )}
                               </div>
                             </div>
-                          </motion.div>
-                        ) : null}
-                      </AnimatePresence>
+                          ) : null}
+                        </div>
+                      </div>
                     </div>
                   ) : null}
 
