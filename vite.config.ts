@@ -62,24 +62,12 @@ export default defineConfig(({ mode }) => {
         output: {
           manualChunks(id) {
             if (!id.includes("node_modules")) return undefined;
-            if (
-              id.includes("/react/") ||
-              id.includes("/react-dom/") ||
-              id.includes("/react-router") ||
-              id.includes("/scheduler/")
-            ) {
-              return "react-vendor";
-            }
             if (id.includes("@supabase/")) return "supabase-vendor";
-            if (id.includes("@tanstack/react-query")) return "query-vendor";
             if (id.includes("framer-motion") || id.includes("motion-dom")) {
               return "motion-vendor";
             }
             if (id.includes("recharts") || id.includes("d3-")) {
               return "charts-vendor";
-            }
-            if (id.includes("radix-ui") || id.includes("@radix-ui/")) {
-              return "radix-vendor";
             }
             return undefined;
           },
