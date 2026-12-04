@@ -44,20 +44,20 @@ export default function ReadingBookCard({
             <>
               <img
                 src={thumbnailSrc}
+                alt={item.book.title}
+                loading={isPriority ? "eager" : "lazy"}
+                fetchPriority={isPriority ? "high" : "auto"}
+                decoding={isPriority ? "sync" : "async"}
+                className="relative z-10 h-full w-full object-contain"
+              />
+              <img
+                src={thumbnailSrc}
                 alt=""
                 aria-hidden="true"
                 loading="lazy"
                 fetchPriority="low"
                 decoding="async"
                 className="absolute inset-0 h-full w-full scale-110 object-cover blur-xl"
-              />
-              <img
-                src={thumbnailSrc}
-                alt={item.book.title}
-                loading={isPriority ? "eager" : "lazy"}
-                fetchPriority={isPriority ? "high" : "auto"}
-                decoding="async"
-                className="relative h-full w-full object-contain"
               />
             </>
           ) : (
