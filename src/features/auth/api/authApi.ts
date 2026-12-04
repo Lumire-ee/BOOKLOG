@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabaseClient";
+import { clearUserBooksCache } from "@/features/books/detail/lib/userBooksCache";
 import { clearSessionCookie } from "./sessionCookieApi";
 
 export async function SignupWithEmail(email: string, password: string) {
@@ -17,6 +18,7 @@ export async function reauthenticateWithPassword(
 }
 
 export async function Logout() {
+  clearUserBooksCache();
   await clearSessionCookie();
   return supabase.auth.signOut();
 }

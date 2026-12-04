@@ -344,6 +344,13 @@ export async function installBookLogMocks(
     });
   });
 
+  await page.route("**/api/auth/**", async (route) => {
+    await route.fulfill({
+      status: 204,
+      body: "",
+    });
+  });
+
   await page.route("**/api/admin/**", async (route) => {
     await route.fulfill({
       status: 403,

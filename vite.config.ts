@@ -1,6 +1,11 @@
 import path from "path";
 import tailwindcss from "@tailwindcss/vite";
-import { defineConfig, loadEnv, type HtmlTagDescriptor, type Plugin } from "vite";
+import {
+  defineConfig,
+  loadEnv,
+  type HtmlTagDescriptor,
+  type Plugin,
+} from "vite";
 import react from "@vitejs/plugin-react";
 
 function extractOrigin(rawUrl: string | undefined): string | null {
@@ -50,6 +55,23 @@ export default defineConfig(({ mode }) => {
     resolve: {
       alias: {
         "@": path.resolve(__dirname, "./src"),
+      },
+    },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (!id.includes("node_modules")) return undefined;
+            if (id.includes("@supabase/")) return "supabase-vendor";
+            if (id.includes("framer-motion") || id.includes("motion-dom")) {
+              return "motion-vendor";
+            }
+            if (id.includes("recharts") || id.includes("d3-")) {
+              return "charts-vendor";
+            }
+            return undefined;
+          },
+        },
       },
     },
   };

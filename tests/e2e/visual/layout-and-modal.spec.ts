@@ -53,6 +53,9 @@ test.describe("시각적 회귀 테스트 — 빈 초기 화면 스냅샷 · 모
       await expect(page.getByText("나의 독서")).toBeVisible();
       await expect(page.getByText("나의 서재")).toBeVisible();
       await expect(page.getByText("읽고 있는 책이 없습니다.")).toBeVisible();
+      await expect(
+        page.getByText("읽을 책 / 다 읽은 책이 없습니다."),
+      ).toBeVisible();
 
       const homeOverflow = await page.evaluate(
         () =>
@@ -162,7 +165,11 @@ test.describe("시각적 회귀 테스트 — 빈 초기 화면 스냅샷 · 모
     for (const routePath of ["/home", "/discover", "/stats"]) {
       await page.setViewportSize({ width: 1280, height: 800 });
       await page.goto(routePath);
-      await page.waitForLoadState("networkidle");
+      await expect(page.locator("main").first()).toBeVisible();
+
+      if (routePath === "/home") {
+        await expect(page.locator("#book-search-input")).toBeVisible();
+      }
 
       const desktopOverflow = await page.evaluate(
         () =>
@@ -173,10 +180,6 @@ test.describe("시각적 회귀 테스트 — 빈 초기 화면 스냅샷 · 모
         desktopOverflow,
         `Desktop ${routePath} 가로 오버플로우`,
       ).toBeLessThanOrEqual(1);
-
-      if (routePath === "/home") {
-        await expect(page.locator("#book-search-input")).toBeVisible();
-      }
 
       await page.setViewportSize({ width: 375, height: 812 });
       const mobileOverflow = await page.evaluate(

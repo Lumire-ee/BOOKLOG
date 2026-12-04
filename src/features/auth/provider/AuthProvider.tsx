@@ -1,7 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabaseClient";
+import {
+  clearUserBooksCache,
+  pruneOtherUserBooksCache,
+} from "@/features/books/detail/lib/userBooksCache";
 import { AuthContext, type AuthState } from "./AuthContext";
 import {
   clearSessionCookie,
@@ -15,15 +19,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [isPasswordRecovery, setIsPasswordRecovery] = useState<boolean>(false);
+  const lastUserIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
+
+    const applyActiveUser = (nextUserId: string | null) => {
+      const prevUserId = lastUserIdRef.current;
+      if (prevUserId && nextUserId && prevUserId !== nextUserId) {
+        clearUserBooksCache();
+        queryClient.clear();
+      }
+      if (nextUserId) {
+        pruneOtherUserBooksCache(nextUserId);
+      }
+      lastUserIdRef.current = nextUserId;
+    };
 
     supabase.auth
       .getSession()
       .then(async ({ data: { session: initialSession } }) => {
         if (!mounted) return;
         if (initialSession) {
+          applyActiveUser(initialSession.user?.id ?? null);
           setSession(initialSession);
           setUser(initialSession.user ?? null);
           void syncSessionCookie(initialSession);
@@ -33,6 +51,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // localStorage 세션이 비어 있을 때(예: iOS Safari 7일 ITP 삭제) HttpOnly 쿠키로 복원 시도
         const restored = await restoreSessionFromCookie();
         if (!mounted) return;
+        applyActiveUser(restored?.user?.id ?? null);
+        if (!restored) {
+          clearUserBooksCache();
+        }
         setSession(restored);
         setUser(restored?.user ?? null);
       })
@@ -49,6 +71,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const { data: sub } = supabase.auth.onAuthStateChange(
       (event, nextSession) => {
+        applyActiveUser(nextSession?.user?.id ?? null);
         setSession(nextSession);
         setUser(nextSession?.user ?? null);
         setLoading(false);
@@ -57,6 +80,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setIsPasswordRecovery(true);
         } else if (event === "SIGNED_OUT" || !nextSession) {
           setIsPasswordRecovery(false);
+          clearUserBooksCache();
           if (event === "SIGNED_OUT") {
             void clearSessionCookie();
           }
