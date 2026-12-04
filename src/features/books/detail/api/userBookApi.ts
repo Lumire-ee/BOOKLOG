@@ -110,7 +110,41 @@ function isMissingColumnError(
   );
 }
 
+const METADATA_FALLBACK_KEY = "booklog:books-meta-fallback";
+let preferFallbackSelect = false;
+
+function shouldUseFallbackSelect(): boolean {
+  if (preferFallbackSelect) return true;
+  if (typeof window === "undefined") return false;
+  try {
+    return window.sessionStorage.getItem(METADATA_FALLBACK_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function markFallbackSelect() {
+  preferFallbackSelect = true;
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(METADATA_FALLBACK_KEY, "1");
+  } catch {
+    // ignore
+  }
+}
+
 export async function fetchUserBooks(userId: string) {
+  if (shouldUseFallbackSelect()) {
+    const fallbackResult = await supabase
+      .from("user_books")
+      .select(USER_BOOK_LIST_FALLBACK_SELECT)
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false });
+
+    if (fallbackResult.error) throw fallbackResult.error;
+    return (fallbackResult.data ?? []) as unknown as UserBookWithInfo[];
+  }
+
   const { data, error } = await supabase
     .from("user_books")
     .select(USER_BOOK_LIST_SELECT)
@@ -118,6 +152,7 @@ export async function fetchUserBooks(userId: string) {
     .order("created_at", { ascending: false });
 
   if (error && isMissingColumnError(error)) {
+    markFallbackSelect();
     const fallbackResult = await supabase
       .from("user_books")
       .select(USER_BOOK_LIST_FALLBACK_SELECT)

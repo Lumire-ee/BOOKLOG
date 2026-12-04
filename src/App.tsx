@@ -3,6 +3,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "next-themes";
 import { BrowserRouter, useSearchParams } from "react-router-dom";
 import { AuthProvider } from "./features/auth/provider/AuthProvider";
+import { fetchUserBooks } from "./features/books/detail/api/userBookApi";
+import { writeCachedUserBooks } from "./features/books/detail/lib/userBooksCache";
 import AppRouter from "./router";
 import { Toaster } from "./components/ui/sonner";
 
@@ -36,6 +38,39 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+// HomePage 청크 로드와 동시에 도서 목록 API를 병렬 선제 페치해 직렬 워터폴 단축
+function prefetchStoredUserBooks() {
+  if (typeof window === "undefined") return;
+  try {
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const key = window.localStorage.key(i);
+      if (!key || !key.startsWith("sb-") || !key.endsWith("-auth-token")) {
+        continue;
+      }
+      const raw = window.localStorage.getItem(key);
+      if (!raw) continue;
+      const parsed = JSON.parse(raw) as { user?: { id?: string } } | null;
+      const userId = parsed?.user?.id;
+      if (userId) {
+        void queryClient.prefetchQuery({
+          queryKey: ["userBooks", userId],
+          queryFn: async () => {
+            const books = await fetchUserBooks(userId);
+            writeCachedUserBooks(userId, books);
+            return books;
+          },
+          staleTime: 30_000,
+        });
+        return;
+      }
+    }
+  } catch {
+    // ignore
+  }
+}
+
+prefetchStoredUserBooks();
 
 function App() {
   return (

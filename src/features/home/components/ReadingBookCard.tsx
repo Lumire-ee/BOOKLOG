@@ -42,6 +42,11 @@ export default function ReadingBookCard({
         <div className="bg-bg-surface-subtitle relative row-span-3 w-full overflow-hidden">
           {thumbnailSrc ? (
             <>
+              <div
+                aria-hidden="true"
+                style={{ backgroundImage: `url("${thumbnailSrc}")` }}
+                className="pointer-events-none absolute inset-0 scale-110 bg-cover bg-center blur-xl"
+              />
               <img
                 src={thumbnailSrc}
                 alt={item.book.title}
@@ -49,15 +54,6 @@ export default function ReadingBookCard({
                 fetchPriority={isPriority ? "high" : "auto"}
                 decoding={isPriority ? "sync" : "async"}
                 className="relative z-10 h-full w-full object-contain"
-              />
-              <img
-                src={thumbnailSrc}
-                alt=""
-                aria-hidden="true"
-                loading="lazy"
-                fetchPriority="low"
-                decoding="async"
-                className="absolute inset-0 h-full w-full scale-110 object-cover blur-xl"
               />
             </>
           ) : (
