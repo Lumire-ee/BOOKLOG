@@ -23,6 +23,7 @@ export interface NearbyLibrariesResponse {
   isbn13: string;
   regionLabel: string;
   asOf: string;
+  totalWithin5km?: number;
   libraries: NearbyLibraryItem[];
 }
 
