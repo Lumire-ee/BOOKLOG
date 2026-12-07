@@ -7,8 +7,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -136,32 +135,3 @@ jobs:
           E2E_TEST_EMAIL: ${{ secrets.E2E_TEST_EMAIL }}
           E2E_TEST_PASSWORD: ${{ secrets.E2E_TEST_PASSWORD }}
         run: npm run test:e2e
-
-  auto-merge:
-    name: Auto-Merge PR on CI Pass
-    needs: [quality-and-build, unit-and-integration, e2e-critical-path]
-    if: >-
-      github.event_name == 'pull_request' &&
-      github.event.pull_request.draft == false &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      (
-        startsWith(github.head_ref, 'feat/') ||
-        startsWith(github.head_ref, 'fix/') ||
-        startsWith(github.head_ref, 'refactor/') ||
-        startsWith(github.head_ref, 'perf/') ||
-        startsWith(github.head_ref, 'chore/')
-      )
-    runs-on: ubuntu-latest
-    steps:
-      - name: Squash & Merge PR into main
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          gh pr merge "$PR_NUMBER" --repo "${{ github.repository }}" --squash --delete-branch
-
-  trigger-cd:
-    name: Run CD Pipeline After Auto-Merge
-    needs: auto-merge
-    uses: ./.github/workflows/cd.yml
-    secrets: inherit
