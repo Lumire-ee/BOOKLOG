@@ -86,6 +86,7 @@ export default function SearchResultPreview({
           coords={coords}
           geoStatus={geoStatus}
           geoError={geoError}
+          triggerMode="manual"
         />
       </div>
     </div>

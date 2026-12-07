@@ -3,9 +3,9 @@ import express from "express";
 export const nearbyLibraryRoute = express.Router();
 
 const EXTERNAL_TIMEOUT_MS = 6_000;
-const CACHE_TTL_MS = 10 * 60 * 1000; // 10분
+const CACHE_TTL_MS = 3 * 60 * 60 * 1000; // 3시간 (대출 가능 여부는 전일 기준)
 const MAX_CACHE_ENTRIES = 500;
-const DEFAULT_LIMIT = 5;
+const DEFAULT_LIMIT = 3;
 const MAX_LIMIT = 10;
 const MIN_RADIUS_KM = 1;
 const MAX_RADIUS_KM = 50;
@@ -90,7 +90,8 @@ function setCached(key, value) {
 function normalizeOptionalString(value) {
   if (value === null || value === undefined) return null;
   const trimmed = String(value).trim();
-  return trimmed.length > 0 ? trimmed : null;
+  if (trimmed.length === 0 || trimmed === "-") return null;
+  return trimmed;
 }
 
 function parseOptionalRadiusKm(raw) {
@@ -100,51 +101,6 @@ function parseOptionalRadiusKm(raw) {
   const parsed = Number(text);
   if (!Number.isFinite(parsed) || parsed <= 0) return null;
   return Math.min(Math.max(parsed, MIN_RADIUS_KM), MAX_RADIUS_KM);
-}
-
-function extractFirstCallInfo(rawCallNumbers) {
-  if (!rawCallNumbers) return null;
-
-  const candidates = [];
-  if (Array.isArray(rawCallNumbers)) {
-    for (const entry of rawCallNumbers) {
-      if (!entry || typeof entry !== "object") continue;
-      if (Array.isArray(entry.callNumber)) {
-        candidates.push(...entry.callNumber);
-      } else if (entry.callNumber && typeof entry.callNumber === "object") {
-        candidates.push(entry.callNumber);
-      } else {
-        candidates.push(entry);
-      }
-    }
-  } else if (typeof rawCallNumbers === "object") {
-    if (Array.isArray(rawCallNumbers.callNumber)) {
-      candidates.push(...rawCallNumbers.callNumber);
-    } else if (
-      rawCallNumbers.callNumber &&
-      typeof rawCallNumbers.callNumber === "object"
-    ) {
-      candidates.push(rawCallNumbers.callNumber);
-    } else {
-      candidates.push(rawCallNumbers);
-    }
-  }
-
-  const validCandidates = candidates.filter(
-    (item) => item && typeof item === "object",
-  );
-  if (validCandidates.length === 0) return null;
-
-  return (
-    validCandidates.find(
-      (item) =>
-        normalizeOptionalString(item.callNumber) ||
-        normalizeOptionalString(item.book_code) ||
-        normalizeOptionalString(item.separate_shelf_code) ||
-        normalizeOptionalString(item.shelf_loc_name) ||
-        normalizeOptionalString(item.separate_shelf_name),
-    ) ?? validCandidates[0]
-  );
 }
 
 function extractIsbn13(raw) {
@@ -249,11 +205,15 @@ async function resolveRegionByKakao(lat, lng) {
 }
 
 async function fetchLibrariesHoldingBook(authKey, isbn13, regionCode) {
+  const libCacheKey = `libSrch:${isbn13}:${regionCode}`;
+  const cachedLibs = getCached(libCacheKey);
+  if (cachedLibs) return cachedLibs;
+
   const url = new URL("http://data4library.kr/api/libSrchByBook");
   url.searchParams.set("authKey", authKey);
   url.searchParams.set("isbn", isbn13);
   url.searchParams.set("region", regionCode);
-  url.searchParams.set("pageSize", "100");
+  url.searchParams.set("pageSize", "500");
   url.searchParams.set("format", "json");
 
   const response = await fetch(url, {
@@ -274,9 +234,12 @@ async function fetchLibrariesHoldingBook(authKey, isbn13, regionCode) {
   }
   const rawLibs = data?.response?.libs;
   const libs = Array.isArray(rawLibs) ? rawLibs : rawLibs ? [rawLibs] : [];
-  return libs
+  const filtered = libs
     .map((entry) => entry?.lib ?? entry)
     .filter((lib) => lib && lib.libCode && lib.latitude && lib.longitude);
+
+  setCached(libCacheKey, filtered);
+  return filtered;
 }
 
 async function fetchBookExist(authKey, libCode, isbn13) {
@@ -299,49 +262,6 @@ async function fetchBookExist(authKey, libCode, isbn13) {
     hasBook: result.hasBook === "Y",
     loanAvailable: result.loanAvailable === "Y",
   };
-}
-
-async function fetchHoldingCallInfo(authKey, libCode, isbn13) {
-  const url = new URL("http://data4library.kr/api/itemSrch");
-  url.searchParams.set("authKey", authKey);
-  url.searchParams.set("libCode", String(libCode));
-  url.searchParams.set("isbn13", isbn13);
-  url.searchParams.set("pageSize", "5");
-  url.searchParams.set("format", "json");
-
-  const response = await fetch(url, {
-    signal: AbortSignal.timeout(EXTERNAL_TIMEOUT_MS),
-  });
-  if (!response.ok) return null;
-
-  const data = await response.json();
-  const rawDocs = data?.response?.docs;
-  const firstEntry = Array.isArray(rawDocs) ? rawDocs[0] : rawDocs;
-  const firstDoc = firstEntry?.doc ?? firstEntry;
-  if (!firstDoc || typeof firstDoc !== "object") return null;
-
-  const firstCall = extractFirstCallInfo(firstDoc.callNumbers);
-
-  const callNumber =
-    normalizeOptionalString(firstCall?.callNumber) ||
-    normalizeOptionalString(
-      [
-        firstCall?.separate_shelf_code,
-        firstDoc.class_no,
-        firstCall?.book_code,
-        firstCall?.copy_code,
-      ]
-        .map((part) => normalizeOptionalString(part))
-        .filter(Boolean)
-        .join(" "),
-    );
-
-  const shelfLocation =
-    normalizeOptionalString(firstCall?.shelf_loc_name) ||
-    normalizeOptionalString(firstCall?.separate_shelf_name) ||
-    null;
-
-  return { callNumber, shelfLocation };
 }
 
 function buildDemoLibraries(isbn13, lat, lng, limit, radiusKm = null) {
@@ -444,7 +364,9 @@ function buildDemoLibraries(isbn13, lat, lng, limit, radiusKm = null) {
       };
     })
     .filter((lib) =>
-      maxDistanceMeters === null ? true : lib.distanceMeters <= maxDistanceMeters,
+      maxDistanceMeters === null
+        ? true
+        : lib.distanceMeters <= maxDistanceMeters,
     )
     .sort((a, b) => a.distanceMeters - b.distanceMeters)
     .slice(0, limit);
@@ -547,20 +469,21 @@ nearbyLibraryRoute.get("/libraries/nearby", async (req, res) => {
       })
       .filter(Boolean)
       .filter((lib) =>
-        maxDistanceMeters === null ? true : lib.distanceMeters <= maxDistanceMeters,
+        maxDistanceMeters === null
+          ? true
+          : lib.distanceMeters <= maxDistanceMeters,
       )
       .sort((a, b) => a.distanceMeters - b.distanceMeters)
       .slice(0, limit);
 
     const enriched = await Promise.all(
       nearestLibs.map(async (lib) => {
-        const [existRes, callRes] = await Promise.allSettled([
-          fetchBookExist(data4LibKey, lib.libCode, isbn13),
-          fetchHoldingCallInfo(data4LibKey, lib.libCode, isbn13),
-        ]);
-
-        const exist = existRes.status === "fulfilled" ? existRes.value : null;
-        const call = callRes.status === "fulfilled" ? callRes.value : null;
+        let exist = null;
+        try {
+          exist = await fetchBookExist(data4LibKey, lib.libCode, isbn13);
+        } catch {
+          exist = null;
+        }
 
         return {
           libCode: lib.libCode,
@@ -574,8 +497,8 @@ nearbyLibraryRoute.get("/libraries/nearby", async (req, res) => {
           distanceMeters: lib.distanceMeters,
           hasBook: exist?.hasBook ?? true,
           loanAvailable: exist?.loanAvailable ?? null,
-          shelfLocation: call?.shelfLocation ?? null,
-          callNumber: call?.callNumber ?? null,
+          shelfLocation: null,
+          callNumber: null,
           homepage: lib.homepage,
         };
       }),
@@ -598,7 +521,10 @@ nearbyLibraryRoute.get("/libraries/nearby", async (req, res) => {
         error: "도서관 정보 조회 시간이 초과되었습니다.",
       });
     }
-    console.error("[nearbyLibraryRoute] Failed to fetch nearby libraries:", err);
+    console.error(
+      "[nearbyLibraryRoute] Failed to fetch nearby libraries:",
+      err,
+    );
     return res.status(502).json({
       code: err?.code || "upstream_error",
       error:

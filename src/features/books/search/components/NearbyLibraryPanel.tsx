@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   AlertCircle,
   BookMarked,
@@ -25,12 +27,15 @@ import type {
 } from "../hooks/useNearbyLibraryPreference";
 import type { SearchBook } from "../lib/types";
 
+const DEFAULT_NEARBY_LIMIT = 3;
+
 interface NearbyLibraryPanelProps {
   book: SearchBook | null;
   enabled: boolean;
   coords: UserCoordinates | null;
   geoStatus: GeolocationStatus;
   geoError: string | null;
+  triggerMode?: "auto" | "manual";
 }
 
 export default function NearbyLibraryPanel({
@@ -39,32 +44,54 @@ export default function NearbyLibraryPanel({
   coords,
   geoStatus,
   geoError,
+  triggerMode = "auto",
 }: NearbyLibraryPanelProps) {
+  const [requestedIsbns, setRequestedIsbns] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
   const isbn13 = extractIsbn13(book?.isbn);
   const debouncedIsbn13 = useDebouncedValue(isbn13, 300);
-  const isDebouncingIsbn = Boolean(isbn13) && isbn13 !== debouncedIsbn13;
-  const canQuery = Boolean(enabled && debouncedIsbn13 && coords);
+  const isManual = triggerMode === "manual";
+  const effectiveIsbn13 = isManual ? isbn13 : debouncedIsbn13;
+  const isDebouncingIsbn =
+    !isManual && Boolean(isbn13) && isbn13 !== debouncedIsbn13;
+  const isRequested =
+    !isManual || (Boolean(isbn13) && requestedIsbns.has(isbn13));
+  const canQuery = Boolean(enabled && effectiveIsbn13 && coords && isRequested);
 
   const { data, isFetching, isError, error } = useQuery({
     queryKey: [
       "nearbyLibraries",
-      debouncedIsbn13,
+      effectiveIsbn13,
       coords ? coords.lat.toFixed(2) : null,
       coords ? coords.lng.toFixed(2) : null,
+      DEFAULT_NEARBY_LIMIT,
     ],
     queryFn: ({ signal }) =>
       fetchNearbyLibraries({
-        isbn13: debouncedIsbn13,
+        isbn13: effectiveIsbn13,
         lat: coords!.lat,
         lng: coords!.lng,
-        limit: 5,
+        limit: DEFAULT_NEARBY_LIMIT,
         signal,
       }),
     enabled: canQuery,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 30 * 60 * 1000,
   });
 
   if (!enabled || !book) return null;
+
+  const needsManualTrigger = isManual && !isRequested && !data;
+
+  function handleRequestNearby() {
+    if (!isbn13) return;
+    setRequestedIsbns((prev) => {
+      if (prev.has(isbn13)) return prev;
+      const next = new Set(prev);
+      next.add(isbn13);
+      return next;
+    });
+  }
 
   return (
     <section
@@ -108,6 +135,19 @@ export default function NearbyLibraryPanel({
           icon={MapPinOff}
           title={geoError ?? "위치 정보를 확인할 수 없습니다."}
         />
+      ) : needsManualTrigger ? (
+        <div className="py-1">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleRequestNearby}
+            className="w-full gap-1.5"
+          >
+            <MapPin className="size-3.5" aria-hidden="true" />
+            근처 도서관 소장 확인
+          </Button>
+        </div>
       ) : isFetching || isDebouncingIsbn ? (
         <div className="typo-caption text-text-secondary py-3 text-center">
           근처 도서관 소장 정보를 조회 중입니다...
@@ -140,11 +180,14 @@ export default function NearbyLibraryPanel({
                 lib.longitude,
               );
               const hoursMeta = [
-                lib.operatingTime?.trim() || null,
+                lib.operatingTime?.trim() && lib.operatingTime.trim() !== "-"
+                  ? lib.operatingTime.trim()
+                  : null,
                 lib.closed?.trim() ? `휴관 ${lib.closed.trim()}` : null,
               ]
                 .filter(Boolean)
                 .join(" · ");
+              const hasShelfInfo = Boolean(lib.shelfLocation || lib.callNumber);
 
               return (
                 <li
@@ -176,39 +219,53 @@ export default function NearbyLibraryPanel({
                     </div>
                   </div>
 
-                  <div className="typo-caption text-text-secondary mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
-                      <span>
-                        자료위치:{" "}
-                        <strong className="text-text-primary font-medium">
-                          {lib.shelfLocation ?? "도서관 문의"}
-                        </strong>
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <BookMarked
-                          className="size-3 shrink-0"
-                          aria-hidden="true"
-                        />
-                        청구기호:{" "}
-                        <strong className="text-text-primary font-medium">
-                          {lib.callNumber ?? "미제공"}
-                        </strong>
-                      </span>
-                    </div>
+                  {hasShelfInfo || mapUrl ? (
+                    <div className="typo-caption text-text-secondary mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                      {hasShelfInfo ? (
+                        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
+                          {lib.shelfLocation ? (
+                            <span>
+                              자료위치:{" "}
+                              <strong className="text-text-primary font-medium">
+                                {lib.shelfLocation}
+                              </strong>
+                            </span>
+                          ) : null}
+                          {lib.callNumber ? (
+                            <span className="inline-flex items-center gap-1">
+                              <BookMarked
+                                className="size-3 shrink-0"
+                                aria-hidden="true"
+                              />
+                              청구기호:{" "}
+                              <strong className="text-text-primary font-medium">
+                                {lib.callNumber}
+                              </strong>
+                            </span>
+                          ) : null}
+                        </div>
+                      ) : lib.address ? (
+                        <span className="min-w-0 flex-1 truncate">
+                          {lib.address}
+                        </span>
+                      ) : (
+                        <span />
+                      )}
 
-                    {mapUrl ? (
-                      <a
-                        href={mapUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`${lib.libName} 지도 보기`}
-                        className="border-border-default text-accent-indigo hover:bg-bg-surface-hover inline-flex shrink-0 items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] font-medium transition-colors"
-                      >
-                        지도
-                        <ExternalLink className="size-3" aria-hidden="true" />
-                      </a>
-                    ) : null}
-                  </div>
+                      {mapUrl ? (
+                        <a
+                          href={mapUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`${lib.libName} 지도 보기`}
+                          className="border-border-default text-accent-indigo hover:bg-bg-surface-hover inline-flex shrink-0 items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] font-medium transition-colors"
+                        >
+                          지도
+                          <ExternalLink className="size-3" aria-hidden="true" />
+                        </a>
+                      ) : null}
+                    </div>
+                  ) : null}
 
                   {hoursMeta ? (
                     <p
