@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
-import { LogOut, UserPen } from "lucide-react";
+import { LogOut, Shield, UserPen } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import BookLogLogo from "@/components/BookLogLogo";
@@ -46,7 +46,9 @@ export default function HomeHeader({
   onLogout,
   isLoggingOut = false,
 }: HomeHeaderProps) {
+  const navigate = useNavigate();
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const isAdmin = user?.app_metadata?.role === "admin";
   const avatarImageUrl = getUserAvatarImageUrl(user);
   const textAvatar = getUserTextAvatar(user);
   const email = getUserEmail(user);
@@ -90,6 +92,16 @@ export default function HomeHeader({
             >
               통계
             </NavLink>
+            {isAdmin ? (
+              <NavLink
+                to="/admin"
+                className={({ isActive }) =>
+                  cn(headerNavLinkClass(isActive), "hidden sm:inline-flex")
+                }
+              >
+                관리자
+              </NavLink>
+            ) : null}
           </nav>
         </div>
 
@@ -146,6 +158,17 @@ export default function HomeHeader({
                   </p>
 
                   <div className="w-full space-y-2">
+                    {isAdmin ? (
+                      <DropdownMenuItem
+                        className="hover:bg-bg-surface-hover focus:bg-bg-surface-hover typo-label-sm h-9 justify-center gap-1.5 rounded-md"
+                        onSelect={() => {
+                          navigate("/admin");
+                        }}
+                      >
+                        <Shield className="size-4" />
+                        관리자 페이지
+                      </DropdownMenuItem>
+                    ) : null}
                     <DropdownMenuItem
                       className="hover:bg-bg-surface-hover focus:bg-bg-surface-hover typo-label-sm h-9 justify-center gap-1.5 rounded-md"
                       onSelect={() => {
