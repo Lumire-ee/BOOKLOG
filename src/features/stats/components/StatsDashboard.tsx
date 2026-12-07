@@ -1,4 +1,5 @@
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, Lock } from "lucide-react";
+import { Link } from "react-router-dom";
 import StateFallback from "@/components/StateFallback";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,6 +21,7 @@ type StatsDashboardProps = {
   loading: boolean;
   isError: boolean;
   onRetry: () => void;
+  isGuest?: boolean;
 };
 
 export default function StatsDashboard({
@@ -29,6 +31,7 @@ export default function StatsDashboard({
   loading,
   isError,
   onRetry,
+  isGuest = false,
 }: StatsDashboardProps) {
   if (loading) {
     return <StatsDashboardSkeleton />;
@@ -58,10 +61,8 @@ export default function StatsDashboard({
     stats.monthlyCompleted,
   );
 
-  return (
+  const chartsContent = (
     <div className="space-y-8">
-      <SummaryCardsSection summary={stats.summary} />
-
       <GenreDistributionSection userBooks={userBooks} />
 
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -75,6 +76,58 @@ export default function StatsDashboard({
           countAxisMax={monthlyCountAxisMax}
         />
       </section>
+    </div>
+  );
+
+  return (
+    <div className="space-y-8">
+      <SummaryCardsSection summary={stats.summary} />
+
+      {isGuest ? (
+        <div
+          aria-label="상세 독서 분석 잠금 안내"
+          className="relative overflow-hidden rounded-xl"
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none opacity-55 blur-[6px] select-none"
+          >
+            {chartsContent}
+          </div>
+
+          <div className="bg-bg-base/40 absolute inset-0 flex items-center justify-center p-4">
+            <div className="border-border-default bg-bg-surface/95 elevation-float flex w-full max-w-sm flex-col items-center gap-3 rounded-2xl border p-6 text-center backdrop-blur-sm">
+              <span
+                aria-hidden="true"
+                className="bg-accent-indigo/12 text-accent-indigo inline-flex size-11 items-center justify-center rounded-full"
+              >
+                <Lock className="size-5" />
+              </span>
+
+              <div className="space-y-1.5">
+                <h2 className="typo-heading-sm text-text-primary">
+                  상세 독서 분석은 로그인 후 볼 수 있어요
+                </h2>
+                <p className="typo-body-sm text-text-secondary break-keep">
+                  장르 분포·평점·월별 완독 추이를 확인하고, 체험 기록도 계정에
+                  영구 보관해보세요.
+                </p>
+              </div>
+
+              <div className="mt-1 flex w-full flex-col gap-2 sm:flex-row sm:justify-center">
+                <Button asChild variant="default" size="sm">
+                  <Link to="/login">로그인하고 전체 통계 보기</Link>
+                </Button>
+                <Button asChild variant="outline" size="sm">
+                  <Link to="/signup">회원가입</Link>
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        chartsContent
+      )}
     </div>
   );
 }

@@ -1,14 +1,21 @@
 import { useQuery } from "@tanstack/react-query";
 import { fetchLibraryFolders } from "@/features/home/api/libraryFolderApi";
+import {
+  GUEST_USER_ID,
+  getGuestFolders,
+} from "@/features/guest/lib/guestStorage";
 
 export function useLibraryFolders(userId: string | null) {
+  const isGuest = !userId;
+
   return useQuery({
-    queryKey: ["libraryFolders", userId],
+    queryKey: ["libraryFolders", userId ?? GUEST_USER_ID],
     queryFn: async () => {
-      if (!userId) return [];
+      if (!userId) return getGuestFolders();
       return fetchLibraryFolders(userId);
     },
-    enabled: Boolean(userId),
-    staleTime: 30_000,
+    enabled: true,
+    staleTime: isGuest ? 0 : 30_000,
+    initialData: () => (isGuest ? getGuestFolders() : undefined),
   });
 }

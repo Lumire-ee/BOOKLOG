@@ -63,9 +63,12 @@ export default function LandingPage() {
                   기록은 거기서부터 시작됩니다.
                 </p>
 
-                <div className="flex flex-wrap items-center justify-center gap-2 lg:justify-start">
+                <div className="flex flex-wrap items-center justify-center gap-2.5 lg:justify-start">
                   <Button asChild variant="default">
                     <Link to="/login">지금 시작하기</Link>
+                  </Button>
+                  <Button asChild variant="outline">
+                    <Link to="/home">로그인 없이 체험하기</Link>
                   </Button>
                 </div>
               </div>

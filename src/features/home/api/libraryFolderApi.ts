@@ -1,4 +1,13 @@
 import { supabase } from "@/lib/supabaseClient";
+import {
+  createGuestFolder,
+  deleteGuestBooks,
+  deleteGuestFolder,
+  isGuestBookId,
+  isGuestFolderId,
+  moveGuestBooks,
+  renameGuestFolder,
+} from "@/features/guest/lib/guestStorage";
 import type { LibraryFolder } from "@/shared/types/db";
 
 export async function fetchLibraryFolders(userId: string) {
@@ -17,6 +26,13 @@ export async function createLibraryFolder(params: {
   userBookIds: string[];
   coverUserBookId: string;
 }) {
+  if (
+    params.userBookIds.some((id) => isGuestBookId(id)) ||
+    isGuestBookId(params.coverUserBookId)
+  ) {
+    return createGuestFolder(params);
+  }
+
   const { data, error } = await supabase.rpc("create_library_folder", {
     p_name: params.name,
     p_user_book_ids: params.userBookIds,
@@ -31,6 +47,13 @@ export async function moveLibraryBooks(params: {
   userBookIds: string[];
   targetFolderId: string | null;
 }) {
+  if (
+    params.userBookIds.some((id) => isGuestBookId(id)) ||
+    isGuestFolderId(params.targetFolderId)
+  ) {
+    return moveGuestBooks(params);
+  }
+
   const { data, error } = await supabase.rpc("move_library_books", {
     p_user_book_ids: params.userBookIds,
     p_target_folder_id: params.targetFolderId,
@@ -41,6 +64,10 @@ export async function moveLibraryBooks(params: {
 }
 
 export async function deleteLibraryBooks(userBookIds: string[]) {
+  if (userBookIds.some((id) => isGuestBookId(id))) {
+    return deleteGuestBooks(userBookIds);
+  }
+
   const { data, error } = await supabase.rpc("delete_library_books", {
     p_user_book_ids: userBookIds,
   });
@@ -53,6 +80,11 @@ export async function deleteLibraryFolder(params: {
   folderId: string;
   deleteBooks: boolean;
 }) {
+  if (isGuestFolderId(params.folderId)) {
+    deleteGuestFolder(params);
+    return;
+  }
+
   const { error } = await supabase.rpc("delete_library_folder", {
     p_folder_id: params.folderId,
     p_delete_books: params.deleteBooks,
@@ -65,6 +97,11 @@ export async function renameLibraryFolder(params: {
   folderId: string;
   name: string;
 }) {
+  if (isGuestFolderId(params.folderId)) {
+    renameGuestFolder(params);
+    return;
+  }
+
   const trimmedName = params.name.trim();
   const { error } = await supabase
     .from("library_folders")

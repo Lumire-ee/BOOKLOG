@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabaseClient";
+import { addGuestBook } from "@/features/guest/lib/guestStorage";
 import { API_BASE_URL } from "@/shared/constants/apiBaseUrl";
 import type { SearchBook } from "./types";
 
@@ -41,7 +42,7 @@ async function enrichBookMetadataInBackground(
   }
 }
 
-export async function registerBook(
+export async function registerBookForAuthenticatedUser(
   book: SearchBook,
 ): Promise<AddBookToUserResult> {
   const { data: userData, error: userError } = await supabase.auth.getUser();
@@ -73,4 +74,15 @@ export async function registerBook(
   void enrichBookMetadataInBackground(result.userBookId, book);
 
   return result;
+}
+
+export async function registerBook(
+  book: SearchBook,
+): Promise<AddBookToUserResult> {
+  const { data: sessionData } = await supabase.auth.getSession();
+  if (!sessionData.session?.user) {
+    return addGuestBook(book);
+  }
+
+  return registerBookForAuthenticatedUser(book);
 }

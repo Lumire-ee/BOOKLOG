@@ -20,7 +20,9 @@ import {
   type DiscoverBookItem,
 } from "@/features/discover/api/discoverApi";
 import HomeHeader from "@/features/home/components/HomeHeader";
+import GuestModeBanner from "@/features/guest/components/GuestModeBanner";
 import { useToast } from "@/hooks/useToast";
+import { useUserBooks } from "@/hooks/useUserBooks";
 import HomeLayout from "@/layouts/HomeLayout";
 import { cn } from "@/lib/utils";
 import { getKdcGenreLabel, KDC_GENRES } from "@/shared/constants/kdcGenres";
@@ -125,6 +127,7 @@ function DiscoverSkeletonGrid() {
 
 export default function DiscoverPage() {
   const { user, loading: authLoading } = useAuth();
+  const { data: userBooks } = useUserBooks(user?.id ?? null);
   const navigate = useNavigate();
   const { openBook: openBookDetail } = useBookDetailNavigation();
   const { registerBookToast, errorToast } = useToast();
@@ -172,7 +175,7 @@ export default function DiscoverPage() {
               },
             },
       );
-      if (isMobileViewport) {
+      if (isMobileViewport && userBookId) {
         openBookDetail(userBookId);
       }
     } catch {
@@ -197,6 +200,7 @@ export default function DiscoverPage() {
       }
     >
       <div className="space-y-6">
+        {!user ? <GuestModeBanner bookCount={userBooks.length} /> : null}
         <section className="space-y-4">
           <div>
             <h1 className="typo-heading-md text-text-primary">도서 추천</h1>
