@@ -508,20 +508,85 @@ async function fetchData4LibraryJson(endpoint, params) {
   }
 }
 
+const POPULAR_POOL_SIZE = 100;
+const POPULAR_POOL_CACHE_KEY = "popular_pool:100";
+
+function mapPopularDocs(rawDocs, fallbackKdc = "") {
+  const seen = new Set();
+  const mapped = [];
+
+  for (let index = 0; index < rawDocs.length; index += 1) {
+    const entry = rawDocs[index];
+    const doc = entry?.doc ?? entry;
+    if (!doc || typeof doc !== "object") continue;
+
+    const title = String(doc.bookname ?? "").trim();
+    if (!title) continue;
+
+    const isbn13 = extractIsbn13(String(doc.isbn13 ?? ""));
+    const dedupeKey = isbn13 || title.toLowerCase();
+    if (seen.has(dedupeKey)) continue;
+    seen.add(dedupeKey);
+
+    const mappedKdc = resolveKdcFromClassNo(doc.class_no, fallbackKdc);
+    const rankNum = Number(doc.ranking);
+    const loanNum = Number(doc.loan_count);
+
+    mapped.push({
+      rank: Number.isFinite(rankNum) && rankNum > 0 ? rankNum : index + 1,
+      title,
+      author: cleanAuthor(doc.authors),
+      publisher: String(doc.publisher ?? "").trim(),
+      isbn13,
+      image: String(doc.bookImageURL ?? "").trim(),
+      kdcCode: mappedKdc?.kdcCode ?? "",
+      genre: mappedKdc?.genre ?? "기타",
+      loanCount: Number.isFinite(loanNum) && loanNum >= 0 ? loanNum : 0,
+    });
+  }
+
+  return mapped;
+}
+
+function mapRecommendedDocs(rawDocs, defaultReason) {
+  const seen = new Set();
+  const result = [];
+
+  for (const doc of rawDocs) {
+    if (!doc || typeof doc !== "object") continue;
+    const title = String(doc.bookname ?? "").trim();
+    if (!title) continue;
+
+    const isbn13 = extractIsbn13(String(doc.isbn13 ?? ""));
+    const dedupeKey = isbn13 || title.toLowerCase();
+    if (seen.has(dedupeKey)) continue;
+    seen.add(dedupeKey);
+
+    const mappedKdc = resolveKdcFromClassNo(doc.class_no);
+    const diff = Number(doc.difference);
+    const reason =
+      Number.isFinite(diff) && diff > 0
+        ? `대출 순위 ${diff}계단 급상승`
+        : defaultReason;
+
+    result.push({
+      title,
+      author: cleanAuthor(doc.authors),
+      publisher: String(doc.publisher ?? "").trim(),
+      isbn13,
+      image: String(doc.bookImageURL ?? "").trim(),
+      kdcCode: mappedKdc?.kdcCode ?? "",
+      genre: mappedKdc?.genre ?? "기타",
+      reason,
+    });
+  }
+
+  return result;
+}
+
 discoverRoute.get("/books/popular", async (req, res) => {
   const kdc = normalizeKdcFilter(req.query.kdc);
   const pageSize = parsePageSize(req.query.pageSize);
-  const cacheKey = `popular:${kdc || "all"}:${pageSize}`;
-
-  const cached = getCached(listCache, cacheKey);
-  if (cached) {
-    recordExternalApiCall({
-      provider: "data4library",
-      endpoint: "loanItemSrch",
-      cached: true,
-    });
-    return res.json(cached);
-  }
 
   const authKey = process.env.DATA4LIBRARY_API_KEY?.trim();
   if (!authKey) {
@@ -529,49 +594,40 @@ discoverRoute.get("/books/popular", async (req, res) => {
   }
 
   try {
-    const result = await fetchData4LibraryJson("loanItemSrch", {
-      authKey,
-      pageNo: 1,
-      pageSize,
-      kdc: kdc || undefined,
-    });
+    let pool = getCached(listCache, POPULAR_POOL_CACHE_KEY);
+    if (pool) {
+      recordExternalApiCall({
+        provider: "data4library",
+        endpoint: "loanItemSrch",
+        cached: true,
+      });
+    } else {
+      const result = await fetchData4LibraryJson("loanItemSrch", {
+        authKey,
+        pageNo: 1,
+        pageSize: POPULAR_POOL_SIZE,
+      });
 
-    if (!result.ok) {
-      return res.json(buildDemoPopularResponse(kdc, pageSize));
+      if (!result.ok) {
+        return res.json(buildDemoPopularResponse(kdc, pageSize));
+      }
+
+      const docs = toArray(result.data?.response?.docs);
+      pool = mapPopularDocs(docs);
+      setCached(listCache, POPULAR_POOL_CACHE_KEY, pool, LIST_CACHE_TTL_MS);
     }
 
-    const docs = toArray(result.data?.response?.docs);
-    const items = docs
-      .map((entry, index) => {
-        const doc = entry?.doc ?? entry;
-        if (!doc || typeof doc !== "object") return null;
+    const filtered = kdc ? pool.filter((item) => item.kdcCode === kdc) : pool;
+    const items = filtered.slice(0, pageSize).map((item, index) => ({
+      ...item,
+      rank: index + 1,
+    }));
 
-        const mappedKdc = resolveKdcFromClassNo(doc.class_no, kdc);
-        const rankNum = Number(doc.ranking);
-        const loanNum = Number(doc.loan_count);
-
-        return {
-          rank: Number.isFinite(rankNum) && rankNum > 0 ? rankNum : index + 1,
-          title: String(doc.bookname ?? "").trim(),
-          author: cleanAuthor(doc.authors),
-          publisher: String(doc.publisher ?? "").trim(),
-          isbn13: extractIsbn13(String(doc.isbn13 ?? "")),
-          image: String(doc.bookImageURL ?? "").trim(),
-          kdcCode: mappedKdc?.kdcCode ?? "",
-          genre: mappedKdc?.genre ?? "기타",
-          loanCount: Number.isFinite(loanNum) && loanNum >= 0 ? loanNum : 0,
-        };
-      })
-      .filter((item) => item && item.title);
-
-    const payload = {
+    return res.json({
       mode: "live",
       kdc: kdc || null,
       items,
-    };
-
-    setCached(listCache, cacheKey, payload, LIST_CACHE_TTL_MS);
-    return res.json(payload);
+    });
   } catch (err) {
     console.warn(
       "[discoverRoute] popular fallback to demo:",
@@ -586,17 +642,6 @@ discoverRoute.get("/books/recommended", async (req, res) => {
   const isbn = extractIsbn13(
     typeof req.query.isbn === "string" ? req.query.isbn : "",
   );
-  const cacheKey = `recommended:${kdc || "all"}:${isbn || "hot"}`;
-
-  const cached = getCached(listCache, cacheKey);
-  if (cached) {
-    recordExternalApiCall({
-      provider: "data4library",
-      endpoint: "loanItemSrch",
-      cached: true,
-    });
-    return res.json(cached);
-  }
 
   const authKey = process.env.DATA4LIBRARY_API_KEY?.trim();
   if (!authKey) {
@@ -604,61 +649,65 @@ discoverRoute.get("/books/recommended", async (req, res) => {
   }
 
   try {
-    let rawDocs = [];
-    let defaultReason = "최근 도서관 대출 급상승 도서";
+    let mapped = null;
 
     if (isbn) {
-      const result = await fetchData4LibraryJson("recommandList", {
-        authKey,
-        isbn13: isbn,
-      });
-      if (!result.ok) {
-        return res.json(buildDemoRecommendedResponse(kdc));
-      }
-      rawDocs = toArray(result.data?.response?.docs).map(
-        (entry) => entry?.book ?? entry?.doc ?? entry,
-      );
-      defaultReason = "선택한 도서와 함께 많이 읽힌 추천 도서";
-    } else {
-      const result = await fetchData4LibraryJson("hotTrend", {
-        authKey,
-        searchDt: getYesterdayKstDateString(),
-      });
-      if (!result.ok) {
-        return res.json(buildDemoRecommendedResponse(kdc));
-      }
-      const results = toArray(result.data?.response?.results);
-      for (const group of results) {
-        const inner = group?.result ?? group;
-        const docs = toArray(inner?.docs);
-        for (const entry of docs) {
-          rawDocs.push(entry?.doc ?? entry);
+      const isbnCacheKey = `recommended_isbn:${isbn}`;
+      mapped = getCached(listCache, isbnCacheKey);
+      if (mapped) {
+        recordExternalApiCall({
+          provider: "data4library",
+          endpoint: "recommandList",
+          cached: true,
+        });
+      } else {
+        const result = await fetchData4LibraryJson("recommandList", {
+          authKey,
+          isbn13: isbn,
+        });
+        if (!result.ok) {
+          return res.json(buildDemoRecommendedResponse(kdc));
         }
+        const rawDocs = toArray(result.data?.response?.docs).map(
+          (entry) => entry?.book ?? entry?.doc ?? entry,
+        );
+        mapped = mapRecommendedDocs(
+          rawDocs,
+          "선택한 도서와 함께 많이 읽힌 추천 도서",
+        );
+        setCached(listCache, isbnCacheKey, mapped, LIST_CACHE_TTL_MS);
+      }
+    } else {
+      const yesterday = getYesterdayKstDateString();
+      const hotTrendCacheKey = `hot_trend:${yesterday}`;
+      mapped = getCached(listCache, hotTrendCacheKey);
+      if (mapped) {
+        recordExternalApiCall({
+          provider: "data4library",
+          endpoint: "hotTrend",
+          cached: true,
+        });
+      } else {
+        const result = await fetchData4LibraryJson("hotTrend", {
+          authKey,
+          searchDt: yesterday,
+        });
+        if (!result.ok) {
+          return res.json(buildDemoRecommendedResponse(kdc));
+        }
+        const rawDocs = [];
+        const results = toArray(result.data?.response?.results);
+        for (const group of results) {
+          const inner = group?.result ?? group;
+          const docs = toArray(inner?.docs);
+          for (const entry of docs) {
+            rawDocs.push(entry?.doc ?? entry);
+          }
+        }
+        mapped = mapRecommendedDocs(rawDocs, "최근 도서관 대출 급상승 도서");
+        setCached(listCache, hotTrendCacheKey, mapped, LIST_CACHE_TTL_MS);
       }
     }
-
-    const mapped = rawDocs
-      .map((doc) => {
-        if (!doc || typeof doc !== "object") return null;
-        const mappedKdc = resolveKdcFromClassNo(doc.class_no);
-        const diff = Number(doc.difference);
-        const reason =
-          Number.isFinite(diff) && diff > 0
-            ? `대출 순위 ${diff}계단 급상승`
-            : defaultReason;
-
-        return {
-          title: String(doc.bookname ?? "").trim(),
-          author: cleanAuthor(doc.authors),
-          publisher: String(doc.publisher ?? "").trim(),
-          isbn13: extractIsbn13(String(doc.isbn13 ?? "")),
-          image: String(doc.bookImageURL ?? "").trim(),
-          kdcCode: mappedKdc?.kdcCode ?? "",
-          genre: mappedKdc?.genre ?? "기타",
-          reason,
-        };
-      })
-      .filter((item) => item && item.title);
 
     const filtered = kdc
       ? mapped.filter((item) => item.kdcCode === kdc)
@@ -669,14 +718,11 @@ discoverRoute.get("/books/recommended", async (req, res) => {
       ...item,
     }));
 
-    const payload = {
+    return res.json({
       mode: "live",
       kdc: kdc || null,
       items,
-    };
-
-    setCached(listCache, cacheKey, payload, LIST_CACHE_TTL_MS);
-    return res.json(payload);
+    });
   } catch (err) {
     console.warn(
       "[discoverRoute] recommended fallback to demo:",

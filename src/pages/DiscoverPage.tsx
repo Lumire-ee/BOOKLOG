@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { AlertCircle, BookOpen, BookPlus, Flame, Sparkles } from "lucide-react";
 import StateFallback from "@/components/StateFallback";
@@ -145,7 +145,8 @@ export default function DiscoverPage() {
         ? fetchPopularBooks(kdcParam, signal)
         : fetchRecommendedBooks(kdcParam, undefined, signal);
     },
-    staleTime: 60_000,
+    placeholderData: keepPreviousData,
+    staleTime: 10 * 60 * 1000,
   });
 
   async function handleLogout() {
