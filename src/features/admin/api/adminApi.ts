@@ -158,6 +158,78 @@ export type AdminLogsResponse = {
   audits: AdminAuditLogItem[];
 };
 
+export type AdminApiProviderMetric = {
+  provider: string;
+  label: string;
+  dailyLimitHint: number | null;
+  total: number;
+  today: number;
+  last5m: number;
+  last1h: number;
+  errors: number;
+  cacheHits: number;
+  cacheHitsToday: number;
+};
+
+export type AdminApiEndpointMetric = {
+  provider: string;
+  providerLabel: string;
+  endpoint: string;
+  total: number;
+  today: number;
+  last5m: number;
+  last1h: number;
+  success: number;
+  errors: number;
+  cacheHits: number;
+  cacheHitsToday: number;
+  avgLatencyMs: number;
+  lastStatus: number | null;
+  lastCalledAt: string | null;
+};
+
+export type AdminRouteMetric = {
+  method: string;
+  path: string;
+  total: number;
+  today: number;
+  last5m: number;
+  status2xx: number;
+  status4xx: number;
+  status5xx: number;
+  avgLatencyMs: number;
+  lastCalledAt: string | null;
+};
+
+export type AdminMetricsTimelinePoint = {
+  minuteKey: string;
+  label: string;
+  externalCalls: number;
+  cacheHits: number;
+  errors: number;
+  routeRequests: number;
+};
+
+export type AdminApiMetricsResponse = {
+  startedAt: string;
+  collectedAt: string;
+  todayDateKst: string;
+  summary: {
+    totalExternal: number;
+    todayExternal: number;
+    last5mExternal: number;
+    totalErrors: number;
+    errorRate: number;
+    totalCacheHits: number;
+    todayCacheHits: number;
+    cacheHitRate: number;
+  };
+  providers: AdminApiProviderMetric[];
+  endpoints: AdminApiEndpointMetric[];
+  routes: AdminRouteMetric[];
+  timeline: AdminMetricsTimelinePoint[];
+};
+
 async function getAuthHeaders(): Promise<Record<string, string>> {
   const { data, error } = await supabase.auth.getSession();
   if (error) throw error;
@@ -290,5 +362,16 @@ export function fetchAdminLogs(): Promise<AdminLogsResponse> {
     "/api/admin/logs",
     { method: "GET" },
     "Fetch admin logs",
+  );
+}
+
+export function fetchAdminMetrics(
+  windowMinutes = 30,
+): Promise<AdminApiMetricsResponse> {
+  const params = new URLSearchParams({ windowMinutes: String(windowMinutes) });
+  return adminFetchJson<AdminApiMetricsResponse>(
+    `/api/admin/metrics?${params.toString()}`,
+    { method: "GET" },
+    "Fetch admin API metrics",
   );
 }

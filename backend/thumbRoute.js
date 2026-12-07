@@ -1,5 +1,6 @@
 import express from "express";
 import crypto from "crypto";
+import { recordExternalApiCall } from "./apiMetricsStore.js";
 import { getSupabaseAdmin } from "./supabaseAdmin.js";
 
 export const thumbRoute = express.Router();
@@ -67,7 +68,10 @@ function syncBookThumbnailToStorage(originalSrc, publicUrl) {
     .then(({ error }) => {
       if (error) {
         syncedThumbUrls.delete(originalSrc);
-        console.warn("[thumbRoute] book thumbnail sync warning:", error.message);
+        console.warn(
+          "[thumbRoute] book thumbnail sync warning:",
+          error.message,
+        );
       }
     })
     .catch((err) => {
@@ -115,13 +119,22 @@ async function fetchWithValidatedRedirects(initialUrl) {
   let currentUrl = initialUrl;
 
   for (let hop = 0; hop <= MAX_REDIRECT_HOPS; hop += 1) {
+    const startedAt = Date.now();
     const response = await fetch(currentUrl, {
       redirect: "manual",
       signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
       headers: {
-        accept: "image/avif,image/webp,image/png,image/jpeg,image/gif,*/*;q=0.5",
+        accept:
+          "image/avif,image/webp,image/png,image/jpeg,image/gif,*/*;q=0.5",
         "user-agent": "BookLogThumbProxy/1.0",
       },
+    });
+    recordExternalApiCall({
+      provider: "thumb_cdn",
+      endpoint: "thumb_fetch",
+      ok: response.status < 400,
+      status: response.status,
+      latencyMs: Date.now() - startedAt,
     });
 
     if (response.status >= 300 && response.status < 400) {
@@ -184,12 +197,16 @@ async function resolveOrCacheThumb(allowedSrc, storagePath) {
   const bucket = supabaseAdmin.storage.from(THUMB_BUCKET);
 
   try {
-    const { data: exists, error: existsError } = await bucket.exists(storagePath);
+    const { data: exists, error: existsError } =
+      await bucket.exists(storagePath);
     if (!existsError && exists) {
       return bucket.getPublicUrl(storagePath).data.publicUrl;
     }
     if (existsError) {
-      console.warn("[thumbRoute] storage exists check warning:", existsError.message);
+      console.warn(
+        "[thumbRoute] storage exists check warning:",
+        existsError.message,
+      );
     }
   } catch (err) {
     console.warn("[thumbRoute] storage exists check failed:", err);
@@ -198,7 +215,9 @@ async function resolveOrCacheThumb(allowedSrc, storagePath) {
   const upstream = await fetchWithValidatedRedirects(allowedSrc);
 
   if (!upstream.ok) {
-    throw Object.assign(new Error(`upstream_${upstream.status}`), { status: 502 });
+    throw Object.assign(new Error(`upstream_${upstream.status}`), {
+      status: 502,
+    });
   }
 
   const rawContentType = upstream.headers.get("content-type") || "";
@@ -226,7 +245,9 @@ thumbRoute.get("/thumb", async (req, res) => {
   const src = req.query.src;
 
   if (!src || typeof src !== "string") {
-    return res.status(400).json({ code: "invalid_src", error: "src query is required" });
+    return res
+      .status(400)
+      .json({ code: "invalid_src", error: "src query is required" });
   }
 
   // 이미 자체 Supabase Storage 공개 URL인 경우 즉시 리다이렉트(구버전 프론트 하위 호환)
@@ -239,7 +260,9 @@ thumbRoute.get("/thumb", async (req, res) => {
   try {
     allowedSrc = assertAllowedSrc(src);
   } catch {
-    return res.status(400).json({ code: "invalid_src", error: "Invalid thumbnail source" });
+    return res
+      .status(400)
+      .json({ code: "invalid_src", error: "Invalid thumbnail source" });
   }
 
   const storagePath = makeThumbPath(allowedSrc);
@@ -259,10 +282,18 @@ thumbRoute.get("/thumb", async (req, res) => {
     return res.redirect(302, publicUrl);
   } catch (err) {
     if (err?.name === "TimeoutError") {
-      return res.status(504).json({ code: "upstream_timeout", error: "Thumbnail request timed out" });
+      return res
+        .status(504)
+        .json({
+          code: "upstream_timeout",
+          error: "Thumbnail request timed out",
+        });
     }
     const status = typeof err?.status === "number" ? err.status : 502;
-    const message = status === 500 ? "Thumbnail storage failed" : "Failed to load thumbnail";
-    return res.status(status).json({ code: err?.message || "thumb_error", error: message });
+    const message =
+      status === 500 ? "Thumbnail storage failed" : "Failed to load thumbnail";
+    return res
+      .status(status)
+      .json({ code: err?.message || "thumb_error", error: message });
   }
 });

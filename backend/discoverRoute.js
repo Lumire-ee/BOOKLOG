@@ -1,4 +1,5 @@
 import express from "express";
+import { recordExternalApiCall } from "./apiMetricsStore.js";
 import { getSupabaseAdmin } from "./supabaseAdmin.js";
 import { requireAuth } from "./middleware/requireAuth.js";
 
@@ -16,16 +17,16 @@ const MAX_DESCRIPTION_LENGTH = 2000;
 const DEMO_NOTICE = "도서관 정보나루 API 승인 대기 중 (샘플 데이터)";
 
 export const KDC_GENRE_MAP = Object.freeze({
-  "0": "총류",
-  "1": "철학",
-  "2": "종교",
-  "3": "사회과학",
-  "4": "자연과학",
-  "5": "기술과학",
-  "6": "예술",
-  "7": "언어",
-  "8": "문학",
-  "9": "역사",
+  0: "총류",
+  1: "철학",
+  2: "종교",
+  3: "사회과학",
+  4: "자연과학",
+  5: "기술과학",
+  6: "예술",
+  7: "언어",
+  8: "문학",
+  9: "역사",
 });
 
 /** @type {Map<string, { expiresAt: number, value: unknown }>} */
@@ -453,23 +454,58 @@ async function fetchData4LibraryJson(endpoint, params) {
   }
   url.searchParams.set("format", "json");
 
-  const response = await fetch(url, {
-    signal: AbortSignal.timeout(EXTERNAL_TIMEOUT_MS),
-  });
-  if (!response.ok) {
-    return { ok: false, reason: `http_${response.status}`, data: null };
-  }
+  const startedAt = Date.now();
+  try {
+    const response = await fetch(url, {
+      signal: AbortSignal.timeout(EXTERNAL_TIMEOUT_MS),
+    });
+    const latencyMs = Date.now() - startedAt;
 
-  const data = await response.json();
-  if (data?.response?.error) {
-    return {
+    if (!response.ok) {
+      recordExternalApiCall({
+        provider: "data4library",
+        endpoint,
+        ok: false,
+        status: response.status,
+        latencyMs,
+      });
+      return { ok: false, reason: `http_${response.status}`, data: null };
+    }
+
+    const data = await response.json();
+    if (data?.response?.error) {
+      recordExternalApiCall({
+        provider: "data4library",
+        endpoint,
+        ok: false,
+        status: response.status,
+        latencyMs,
+      });
+      return {
+        ok: false,
+        reason: String(data.response.errCode || data.response.error),
+        data,
+      };
+    }
+
+    recordExternalApiCall({
+      provider: "data4library",
+      endpoint,
+      ok: true,
+      status: response.status,
+      latencyMs,
+    });
+    return { ok: true, reason: null, data };
+  } catch (err) {
+    recordExternalApiCall({
+      provider: "data4library",
+      endpoint,
       ok: false,
-      reason: String(data.response.errCode || data.response.error),
-      data,
-    };
+      status: null,
+      latencyMs: Date.now() - startedAt,
+    });
+    throw err;
   }
-
-  return { ok: true, reason: null, data };
 }
 
 discoverRoute.get("/books/popular", async (req, res) => {
@@ -479,6 +515,11 @@ discoverRoute.get("/books/popular", async (req, res) => {
 
   const cached = getCached(listCache, cacheKey);
   if (cached) {
+    recordExternalApiCall({
+      provider: "data4library",
+      endpoint: "loanItemSrch",
+      cached: true,
+    });
     return res.json(cached);
   }
 
@@ -532,18 +573,28 @@ discoverRoute.get("/books/popular", async (req, res) => {
     setCached(listCache, cacheKey, payload, LIST_CACHE_TTL_MS);
     return res.json(payload);
   } catch (err) {
-    console.warn("[discoverRoute] popular fallback to demo:", err?.message || err);
+    console.warn(
+      "[discoverRoute] popular fallback to demo:",
+      err?.message || err,
+    );
     return res.json(buildDemoPopularResponse(kdc, pageSize));
   }
 });
 
 discoverRoute.get("/books/recommended", async (req, res) => {
   const kdc = normalizeKdcFilter(req.query.kdc);
-  const isbn = extractIsbn13(typeof req.query.isbn === "string" ? req.query.isbn : "");
+  const isbn = extractIsbn13(
+    typeof req.query.isbn === "string" ? req.query.isbn : "",
+  );
   const cacheKey = `recommended:${kdc || "all"}:${isbn || "hot"}`;
 
   const cached = getCached(listCache, cacheKey);
   if (cached) {
+    recordExternalApiCall({
+      provider: "data4library",
+      endpoint: "loanItemSrch",
+      cached: true,
+    });
     return res.json(cached);
   }
 
@@ -627,7 +678,10 @@ discoverRoute.get("/books/recommended", async (req, res) => {
     setCached(listCache, cacheKey, payload, LIST_CACHE_TTL_MS);
     return res.json(payload);
   } catch (err) {
-    console.warn("[discoverRoute] recommended fallback to demo:", err?.message || err);
+    console.warn(
+      "[discoverRoute] recommended fallback to demo:",
+      err?.message || err,
+    );
     return res.json(buildDemoRecommendedResponse(kdc));
   }
 });
@@ -715,7 +769,10 @@ discoverRoute.get("/books/genres", async (req, res) => {
         });
       }
     } catch (err) {
-      console.warn(`[discoverRoute] srchDtlList failed for ${isbn}:`, err?.message || err);
+      console.warn(
+        `[discoverRoute] srchDtlList failed for ${isbn}:`,
+        err?.message || err,
+      );
       fallbackToDemo = true;
       genres[isbn] = null;
     }
@@ -740,7 +797,10 @@ function isMissingColumnError(error) {
   return error.code === "42703" || error.code === "PGRST204";
 }
 
-async function persistBookMetadataByIsbn(isbn, { kdcCode, genre, description }) {
+async function persistBookMetadataByIsbn(
+  isbn,
+  { kdcCode, genre, description },
+) {
   try {
     const supabaseAdmin = getSupabaseAdmin();
     const { data: rows, error: selectError } = await supabaseAdmin
@@ -766,7 +826,10 @@ async function persistBookMetadataByIsbn(isbn, { kdcCode, genre, description }) 
       const updatePayload = {};
       if (kdcCode) updatePayload.kdc_code = kdcCode;
       if (genre) updatePayload.genre = genre;
-      if (description && (!row.description || !String(row.description).trim())) {
+      if (
+        description &&
+        (!row.description || !String(row.description).trim())
+      ) {
         updatePayload.description = description;
       }
 
@@ -807,8 +870,7 @@ discoverRoute.post("/books/enrich", requireAuth, async (req, res) => {
 
   const userBookId =
     typeof body.userBookId === "string" ? body.userBookId.trim() : "";
-  const isbn =
-    typeof body.isbn === "string" ? extractIsbn13(body.isbn) : "";
+  const isbn = typeof body.isbn === "string" ? extractIsbn13(body.isbn) : "";
 
   if (!userBookId && !isbn) {
     return res.status(400).json({
@@ -854,7 +916,10 @@ discoverRoute.post("/books/enrich", requireAuth, async (req, res) => {
             error: "User book not found",
           });
         }
-        console.error("[discoverRoute] POST /books/enrich lookup error:", lookupError);
+        console.error(
+          "[discoverRoute] POST /books/enrich lookup error:",
+          lookupError,
+        );
         return res.status(500).json({
           code: "database_error",
           error: "Database operation failed",
@@ -871,7 +936,10 @@ discoverRoute.post("/books/enrich", requireAuth, async (req, res) => {
         .limit(1);
 
       if (lookupError) {
-        console.error("[discoverRoute] POST /books/enrich isbn lookup error:", lookupError);
+        console.error(
+          "[discoverRoute] POST /books/enrich isbn lookup error:",
+          lookupError,
+        );
         return res.status(500).json({
           code: "database_error",
           error: "Database operation failed",
@@ -911,7 +979,10 @@ discoverRoute.post("/books/enrich", requireAuth, async (req, res) => {
           skipped: "columns_not_ready",
         });
       }
-      console.error("[discoverRoute] POST /books/enrich update error:", updateError);
+      console.error(
+        "[discoverRoute] POST /books/enrich update error:",
+        updateError,
+      );
       return res.status(500).json({
         code: "database_error",
         error: "Failed to enrich book metadata",
