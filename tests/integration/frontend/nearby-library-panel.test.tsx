@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
@@ -132,6 +132,70 @@ describe("MSW 기반 프론트엔드 통합 테스트", () => {
         "도서관 API 인증키가 활성화되지 않았습니다.",
       );
     });
+  });
+
+  it("NearbyLibraryPanel(manual): 버튼 클릭 전에는 API를 호출하지 않고, 클릭 시 limit=3으로 조회해 결과를 표시한다", async () => {
+    let requestCount = 0;
+    let capturedLimit: string | null = null;
+
+    server.use(
+      http.get("*/api/libraries/nearby", ({ request }) => {
+        requestCount += 1;
+        capturedLimit = new URL(request.url).searchParams.get("limit");
+        return HttpResponse.json({
+          mode: "live",
+          isbn13: "9788937460777",
+          regionLabel: "서울특별시 강남구",
+          asOf: "대출 가능 여부는 전일 기준입니다.",
+          libraries: [
+            {
+              libCode: "111001",
+              libName: "강남구립도서관",
+              address: "서울특별시 강남구 테헤란로 1",
+              latitude: 37.5,
+              longitude: 127.03,
+              tel: "02-000-0000",
+              operatingTime: null,
+              closed: "매주 월요일",
+              distanceMeters: 420,
+              hasBook: true,
+              loanAvailable: true,
+              shelfLocation: null,
+              callNumber: null,
+              homepage: null,
+            },
+          ],
+        });
+      }),
+    );
+
+    const Wrapper = createWrapper();
+    render(
+      <Wrapper>
+        <NearbyLibraryPanel
+          book={SAMPLE_BOOK}
+          enabled
+          coords={{ lat: 37.5, lng: 127.03 }}
+          geoStatus="ready"
+          geoError={null}
+          triggerMode="manual"
+        />
+      </Wrapper>,
+    );
+
+    const triggerButton = screen.getByRole("button", {
+      name: "근처 도서관 소장 확인",
+    });
+    expect(triggerButton).toBeInTheDocument();
+    expect(requestCount).toBe(0);
+
+    fireEvent.click(triggerButton);
+
+    await waitFor(() => {
+      expect(screen.getByText("강남구립도서관")).toBeInTheDocument();
+    });
+    expect(requestCount).toBe(1);
+    expect(capturedLimit).toBe("3");
   });
 
   it("discoverApi: fetchPopularBooks가 kdc 쿼리 파라미터와 함께 MSW 모킹 응답을 정상 파싱한다", async () => {

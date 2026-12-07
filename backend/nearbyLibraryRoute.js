@@ -4,9 +4,10 @@ import { recordExternalApiCall } from "./apiMetricsStore.js";
 export const nearbyLibraryRoute = express.Router();
 
 const EXTERNAL_TIMEOUT_MS = 6_000;
-const CACHE_TTL_MS = 10 * 60 * 1000; // 10분
+const CACHE_TTL_MS = 3 * 60 * 60 * 1000; // 3시간 (대출 가능 여부는 전일 기준)
+const CALL_INFO_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24시간 (청구기호·자료위치는 거의 불변)
 const MAX_CACHE_ENTRIES = 500;
-const DEFAULT_LIMIT = 5;
+const DEFAULT_LIMIT = 3;
 const MAX_LIMIT = 10;
 const MIN_RADIUS_KM = 1;
 const MAX_RADIUS_KM = 50;
@@ -77,13 +78,13 @@ function getCached(key) {
   return entry.value;
 }
 
-function setCached(key, value) {
+function setCached(key, value, ttlMs = CACHE_TTL_MS) {
   if (responseCache.size >= MAX_CACHE_ENTRIES) {
     const oldestKey = responseCache.keys().next().value;
     if (oldestKey !== undefined) responseCache.delete(oldestKey);
   }
   responseCache.set(key, {
-    expiresAt: Date.now() + CACHE_TTL_MS,
+    expiresAt: Date.now() + ttlMs,
     value,
   });
 }
@@ -91,7 +92,8 @@ function setCached(key, value) {
 function normalizeOptionalString(value) {
   if (value === null || value === undefined) return null;
   const trimmed = String(value).trim();
-  return trimmed.length > 0 ? trimmed : null;
+  if (trimmed.length === 0 || trimmed === "-") return null;
+  return trimmed;
 }
 
 function parseOptionalRadiusKm(raw) {
@@ -101,51 +103,6 @@ function parseOptionalRadiusKm(raw) {
   const parsed = Number(text);
   if (!Number.isFinite(parsed) || parsed <= 0) return null;
   return Math.min(Math.max(parsed, MIN_RADIUS_KM), MAX_RADIUS_KM);
-}
-
-function extractFirstCallInfo(rawCallNumbers) {
-  if (!rawCallNumbers) return null;
-
-  const candidates = [];
-  if (Array.isArray(rawCallNumbers)) {
-    for (const entry of rawCallNumbers) {
-      if (!entry || typeof entry !== "object") continue;
-      if (Array.isArray(entry.callNumber)) {
-        candidates.push(...entry.callNumber);
-      } else if (entry.callNumber && typeof entry.callNumber === "object") {
-        candidates.push(entry.callNumber);
-      } else {
-        candidates.push(entry);
-      }
-    }
-  } else if (typeof rawCallNumbers === "object") {
-    if (Array.isArray(rawCallNumbers.callNumber)) {
-      candidates.push(...rawCallNumbers.callNumber);
-    } else if (
-      rawCallNumbers.callNumber &&
-      typeof rawCallNumbers.callNumber === "object"
-    ) {
-      candidates.push(rawCallNumbers.callNumber);
-    } else {
-      candidates.push(rawCallNumbers);
-    }
-  }
-
-  const validCandidates = candidates.filter(
-    (item) => item && typeof item === "object",
-  );
-  if (validCandidates.length === 0) return null;
-
-  return (
-    validCandidates.find(
-      (item) =>
-        normalizeOptionalString(item.callNumber) ||
-        normalizeOptionalString(item.book_code) ||
-        normalizeOptionalString(item.separate_shelf_code) ||
-        normalizeOptionalString(item.shelf_loc_name) ||
-        normalizeOptionalString(item.separate_shelf_name),
-    ) ?? validCandidates[0]
-  );
 }
 
 function extractIsbn13(raw) {
@@ -258,11 +215,15 @@ async function resolveRegionByKakao(lat, lng) {
 }
 
 async function fetchLibrariesHoldingBook(authKey, isbn13, regionCode) {
+  const libCacheKey = `libSrch:${isbn13}:${regionCode}`;
+  const cachedLibs = getCached(libCacheKey);
+  if (cachedLibs) return cachedLibs;
+
   const url = new URL("http://data4library.kr/api/libSrchByBook");
   url.searchParams.set("authKey", authKey);
   url.searchParams.set("isbn", isbn13);
   url.searchParams.set("region", regionCode);
-  url.searchParams.set("pageSize", "100");
+  url.searchParams.set("pageSize", "500");
   url.searchParams.set("format", "json");
 
   const startedAt = Date.now();
@@ -299,9 +260,57 @@ async function fetchLibrariesHoldingBook(authKey, isbn13, regionCode) {
   }
   const rawLibs = data?.response?.libs;
   const libs = Array.isArray(rawLibs) ? rawLibs : rawLibs ? [rawLibs] : [];
-  return libs
+  const filtered = libs
     .map((entry) => entry?.lib ?? entry)
     .filter((lib) => lib && lib.libCode && lib.latitude && lib.longitude);
+
+  setCached(libCacheKey, filtered);
+  return filtered;
+}
+
+function extractFirstCallInfo(rawCallNumbers) {
+  if (!rawCallNumbers) return null;
+
+  const candidates = [];
+  if (Array.isArray(rawCallNumbers)) {
+    for (const entry of rawCallNumbers) {
+      if (!entry || typeof entry !== "object") continue;
+      if (Array.isArray(entry.callNumber)) {
+        candidates.push(...entry.callNumber);
+      } else if (entry.callNumber && typeof entry.callNumber === "object") {
+        candidates.push(entry.callNumber);
+      } else {
+        candidates.push(entry);
+      }
+    }
+  } else if (typeof rawCallNumbers === "object") {
+    if (Array.isArray(rawCallNumbers.callNumber)) {
+      candidates.push(...rawCallNumbers.callNumber);
+    } else if (
+      rawCallNumbers.callNumber &&
+      typeof rawCallNumbers.callNumber === "object"
+    ) {
+      candidates.push(rawCallNumbers.callNumber);
+    } else {
+      candidates.push(rawCallNumbers);
+    }
+  }
+
+  const validCandidates = candidates.filter(
+    (item) => item && typeof item === "object",
+  );
+  if (validCandidates.length === 0) return null;
+
+  return (
+    validCandidates.find(
+      (item) =>
+        normalizeOptionalString(item.callNumber) ||
+        normalizeOptionalString(item.book_code) ||
+        normalizeOptionalString(item.separate_shelf_code) ||
+        normalizeOptionalString(item.shelf_loc_name) ||
+        normalizeOptionalString(item.separate_shelf_name),
+    ) ?? validCandidates[0]
+  );
 }
 
 async function fetchBookExist(authKey, libCode, isbn13) {
@@ -335,9 +344,14 @@ async function fetchBookExist(authKey, libCode, isbn13) {
 }
 
 async function fetchHoldingCallInfo(authKey, libCode, isbn13) {
+  const cacheKey = `itemSrch:${libCode}:${isbn13}`;
+  const cached = getCached(cacheKey);
+  if (cached !== null) return cached;
+
   const url = new URL("http://data4library.kr/api/itemSrch");
   url.searchParams.set("authKey", authKey);
   url.searchParams.set("libCode", String(libCode));
+  url.searchParams.set("type", "ALL");
   url.searchParams.set("isbn13", isbn13);
   url.searchParams.set("pageSize", "5");
   url.searchParams.set("format", "json");
@@ -356,6 +370,8 @@ async function fetchHoldingCallInfo(authKey, libCode, isbn13) {
   if (!response.ok) return null;
 
   const data = await response.json();
+  if (data?.response?.error) return null;
+
   const rawDocs = data?.response?.docs;
   const firstEntry = Array.isArray(rawDocs) ? rawDocs[0] : rawDocs;
   const firstDoc = firstEntry?.doc ?? firstEntry;
@@ -382,7 +398,9 @@ async function fetchHoldingCallInfo(authKey, libCode, isbn13) {
     normalizeOptionalString(firstCall?.separate_shelf_name) ||
     null;
 
-  return { callNumber, shelfLocation };
+  const result = { callNumber, shelfLocation };
+  setCached(cacheKey, result, CALL_INFO_CACHE_TTL_MS);
+  return result;
 }
 
 function buildDemoLibraries(isbn13, lat, lng, limit, radiusKm = null) {
@@ -538,11 +556,17 @@ nearbyLibraryRoute.get("/libraries/nearby", async (req, res) => {
       // 역지오코딩 실패 시 기본 라벨 유지
     }
 
+    const allDemo = buildDemoLibraries(isbn13, lat, lng, MAX_LIMIT, null);
+    const totalWithin5km = allDemo.filter(
+      (lib) => lib.distanceMeters <= 5_000,
+    ).length;
+
     return res.json({
       mode: "demo",
       isbn13,
       regionLabel,
       asOf: "테스트 데모 데이터 (DATA4LIBRARY_API_KEY 미설정)",
+      totalWithin5km,
       libraries: buildDemoLibraries(isbn13, lat, lng, limit, radiusKm),
     });
   }
@@ -575,7 +599,7 @@ nearbyLibraryRoute.get("/libraries/nearby", async (req, res) => {
 
     const maxDistanceMeters = radiusKm !== null ? radiusKm * 1000 : null;
 
-    const nearestLibs = holdingLibs
+    const sortedHoldingLibs = holdingLibs
       .map((lib) => {
         const libLat = Number(lib.latitude);
         const libLng = Number(lib.longitude);
@@ -594,12 +618,19 @@ nearbyLibraryRoute.get("/libraries/nearby", async (req, res) => {
         };
       })
       .filter(Boolean)
+      .sort((a, b) => a.distanceMeters - b.distanceMeters);
+
+    const totalWithin5km = Math.min(
+      MAX_LIMIT,
+      sortedHoldingLibs.filter((lib) => lib.distanceMeters <= 5_000).length,
+    );
+
+    const nearestLibs = sortedHoldingLibs
       .filter((lib) =>
         maxDistanceMeters === null
           ? true
           : lib.distanceMeters <= maxDistanceMeters,
       )
-      .sort((a, b) => a.distanceMeters - b.distanceMeters)
       .slice(0, limit);
 
     const enriched = await Promise.all(
@@ -636,6 +667,7 @@ nearbyLibraryRoute.get("/libraries/nearby", async (req, res) => {
       isbn13,
       regionLabel: [region.sido, region.gungu].filter(Boolean).join(" "),
       asOf: "대출 가능 여부는 전일 기준입니다.",
+      totalWithin5km,
       libraries: enriched,
     };
 
