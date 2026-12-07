@@ -6,6 +6,7 @@ import StateFallback from "@/components/StateFallback";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import AdminApiMetricsSection from "@/features/admin/components/AdminApiMetricsSection";
 import {
   fetchAdminHealth,
   flushAdminCache,
@@ -128,6 +129,8 @@ export default function AdminOpsTab() {
 
   return (
     <div className="space-y-6">
+      <AdminApiMetricsSection />
+
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="typo-heading-sm text-text-primary">

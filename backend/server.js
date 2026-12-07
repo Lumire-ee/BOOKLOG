@@ -77,15 +77,24 @@ app.use(
 app.use(express.json({ limit: "256kb" }));
 
 const { recordErrorLog } = await import("./opsLogStore.js");
+const { recordRouteRequest } = await import("./apiMetricsStore.js");
 
-// 5xx / 429 응답 자동 장애 로그 기록
+// API 요청 실시간 메트릭 및 5xx / 429 응답 자동 장애 로그 기록
 app.use((req, res, next) => {
+  const startedAt = Date.now();
   res.on("finish", () => {
+    const pathOnly = (req.originalUrl || req.url || "").split("?")[0];
+    recordRouteRequest({
+      method: req.method,
+      path: pathOnly,
+      status: res.statusCode,
+      latencyMs: Date.now() - startedAt,
+    });
     if (res.locals?._errorLogged) return;
     if (res.statusCode >= 500 || res.statusCode === 429) {
       recordErrorLog({
         method: req.method,
-        path: (req.originalUrl || req.url || "").split("?")[0],
+        path: pathOnly,
         status: res.statusCode,
         code: res.statusCode === 429 ? "rate_limited" : "http_error",
         message: res.statusMessage || `HTTP ${res.statusCode}`,

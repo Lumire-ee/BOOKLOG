@@ -1,4 +1,5 @@
 import express from "express";
+import { recordExternalApiCall } from "./apiMetricsStore.js";
 
 export const bookSearchRoute = express.Router();
 
@@ -71,6 +72,11 @@ bookSearchRoute.get("/books", async (req, res) => {
   const cacheKey = query.toLowerCase();
   const cached = getSearchCache(cacheKey);
   if (cached) {
+    recordExternalApiCall({
+      provider: "kakao",
+      endpoint: "book_search",
+      cached: true,
+    });
     res.setHeader("X-Search-Cache", "HIT");
     return res.json(cached);
   }
@@ -88,12 +94,21 @@ bookSearchRoute.get("/books", async (req, res) => {
     query,
   )}&size=30&sort=accuracy`;
 
+  const startedAt = Date.now();
   try {
     const response = await fetch(url, {
       headers: {
         Authorization: `KakaoAK ${kakaoApiKey}`,
       },
       signal: AbortSignal.timeout(KAKAO_TIMEOUT_MS),
+    });
+
+    recordExternalApiCall({
+      provider: "kakao",
+      endpoint: "book_search",
+      ok: response.ok,
+      status: response.status,
+      latencyMs: Date.now() - startedAt,
     });
 
     const contentType = response.headers.get("content-type") || "";

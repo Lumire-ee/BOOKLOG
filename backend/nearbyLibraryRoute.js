@@ -1,4 +1,5 @@
 import express from "express";
+import { recordExternalApiCall } from "./apiMetricsStore.js";
 
 export const nearbyLibraryRoute = express.Router();
 
@@ -221,9 +222,17 @@ async function resolveRegionByKakao(lat, lng) {
   )}&y=${encodeURIComponent(String(lat))}`;
 
   try {
+    const startedAt = Date.now();
     const response = await fetch(url, {
       headers: { Authorization: `KakaoAK ${kakaoApiKey}` },
       signal: AbortSignal.timeout(EXTERNAL_TIMEOUT_MS),
+    });
+    recordExternalApiCall({
+      provider: "kakao",
+      endpoint: "coord2region",
+      ok: response.ok,
+      status: response.status,
+      latencyMs: Date.now() - startedAt,
     });
     if (!response.ok) {
       return resolveRegionFallbackByCoords(lat, lng);
@@ -256,16 +265,32 @@ async function fetchLibrariesHoldingBook(authKey, isbn13, regionCode) {
   url.searchParams.set("pageSize", "100");
   url.searchParams.set("format", "json");
 
+  const startedAt = Date.now();
   const response = await fetch(url, {
     signal: AbortSignal.timeout(EXTERNAL_TIMEOUT_MS),
   });
+  const latencyMs = Date.now() - startedAt;
   if (!response.ok) {
+    recordExternalApiCall({
+      provider: "data4library",
+      endpoint: "libSrchByBook",
+      ok: false,
+      status: response.status,
+      latencyMs,
+    });
     throw Object.assign(new Error(`libSrchByBook_${response.status}`), {
       status: 502,
     });
   }
 
   const data = await response.json();
+  recordExternalApiCall({
+    provider: "data4library",
+    endpoint: "libSrchByBook",
+    ok: !data?.response?.error,
+    status: response.status,
+    latencyMs,
+  });
   if (data?.response?.error) {
     throw Object.assign(new Error(String(data.response.error)), {
       status: 502,
@@ -286,8 +311,16 @@ async function fetchBookExist(authKey, libCode, isbn13) {
   url.searchParams.set("isbn13", isbn13);
   url.searchParams.set("format", "json");
 
+  const startedAt = Date.now();
   const response = await fetch(url, {
     signal: AbortSignal.timeout(EXTERNAL_TIMEOUT_MS),
+  });
+  recordExternalApiCall({
+    provider: "data4library",
+    endpoint: "bookExist",
+    ok: response.ok,
+    status: response.status,
+    latencyMs: Date.now() - startedAt,
   });
   if (!response.ok) return null;
 
@@ -309,8 +342,16 @@ async function fetchHoldingCallInfo(authKey, libCode, isbn13) {
   url.searchParams.set("pageSize", "5");
   url.searchParams.set("format", "json");
 
+  const startedAt = Date.now();
   const response = await fetch(url, {
     signal: AbortSignal.timeout(EXTERNAL_TIMEOUT_MS),
+  });
+  recordExternalApiCall({
+    provider: "data4library",
+    endpoint: "bookExist",
+    ok: response.ok,
+    status: response.status,
+    latencyMs: Date.now() - startedAt,
   });
   if (!response.ok) return null;
 
@@ -444,7 +485,9 @@ function buildDemoLibraries(isbn13, lat, lng, limit, radiusKm = null) {
       };
     })
     .filter((lib) =>
-      maxDistanceMeters === null ? true : lib.distanceMeters <= maxDistanceMeters,
+      maxDistanceMeters === null
+        ? true
+        : lib.distanceMeters <= maxDistanceMeters,
     )
     .sort((a, b) => a.distanceMeters - b.distanceMeters)
     .slice(0, limit);
@@ -507,6 +550,11 @@ nearbyLibraryRoute.get("/libraries/nearby", async (req, res) => {
   const cacheKey = `nearby:${isbn13}:${lat.toFixed(2)},${lng.toFixed(2)}:${limit}:${radiusKm ?? "all"}`;
   const cached = getCached(cacheKey);
   if (cached) {
+    recordExternalApiCall({
+      provider: "data4library",
+      endpoint: "libSrchByBook",
+      cached: true,
+    });
     return res.json(cached);
   }
 
@@ -547,7 +595,9 @@ nearbyLibraryRoute.get("/libraries/nearby", async (req, res) => {
       })
       .filter(Boolean)
       .filter((lib) =>
-        maxDistanceMeters === null ? true : lib.distanceMeters <= maxDistanceMeters,
+        maxDistanceMeters === null
+          ? true
+          : lib.distanceMeters <= maxDistanceMeters,
       )
       .sort((a, b) => a.distanceMeters - b.distanceMeters)
       .slice(0, limit);
@@ -598,7 +648,10 @@ nearbyLibraryRoute.get("/libraries/nearby", async (req, res) => {
         error: "도서관 정보 조회 시간이 초과되었습니다.",
       });
     }
-    console.error("[nearbyLibraryRoute] Failed to fetch nearby libraries:", err);
+    console.error(
+      "[nearbyLibraryRoute] Failed to fetch nearby libraries:",
+      err,
+    );
     return res.status(502).json({
       code: err?.code || "upstream_error",
       error:

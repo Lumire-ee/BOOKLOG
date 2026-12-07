@@ -3,6 +3,10 @@ import { getSupabaseAdmin } from "./supabaseAdmin.js";
 import { requireAuth } from "./middleware/requireAuth.js";
 import { isAdminUser, requireAdmin } from "./middleware/requireAdmin.js";
 import { getOpsLogs, recordAuditLog } from "./opsLogStore.js";
+import {
+  getApiMetricsSnapshot,
+  recordExternalApiCall,
+} from "./apiMetricsStore.js";
 import { clearSearchCache, getSearchCacheStats } from "./bookSearchRoute.js";
 import { clearDiscoverCache, getDiscoverCacheStats } from "./discoverRoute.js";
 import { clearNearbyCache, getNearbyCacheStats } from "./nearbyLibraryRoute.js";
@@ -78,6 +82,13 @@ async function checkData4LibraryHealth() {
     const latencyMs = Date.now() - startedAt;
 
     if (!response.ok) {
+      recordExternalApiCall({
+        provider: "data4library",
+        endpoint: "libSrch",
+        ok: false,
+        status: response.status,
+        latencyMs,
+      });
       return {
         configured: true,
         status: "error",
@@ -88,6 +99,13 @@ async function checkData4LibraryHealth() {
 
     const data = await response.json();
     const apiError = data?.response?.error;
+    recordExternalApiCall({
+      provider: "data4library",
+      endpoint: "libSrch",
+      ok: !apiError,
+      status: response.status,
+      latencyMs,
+    });
     if (apiError) {
       const errorText = String(apiError);
       const errCode = String(data?.response?.errCode || "");
@@ -802,4 +820,10 @@ adminRoute.get("/admin/users", async (req, res) => {
 adminRoute.get("/admin/logs", (req, res) => {
   const limit = parseLimit(req.query.limit, 100, 200);
   return res.json(getOpsLogs(limit));
+});
+
+// 9. GET /api/admin/metrics
+adminRoute.get("/admin/metrics", (req, res) => {
+  const windowMinutes = parseLimit(req.query.windowMinutes, 30, 60);
+  return res.json(getApiMetricsSnapshot(windowMinutes));
 });
