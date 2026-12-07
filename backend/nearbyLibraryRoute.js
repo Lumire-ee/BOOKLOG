@@ -515,11 +515,17 @@ nearbyLibraryRoute.get("/libraries/nearby", async (req, res) => {
       // 역지오코딩 실패 시 기본 라벨 유지
     }
 
+    const allDemo = buildDemoLibraries(isbn13, lat, lng, MAX_LIMIT, null);
+    const totalWithin5km = allDemo.filter(
+      (lib) => lib.distanceMeters <= 5_000,
+    ).length;
+
     return res.json({
       mode: "demo",
       isbn13,
       regionLabel,
       asOf: "테스트 데모 데이터 (DATA4LIBRARY_API_KEY 미설정)",
+      totalWithin5km,
       libraries: buildDemoLibraries(isbn13, lat, lng, limit, radiusKm),
     });
   }
@@ -547,7 +553,7 @@ nearbyLibraryRoute.get("/libraries/nearby", async (req, res) => {
 
     const maxDistanceMeters = radiusKm !== null ? radiusKm * 1000 : null;
 
-    const nearestLibs = holdingLibs
+    const sortedHoldingLibs = holdingLibs
       .map((lib) => {
         const libLat = Number(lib.latitude);
         const libLng = Number(lib.longitude);
@@ -566,12 +572,19 @@ nearbyLibraryRoute.get("/libraries/nearby", async (req, res) => {
         };
       })
       .filter(Boolean)
+      .sort((a, b) => a.distanceMeters - b.distanceMeters);
+
+    const totalWithin5km = Math.min(
+      MAX_LIMIT,
+      sortedHoldingLibs.filter((lib) => lib.distanceMeters <= 5_000).length,
+    );
+
+    const nearestLibs = sortedHoldingLibs
       .filter((lib) =>
         maxDistanceMeters === null
           ? true
           : lib.distanceMeters <= maxDistanceMeters,
       )
-      .sort((a, b) => a.distanceMeters - b.distanceMeters)
       .slice(0, limit);
 
     const enriched = await Promise.all(
@@ -608,6 +621,7 @@ nearbyLibraryRoute.get("/libraries/nearby", async (req, res) => {
       isbn13,
       regionLabel: [region.sido, region.gungu].filter(Boolean).join(" "),
       asOf: "대출 가능 여부는 전일 기준입니다.",
+      totalWithin5km,
       libraries: enriched,
     };
 
