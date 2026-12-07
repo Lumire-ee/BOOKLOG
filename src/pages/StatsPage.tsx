@@ -1,3 +1,4 @@
+import GuestModeBanner from "@/features/guest/components/GuestModeBanner";
 import HomeHeader from "@/features/home/components/HomeHeader";
 import StatsDashboard from "@/features/stats/components/StatsDashboard";
 import { useStatsPageController } from "@/features/stats/hooks/useStatsPageController";
@@ -19,6 +20,8 @@ export default function StatsPage() {
 
   if (authLoading) return null;
 
+  const isGuest = !user;
+
   return (
     <HomeLayout
       header={
@@ -29,6 +32,7 @@ export default function StatsPage() {
         />
       }
     >
+      {isGuest ? <GuestModeBanner bookCount={userBooks.length} /> : null}
       <StatsDashboard
         stats={stats}
         userBooks={userBooks}
@@ -36,6 +40,7 @@ export default function StatsPage() {
         loading={booksLoading}
         isError={booksError}
         onRetry={onRetryFetch}
+        isGuest={isGuest}
       />
     </HomeLayout>
   );

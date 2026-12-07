@@ -11,6 +11,7 @@ import { useBookDetailNavigation } from "@/features/books/detail/hooks/useBookDe
 import { useUserBooks } from "@/hooks/useUserBooks";
 import HomeBookSection from "@/features/home/components/HomeBookSection";
 import HomeLibrarySection from "@/features/home/components/HomeLibrarySection";
+import GuestModeBanner from "@/features/guest/components/GuestModeBanner";
 
 export default function HomePage() {
   const { openBook: openBookDetail } = useBookDetailNavigation();
@@ -68,6 +69,8 @@ export default function HomePage() {
       <section className="flex w-full items-center justify-center">
         <SearchWidget onRegister={handleRegister} />
       </section>
+
+      {!user ? <GuestModeBanner bookCount={userBooks.length} /> : null}
 
       <section className="border-border-default bg-bg-surface rounded-xl border p-4 sm:p-6">
         <HomeBookSection

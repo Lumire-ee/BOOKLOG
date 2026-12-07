@@ -1,4 +1,10 @@
 import { supabase } from "@/lib/supabaseClient";
+import {
+  deleteGuestBook,
+  getGuestBookDetail,
+  isGuestBookId,
+  updateGuestBook,
+} from "@/features/guest/lib/guestStorage";
 import type { UserBookWithInfo } from "@/shared/types/db";
 import type { UpdateUserBookPatch } from "@/features/books/detail/lib/types";
 import { fetchJson } from "@/shared/utils/fetchJson";
@@ -19,6 +25,14 @@ async function getAuthHeaders() {
 }
 
 export async function fetchUserBookDetail(userBookId: string) {
+  if (isGuestBookId(userBookId)) {
+    const guestBook = getGuestBookDetail(userBookId);
+    if (!guestBook) {
+      throw new Error("도서 정보를 찾을 수 없습니다.");
+    }
+    return guestBook;
+  }
+
   const headers = await getAuthHeaders();
   const url = new URL(`/api/user-books/${userBookId}`, API_BASE_URL);
 
@@ -33,6 +47,10 @@ export async function updateUserBook(
   userBookId: string,
   patch: UpdateUserBookPatch,
 ) {
+  if (isGuestBookId(userBookId)) {
+    return updateGuestBook(userBookId, patch);
+  }
+
   const headers = await getAuthHeaders();
   const url = new URL(`/api/user-books/${userBookId}`, API_BASE_URL);
 
@@ -169,6 +187,11 @@ export async function fetchUserBooks(userId: string) {
 }
 
 export async function deleteUserBook(userBookId: string) {
+  if (isGuestBookId(userBookId)) {
+    deleteGuestBook(userBookId);
+    return;
+  }
+
   const headers = await getAuthHeaders();
   const url = new URL(`/api/user-books/${userBookId}`, API_BASE_URL);
 

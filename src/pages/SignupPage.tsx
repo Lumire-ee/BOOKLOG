@@ -14,9 +14,11 @@ import {
   signupPasswordRules,
 } from "../features/auth/lib/validation";
 import { useAuthForm } from "../features/auth/hooks/useAuthForm";
+import { getGuestBookCount } from "@/features/guest/lib/guestStorage";
 
 export default function SignupPage() {
   const [feedback, setFeedback] = useState<Feedback>(null);
+  const guestBookCount = getGuestBookCount();
 
   const navigate = useNavigate();
 
@@ -59,7 +61,11 @@ export default function SignupPage() {
   return (
     <UserLayout
       title="BookLog 회원가입"
-      subtitle="독서 기록을 시작해보세요"
+      subtitle={
+        guestBookCount > 0
+          ? `체험 기록 ${guestBookCount}권은 가입 후 계정에 자동 저장됩니다`
+          : "독서 기록을 시작해보세요"
+      }
       footer={
         <>
           <div className="mt-4 flex items-center justify-center space-x-2">

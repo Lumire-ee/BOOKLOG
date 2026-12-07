@@ -80,38 +80,10 @@ export default function AppRouter() {
             </AuthGuard>
           }
         />
-        <Route
-          path="/home"
-          element={
-            <AuthGuard redirectTo="/">
-              <HomePage />
-            </AuthGuard>
-          }
-        />
-        <Route
-          path="/discover"
-          element={
-            <AuthGuard redirectTo="/">
-              <DiscoverPage />
-            </AuthGuard>
-          }
-        />
-        <Route
-          path="/search"
-          element={
-            <AuthGuard redirectTo="/">
-              <SearchPage />
-            </AuthGuard>
-          }
-        />
-        <Route
-          path="/stats"
-          element={
-            <AuthGuard redirectTo="/">
-              <StatsPage />
-            </AuthGuard>
-          }
-        />
+        <Route path="/home" element={<HomePage />} />
+        <Route path="/discover" element={<DiscoverPage />} />
+        <Route path="/search" element={<SearchPage />} />
+        <Route path="/stats" element={<StatsPage />} />
         <Route
           path="/admin"
           element={

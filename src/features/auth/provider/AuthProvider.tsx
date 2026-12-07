@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Session, User } from "@supabase/supabase-js";
+import { toast } from "sonner";
 import { supabase } from "@/lib/supabaseClient";
 import {
   clearUserBooksCache,
   pruneOtherUserBooksCache,
 } from "@/features/books/detail/lib/userBooksCache";
+import { hasGuestData } from "@/features/guest/lib/guestStorage";
+import { migrateGuestDataToAccount } from "@/features/guest/lib/migrateGuestData";
 import { AuthContext, type AuthState } from "./AuthContext";
 import {
   clearSessionCookie,
@@ -54,6 +57,38 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let mounted = true;
 
+    const runGuestMigrationIfNeeded = () => {
+      if (!hasGuestData()) return;
+
+      void migrateGuestDataToAccount().then(async (result) => {
+        if (!mounted) return;
+
+        clearUserBooksCache();
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ["userBooks"] }),
+          queryClient.invalidateQueries({ queryKey: ["libraryFolders"] }),
+        ]);
+
+        if (result.migratedBooks > 0) {
+          toast.success(
+            `체험 기록 ${result.migratedBooks}권이 계정에 저장되었습니다.`,
+            { duration: 5000 },
+          );
+        } else if (result.skippedBooks > 0 && result.failedBooks === 0) {
+          toast.info("체험 중 등록한 책은 이미 계정에 저장되어 있습니다.", {
+            duration: 4000,
+          });
+        }
+
+        if (result.failedBooks > 0) {
+          toast.error(
+            `일부 체험 기록(${result.failedBooks}권)을 저장하지 못했습니다. 다시 로그인하면 재시도합니다.`,
+            { duration: 5000 },
+          );
+        }
+      });
+    };
+
     const applyActiveUser = (nextUserId: string | null) => {
       const prevUserId = lastUserIdRef.current;
       if (prevUserId && nextUserId && prevUserId !== nextUserId) {
@@ -75,6 +110,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setSession(initialSession);
           setUser(initialSession.user ?? null);
           void syncSessionCookie(initialSession);
+          runGuestMigrationIfNeeded();
           return;
         }
 
@@ -84,6 +120,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         applyActiveUser(restored?.user?.id ?? null);
         if (!restored) {
           clearUserBooksCache();
+        } else {
+          runGuestMigrationIfNeeded();
         }
         setSession(restored);
         setUser(restored?.user ?? null);
@@ -117,6 +155,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           queryClient.clear();
         } else if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
           void syncSessionCookie(nextSession);
+          if (event === "SIGNED_IN") {
+            runGuestMigrationIfNeeded();
+          }
         }
       },
     );

@@ -229,7 +229,9 @@ export default function SearchPage() {
     }
     try {
       const userBookId = await registerBookToast(book);
-      openBookDetail(userBookId);
+      if (userBookId) {
+        openBookDetail(userBookId);
+      }
     } catch {
       errorToast("책 추가에 실패했습니다. 잠시 후 다시 시도해보세요.");
     }
