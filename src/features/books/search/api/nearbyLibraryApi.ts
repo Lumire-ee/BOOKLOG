@@ -25,6 +25,8 @@ export interface NearbyLibrariesResponse {
   regionLabel: string;
   asOf: string;
   totalWithin5km?: number;
+  totalCount?: number;
+  hasMore?: boolean;
   libraries: NearbyLibraryItem[];
 }
 
@@ -98,7 +100,9 @@ export async function fetchNearbyLibraries(params: {
   lat: number;
   lng: number;
   limit?: number;
+  offset?: number;
   radiusKm?: number;
+  keyword?: string;
   signal?: AbortSignal;
 }): Promise<NearbyLibrariesResponse> {
   const url = new URL("/api/libraries/nearby", API_BASE_URL);
@@ -111,8 +115,14 @@ export async function fetchNearbyLibraries(params: {
   if (params.limit) {
     url.searchParams.set("limit", String(params.limit));
   }
+  if (typeof params.offset === "number" && params.offset > 0) {
+    url.searchParams.set("offset", String(params.offset));
+  }
   if (params.radiusKm) {
     url.searchParams.set("radiusKm", String(params.radiusKm));
+  }
+  if (params.keyword?.trim()) {
+    url.searchParams.set("keyword", params.keyword.trim());
   }
 
   return fetchJson<NearbyLibrariesResponse>(

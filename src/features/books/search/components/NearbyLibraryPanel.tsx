@@ -9,6 +9,7 @@ import {
   Building2,
   Clock,
   ExternalLink,
+  ListFilter,
   MapPin,
   MapPinOff,
   Navigation,
@@ -26,10 +27,9 @@ import type {
   UserCoordinates,
 } from "../hooks/useNearbyLibraryPreference";
 import type { SearchBook } from "../lib/types";
+import NearbyLibraryModal from "./NearbyLibraryModal";
 
 const DEFAULT_NEARBY_LIMIT = 3;
-const EXPANDED_NEARBY_LIMIT = 10;
-const EXPANDED_RADIUS_KM = 5;
 
 interface NearbyLibraryPanelProps {
   book: SearchBook | null;
@@ -51,9 +51,7 @@ export default function NearbyLibraryPanel({
   const [requestedIsbns, setRequestedIsbns] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
-  const [expanded5kmIsbns, setExpanded5kmIsbns] = useState<ReadonlySet<string>>(
-    () => new Set(),
-  );
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const isbn13 = extractIsbn13(book?.isbn);
   const altIsbns = (book?.altIsbns ?? [])
     .map((item) => extractIsbn13(item))
@@ -67,12 +65,6 @@ export default function NearbyLibraryPanel({
     !isManual && Boolean(isbn13) && isbn13 !== debouncedIsbn13;
   const isRequested =
     !isManual || (Boolean(isbn13) && requestedIsbns.has(isbn13));
-  const isExpanded5km =
-    Boolean(effectiveIsbn13) && expanded5kmIsbns.has(effectiveIsbn13);
-  const activeLimit = isExpanded5km
-    ? EXPANDED_NEARBY_LIMIT
-    : DEFAULT_NEARBY_LIMIT;
-  const activeRadiusKm = isExpanded5km ? EXPANDED_RADIUS_KM : undefined;
   const canQuery = Boolean(enabled && effectiveIsbn13 && coords && isRequested);
 
   const { data, isFetching, isError, error } = useQuery({
@@ -82,8 +74,7 @@ export default function NearbyLibraryPanel({
       altIsbnsKey,
       coords ? coords.lat.toFixed(2) : null,
       coords ? coords.lng.toFixed(2) : null,
-      activeLimit,
-      activeRadiusKm ?? "default",
+      DEFAULT_NEARBY_LIMIT,
     ],
     queryFn: ({ signal }) =>
       fetchNearbyLibraries({
@@ -91,8 +82,7 @@ export default function NearbyLibraryPanel({
         altIsbns: altIsbns.length > 0 ? altIsbns : undefined,
         lat: coords!.lat,
         lng: coords!.lng,
-        limit: activeLimit,
-        radiusKm: activeRadiusKm,
+        limit: DEFAULT_NEARBY_LIMIT,
         signal,
       }),
     enabled: canQuery,
@@ -102,10 +92,7 @@ export default function NearbyLibraryPanel({
   if (!enabled || !book) return null;
 
   const needsManualTrigger = isManual && !isRequested && !data;
-  const extraWithin5kmCount =
-    !isExpanded5km && data && typeof data.totalWithin5km === "number"
-      ? Math.max(0, data.totalWithin5km - data.libraries.length)
-      : 0;
+  const totalCount = data?.totalCount ?? data?.libraries.length ?? 0;
 
   function handleRequestNearby() {
     if (!isbn13) return;
@@ -113,16 +100,6 @@ export default function NearbyLibraryPanel({
       if (prev.has(isbn13)) return prev;
       const next = new Set(prev);
       next.add(isbn13);
-      return next;
-    });
-  }
-
-  function handleExpand5km() {
-    if (!effectiveIsbn13) return;
-    setExpanded5kmIsbns((prev) => {
-      if (prev.has(effectiveIsbn13)) return prev;
-      const next = new Set(prev);
-      next.add(effectiveIsbn13);
       return next;
     });
   }
@@ -325,15 +302,18 @@ export default function NearbyLibraryPanel({
             })}
           </ul>
 
-          {extraWithin5kmCount > 0 ? (
+          {coords ? (
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               size="sm"
-              onClick={handleExpand5km}
-              className="text-accent-indigo hover:text-accent-indigo w-full text-xs"
+              onClick={() => setIsModalOpen(true)}
+              className="w-full gap-1.5 text-xs"
             >
-              5km 이내 도서관 더 보기 (+{extraWithin5kmCount}곳)
+              <ListFilter className="size-3.5" aria-hidden="true" />
+              {totalCount > data.libraries.length
+                ? `전체 보기 (총 ${totalCount}곳)`
+                : "근처 도서관 전체 보기"}
             </Button>
           ) : null}
 
@@ -342,6 +322,17 @@ export default function NearbyLibraryPanel({
           </p>
         </div>
       )}
+
+      {coords && isbn13 ? (
+        <NearbyLibraryModal
+          open={isModalOpen}
+          onOpenChange={setIsModalOpen}
+          book={book}
+          isbn13={isbn13}
+          altIsbns={altIsbns}
+          coords={coords}
+        />
+      ) : null}
     </section>
   );
 }

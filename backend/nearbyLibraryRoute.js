@@ -552,7 +552,16 @@ nearbyLibraryRoute.get("/libraries/nearby", async (req, res) => {
   const limit = Number.isFinite(rawLimit)
     ? Math.min(Math.max(Math.trunc(rawLimit), 1), MAX_LIMIT)
     : DEFAULT_LIMIT;
+  const rawOffset = Number(req.query.offset ?? 0);
+  const offset =
+    Number.isFinite(rawOffset) && rawOffset > 0
+      ? Math.min(Math.trunc(rawOffset), 500)
+      : 0;
   const radiusKm = parseOptionalRadiusKm(req.query.radiusKm);
+  const keyword =
+    typeof req.query.keyword === "string"
+      ? req.query.keyword.trim().toLowerCase().slice(0, 40)
+      : "";
 
   if (!isbn13) {
     return res.status(400).json({
@@ -593,6 +602,19 @@ nearbyLibraryRoute.get("/libraries/nearby", async (req, res) => {
     const totalWithin5km = allDemo.filter(
       (lib) => lib.distanceMeters <= 5_000,
     ).length;
+    const filteredDemo = buildDemoLibraries(
+      isbn13,
+      lat,
+      lng,
+      MAX_LIMIT,
+      radiusKm,
+    ).filter((lib) =>
+      keyword
+        ? lib.libName.toLowerCase().includes(keyword) ||
+          lib.address.toLowerCase().includes(keyword)
+        : true,
+    );
+    const pagedDemo = filteredDemo.slice(offset, offset + limit);
 
     return res.json({
       mode: "demo",
@@ -600,7 +622,9 @@ nearbyLibraryRoute.get("/libraries/nearby", async (req, res) => {
       regionLabel,
       asOf: "테스트 데모 데이터 (DATA4LIBRARY_API_KEY 미설정)",
       totalWithin5km,
-      libraries: buildDemoLibraries(isbn13, lat, lng, limit, radiusKm),
+      totalCount: filteredDemo.length,
+      hasMore: offset + pagedDemo.length < filteredDemo.length,
+      libraries: pagedDemo,
     });
   }
 
@@ -617,7 +641,7 @@ nearbyLibraryRoute.get("/libraries/nearby", async (req, res) => {
   const candidateIsbns = [isbn13, ...altIsbns];
   const altKey = altIsbns.length > 0 ? altIsbns.join(",") : "none";
 
-  const cacheKey = `nearby:${isbn13}:${altKey}:${lat.toFixed(2)},${lng.toFixed(2)}:${limit}:${radiusKm ?? "all"}`;
+  const cacheKey = `nearby:${isbn13}:${altKey}:${lat.toFixed(2)},${lng.toFixed(2)}:${offset}:${limit}:${radiusKm ?? "all"}:${keyword || "-"}`;
   const cached = getCached(cacheKey);
   if (cached) {
     recordExternalApiCall({
@@ -694,18 +718,28 @@ nearbyLibraryRoute.get("/libraries/nearby", async (req, res) => {
       (a, b) => a.distanceMeters - b.distanceMeters,
     );
 
-    const totalWithin5km = Math.min(
-      MAX_LIMIT,
-      sortedHoldingLibs.filter((lib) => lib.distanceMeters <= 5_000).length,
-    );
+    const totalWithin5km = sortedHoldingLibs.filter(
+      (lib) => lib.distanceMeters <= 5_000,
+    ).length;
 
-    const nearestLibs = sortedHoldingLibs
-      .filter((lib) =>
-        maxDistanceMeters === null
-          ? true
-          : lib.distanceMeters <= maxDistanceMeters,
-      )
-      .slice(0, limit);
+    const filteredHoldingLibs = sortedHoldingLibs.filter((lib) => {
+      if (
+        maxDistanceMeters !== null &&
+        lib.distanceMeters > maxDistanceMeters
+      ) {
+        return false;
+      }
+      if (keyword) {
+        const nameMatch = lib.libName.toLowerCase().includes(keyword);
+        const addrMatch = lib.address.toLowerCase().includes(keyword);
+        if (!nameMatch && !addrMatch) return false;
+      }
+      return true;
+    });
+
+    const totalCount = filteredHoldingLibs.length;
+    const nearestLibs = filteredHoldingLibs.slice(offset, offset + limit);
+    const hasMore = offset + nearestLibs.length < totalCount;
 
     const enriched = await Promise.all(
       nearestLibs.map(async (lib) => {
@@ -743,6 +777,8 @@ nearbyLibraryRoute.get("/libraries/nearby", async (req, res) => {
       regionLabel: [region.sido, region.gungu].filter(Boolean).join(" "),
       asOf: "대출 가능 여부는 전일 기준입니다.",
       totalWithin5km,
+      totalCount,
+      hasMore,
       libraries: enriched,
     };
 
