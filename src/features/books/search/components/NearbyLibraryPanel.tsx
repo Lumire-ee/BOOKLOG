@@ -92,7 +92,6 @@ export default function NearbyLibraryPanel({
   if (!enabled || !book) return null;
 
   const needsManualTrigger = isManual && !isRequested && !data;
-  const totalCount = data?.totalCount ?? data?.libraries.length ?? 0;
 
   function handleRequestNearby() {
     if (!isbn13) return;
@@ -311,9 +310,7 @@ export default function NearbyLibraryPanel({
               className="w-full gap-1.5 text-xs"
             >
               <ListFilter className="size-3.5" aria-hidden="true" />
-              {totalCount > data.libraries.length
-                ? `전체 보기 (총 ${totalCount}곳)`
-                : "근처 도서관 전체 보기"}
+              전체 보기
             </Button>
           ) : null}
 
