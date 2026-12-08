@@ -32,6 +32,9 @@ export const KDC_GENRE_MAP = Object.freeze({
 /** @type {Map<string, { expiresAt: number, value: unknown }>} */
 const listCache = new Map();
 
+/** @type {Map<string, { expiresAt: number, value: string | null }>} */
+const descriptionCache = new Map();
+
 /** @type {Map<string, { expiresAt: number, value: { kdcCode: string, genre: string } | null }>} */
 const genreCache = new Map();
 
@@ -43,9 +46,10 @@ export function getDiscoverCacheStats() {
 }
 
 export function clearDiscoverCache() {
-  const cleared = listCache.size + genreCache.size;
+  const cleared = listCache.size + genreCache.size + descriptionCache.size;
   listCache.clear();
   genreCache.clear();
+  descriptionCache.clear();
   return cleared;
 }
 
@@ -1046,5 +1050,68 @@ discoverRoute.post("/books/enrich", requireAuth, async (req, res) => {
       code: "database_error",
       error: "Database operation failed",
     });
+  }
+});
+
+function decodeBasicHtmlEntities(raw) {
+  return String(raw || "")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+discoverRoute.get("/books/description", async (req, res) => {
+  const isbn13 = extractIsbn13(
+    typeof req.query.isbn === "string" ? req.query.isbn : "",
+  );
+  if (!isbn13) {
+    return res.status(400).json({
+      code: "invalid_isbn",
+      error: "유효한 13자리 ISBN이 필요합니다.",
+    });
+  }
+
+  const cached = getCached(descriptionCache, isbn13);
+  if (cached !== undefined) {
+    recordExternalApiCall({
+      provider: "data4library",
+      endpoint: "srchDtlList",
+      cached: true,
+    });
+    return res.json({ isbn13, description: cached || null });
+  }
+
+  const authKey = process.env.DATA4LIBRARY_API_KEY?.trim();
+  if (!authKey) {
+    return res.json({ isbn13, description: null });
+  }
+
+  try {
+    const result = await fetchData4LibraryJson("srchDtlList", {
+      authKey,
+      isbn13,
+    });
+
+    if (!result.ok) {
+      return res.json({ isbn13, description: null });
+    }
+
+    const detailList = toArray(result.data?.response?.detail);
+    const firstBook = detailList[0]?.book ?? detailList[0] ?? null;
+    const rawDescription =
+      typeof firstBook?.description === "string" ? firstBook.description : "";
+    const cleaned = decodeBasicHtmlEntities(rawDescription).slice(
+      0,
+      MAX_DESCRIPTION_LENGTH,
+    );
+
+    setCached(descriptionCache, isbn13, cleaned, GENRE_CACHE_TTL_MS);
+    return res.json({ isbn13, description: cleaned || null });
+  } catch {
+    return res.json({ isbn13, description: null });
   }
 });

@@ -128,7 +128,10 @@ export default function SearchResultPreview({
 
         {isDescriptionOpen ? (
           <div className="border-border-default border-l-2 pl-3">
-            <BookDescriptionText description={book.description} />
+            <BookDescriptionText
+              description={book.description}
+              isbn={book.isbn}
+            />
           </div>
         ) : null}
 

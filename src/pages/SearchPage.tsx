@@ -537,7 +537,10 @@ export default function SearchPage() {
                     {isDescriptionExpanded ? (
                       <div className="border-border-default bg-bg-elevated border-t px-3.5 py-3">
                         <div className="border-border-default border-l-2 pl-3">
-                          <BookDescriptionText description={book.description} />
+                          <BookDescriptionText
+                            description={book.description}
+                            isbn={book.isbn}
+                          />
                         </div>
                       </div>
                     ) : null}
