@@ -1,6 +1,7 @@
 import type { SearchBook } from "./types";
 import { normalizeText } from "./normalize";
 import { generateBookKey, qualityScore } from "./merge";
+import { extractIsbn13 } from "../api/nearbyLibraryApi";
 
 // 1. 세트 도서 판정 정규식 (단권과 분리하여 독립 보존)
 export const SET_REGEX =
@@ -125,11 +126,23 @@ export function groupByBaseTitle(
       ? variants.find((v) => v.pageCount && v.pageCount > 0)?.pageCount
       : undefined;
 
-    if (fallbackImage || fallbackPageCount) {
+    const primaryIsbn13 = extractIsbn13(best.isbn);
+    const altIsbnSet = new Set<string>();
+    for (const variant of variants) {
+      const candidate = extractIsbn13(variant.isbn);
+      if (candidate && candidate !== primaryIsbn13) {
+        altIsbnSet.add(candidate);
+        if (altIsbnSet.size >= 4) break;
+      }
+    }
+    const altIsbns = altIsbnSet.size > 0 ? Array.from(altIsbnSet) : undefined;
+
+    if (fallbackImage || fallbackPageCount || altIsbns) {
       winners.push({
         ...best,
         image: fallbackImage ?? best.image,
         pageCount: fallbackPageCount ?? best.pageCount,
+        ...(altIsbns ? { altIsbns } : {}),
       });
       continue;
     }

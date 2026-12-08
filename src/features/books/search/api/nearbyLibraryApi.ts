@@ -11,6 +11,7 @@ export interface NearbyLibraryItem {
   shelfLocation: string | null;
   callNumber: string | null;
   homepage: string | null;
+  isAlternateEdition?: boolean;
   latitude?: number | null;
   longitude?: number | null;
   tel?: string | null;
@@ -93,6 +94,7 @@ export function buildKakaoMapUrl(
 
 export async function fetchNearbyLibraries(params: {
   isbn13: string;
+  altIsbns?: string[];
   lat: number;
   lng: number;
   limit?: number;
@@ -101,6 +103,9 @@ export async function fetchNearbyLibraries(params: {
 }): Promise<NearbyLibrariesResponse> {
   const url = new URL("/api/libraries/nearby", API_BASE_URL);
   url.searchParams.set("isbn", params.isbn13);
+  if (params.altIsbns && params.altIsbns.length > 0) {
+    url.searchParams.set("altIsbns", params.altIsbns.slice(0, 4).join(","));
+  }
   url.searchParams.set("lat", String(params.lat));
   url.searchParams.set("lng", String(params.lng));
   if (params.limit) {

@@ -55,6 +55,11 @@ export default function NearbyLibraryPanel({
     () => new Set(),
   );
   const isbn13 = extractIsbn13(book?.isbn);
+  const altIsbns = (book?.altIsbns ?? [])
+    .map((item) => extractIsbn13(item))
+    .filter((item) => Boolean(item) && item !== isbn13)
+    .slice(0, 4);
+  const altIsbnsKey = altIsbns.join(",");
   const debouncedIsbn13 = useDebouncedValue(isbn13, 300);
   const isManual = triggerMode === "manual";
   const effectiveIsbn13 = isManual ? isbn13 : debouncedIsbn13;
@@ -74,6 +79,7 @@ export default function NearbyLibraryPanel({
     queryKey: [
       "nearbyLibraries",
       effectiveIsbn13,
+      altIsbnsKey,
       coords ? coords.lat.toFixed(2) : null,
       coords ? coords.lng.toFixed(2) : null,
       activeLimit,
@@ -82,6 +88,7 @@ export default function NearbyLibraryPanel({
     queryFn: ({ signal }) =>
       fetchNearbyLibraries({
         isbn13: effectiveIsbn13,
+        altIsbns: altIsbns.length > 0 ? altIsbns : undefined,
         lat: coords!.lat,
         lng: coords!.lng,
         limit: activeLimit,
@@ -222,9 +229,19 @@ export default function NearbyLibraryPanel({
                   className="border-border-default bg-bg-elevated rounded-md border px-2.5 py-2"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="typo-label-sm text-text-primary min-w-0 truncate font-medium">
-                      {lib.libName}
-                    </span>
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <span className="typo-label-sm text-text-primary min-w-0 truncate font-medium">
+                        {lib.libName}
+                      </span>
+                      {lib.isAlternateEdition ? (
+                        <Badge
+                          variant="outline"
+                          className="shrink-0 px-1.5 py-0 text-[10px]"
+                        >
+                          다른 판본
+                        </Badge>
+                      ) : null}
+                    </div>
                     <div className="flex shrink-0 items-center gap-1.5">
                       <span className="typo-caption text-text-secondary inline-flex items-center gap-0.5">
                         <Navigation className="size-3" aria-hidden="true" />
