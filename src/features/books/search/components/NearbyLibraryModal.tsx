@@ -284,7 +284,7 @@ export default function NearbyLibraryModal({
               type="search"
               value={keyword}
               onChange={(event) => setKeyword(event.target.value)}
-              placeholder="도서관 이름 또는 지역으로 찾기 (예: 서수원, 호매실)"
+              placeholder="도서관 이름 또는 주소로 검색"
               aria-label="도서관 이름 검색"
               className="h-9 pr-8 pl-8 text-sm"
             />
