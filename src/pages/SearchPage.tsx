@@ -8,6 +8,7 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
+  MapPin,
   Search,
   SearchX,
   X,
@@ -27,6 +28,7 @@ import type { SearchBook } from "@/features/books/search/lib/types";
 import SearchBar from "@/features/books/search/components/SearchBar";
 import NearbyLibraryToggle from "@/features/books/search/components/NearbyLibraryToggle";
 import NearbyLibraryPanel from "@/features/books/search/components/NearbyLibraryPanel";
+import BookDescriptionText from "@/features/books/search/components/BookDescriptionText";
 import { useNearbyLibraryPreference } from "@/features/books/search/hooks/useNearbyLibraryPreference";
 import { useInfiniteSlice } from "@/features/home/hooks/useInfiniteSlice";
 
@@ -86,7 +88,12 @@ export default function SearchPage() {
   const queryRef = useRef(urlQuery);
   const isComposingRef = useRef(false);
   const [includeVariants, setIncludeVariants] = useState(false);
-  const [expandedKey, setExpandedKey] = useState<string | null>(null);
+  const [expandedDescriptionKey, setExpandedDescriptionKey] = useState<
+    string | null
+  >(null);
+  const [expandedLibraryKey, setExpandedLibraryKey] = useState<string | null>(
+    null,
+  );
   const [recentQueries, setRecentQueries] = useState<string[]>(() =>
     loadRecentQueries(),
   );
@@ -174,7 +181,8 @@ export default function SearchPage() {
     queryRef.current = nextValue;
     setQuery(nextValue);
     setManualQuery(null);
-    setExpandedKey(null);
+    setExpandedDescriptionKey(null);
+    setExpandedLibraryKey(null);
 
     const nextTrimmed = nextValue.trim();
     if (!isComposingRef.current) {
@@ -204,7 +212,8 @@ export default function SearchPage() {
     setSettledQuery(trimmed);
     setManualQuery(trimmed);
     recordRecentQuery(trimmed);
-    setExpandedKey(null);
+    setExpandedDescriptionKey(null);
+    setExpandedLibraryKey(null);
     setSearchParams({ q: trimmed }, { replace: Boolean(urlQuery) });
 
     if (isSameErrorRetry) {
@@ -216,11 +225,18 @@ export default function SearchPage() {
     runSearch(query);
   }
 
-  function handleToggleExpand(key: string) {
-    if (expandedKey !== key && activeQuery) {
+  function handleToggleDescription(key: string) {
+    if (expandedDescriptionKey !== key && activeQuery) {
       recordRecentQuery(activeQuery);
     }
-    setExpandedKey((prev) => (prev === key ? null : key));
+    setExpandedDescriptionKey((prev) => (prev === key ? null : key));
+  }
+
+  function handleToggleLibrary(key: string) {
+    if (expandedLibraryKey !== key && activeQuery) {
+      recordRecentQuery(activeQuery);
+    }
+    setExpandedLibraryKey((prev) => (prev === key ? null : key));
   }
 
   async function handleRegister(book: SearchBook) {
@@ -275,7 +291,8 @@ export default function SearchPage() {
             includeVariants={includeVariants}
             onToggleVariants={() => {
               setIncludeVariants((prev) => !prev);
-              setExpandedKey(null);
+              setExpandedDescriptionKey(null);
+              setExpandedLibraryKey(null);
             }}
           />
         </div>
@@ -394,7 +411,9 @@ export default function SearchPage() {
             <ul className="space-y-2.5">
               {visibleBooks.map((book, index) => {
                 const key = `${generateBookKey(book)}-${book.source}-${index}`;
-                const isExpanded = expandedKey === key;
+                const isDescriptionExpanded = expandedDescriptionKey === key;
+                const isLibraryExpanded =
+                  nearbyLibrary.enabled && expandedLibraryKey === key;
                 const thumbnailSrc = toDirectThumbnailSrc(book.image);
 
                 return (
@@ -403,33 +422,35 @@ export default function SearchPage() {
                     className="border-border-default bg-bg-surface hover:border-border-hover overflow-hidden rounded-xl border transition-colors"
                   >
                     <div className="flex items-center gap-3 p-3">
-                      <button
-                        type="button"
-                        aria-expanded={isExpanded}
-                        onClick={() => handleToggleExpand(key)}
-                        className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left focus-visible:outline-none"
-                      >
-                        {thumbnailSrc ? (
-                          <img
-                            src={thumbnailSrc}
-                            alt={book.title}
-                            loading={index < 5 ? "eager" : "lazy"}
-                            fetchPriority={
-                              index < 2 ? "high" : index < 5 ? "auto" : "low"
-                            }
-                            decoding="async"
-                            referrerPolicy="no-referrer"
-                            onError={(event) => {
-                              fallbackToProxiedThumbnail(
-                                event.currentTarget,
-                                book.image,
-                              );
-                            }}
-                            className="bg-bg-surface-subtitle border-border-default h-18 w-12 shrink-0 rounded-md border object-cover"
-                          />
-                        ) : (
-                          <div className="bg-bg-surface-subtitle border-border-default h-18 w-12 shrink-0 rounded-md border" />
-                        )}
+                      <div className="flex min-w-0 flex-1 items-center gap-3">
+                        <button
+                          type="button"
+                          aria-label={`${book.title} 책 소개 ${isDescriptionExpanded ? "접기" : "보기"}`}
+                          onClick={() => handleToggleDescription(key)}
+                          className="shrink-0 cursor-pointer focus-visible:outline-none"
+                        >
+                          {thumbnailSrc ? (
+                            <img
+                              src={thumbnailSrc}
+                              alt={book.title}
+                              loading={index < 5 ? "eager" : "lazy"}
+                              fetchPriority={
+                                index < 2 ? "high" : index < 5 ? "auto" : "low"
+                              }
+                              decoding="async"
+                              referrerPolicy="no-referrer"
+                              onError={(event) => {
+                                fallbackToProxiedThumbnail(
+                                  event.currentTarget,
+                                  book.image,
+                                );
+                              }}
+                              className="bg-bg-surface-subtitle border-border-default h-18 w-12 shrink-0 rounded-md border object-cover"
+                            />
+                          ) : (
+                            <div className="bg-bg-surface-subtitle border-border-default h-18 w-12 shrink-0 rounded-md border" />
+                          )}
+                        </button>
 
                         <div className="min-w-0 flex-1">
                           <p className="typo-label-md text-text-primary line-clamp-2 font-medium">
@@ -440,29 +461,66 @@ export default function SearchPage() {
                               ? `${book.author} · ${book.publisher}`
                               : book.author}
                           </p>
-                          <span className="typo-caption text-text-tertiary mt-1 inline-flex items-center gap-0.5">
-                            {isExpanded ? (
-                              <>
-                                접기
-                                <ChevronUp
-                                  className="size-3.5"
+
+                          <div className="mt-1.5 flex flex-wrap items-center gap-3">
+                            <button
+                              type="button"
+                              aria-expanded={isDescriptionExpanded}
+                              onClick={() => handleToggleDescription(key)}
+                              className="typo-caption text-text-tertiary hover:text-text-primary inline-flex cursor-pointer items-center gap-0.5 transition-colors focus-visible:outline-none"
+                            >
+                              {isDescriptionExpanded ? (
+                                <>
+                                  책 소개 접기
+                                  <ChevronUp
+                                    className="size-3.5"
+                                    aria-hidden="true"
+                                  />
+                                </>
+                              ) : (
+                                <>
+                                  책 소개 보기
+                                  <ChevronDown
+                                    className="size-3.5"
+                                    aria-hidden="true"
+                                  />
+                                </>
+                              )}
+                            </button>
+
+                            {nearbyLibrary.enabled ? (
+                              <button
+                                type="button"
+                                aria-expanded={isLibraryExpanded}
+                                onClick={() => handleToggleLibrary(key)}
+                                className="typo-caption text-accent-indigo inline-flex cursor-pointer items-center gap-0.5 font-medium transition-opacity hover:opacity-80 focus-visible:outline-none"
+                              >
+                                <MapPin
+                                  className="size-3 shrink-0"
                                   aria-hidden="true"
                                 />
-                              </>
-                            ) : (
-                              <>
-                                {nearbyLibrary.enabled
-                                  ? "소개 · 근처 도서관 보기"
-                                  : "책 소개 보기"}
-                                <ChevronDown
-                                  className="size-3.5"
-                                  aria-hidden="true"
-                                />
-                              </>
-                            )}
-                          </span>
+                                {isLibraryExpanded ? (
+                                  <>
+                                    근처 도서관 접기
+                                    <ChevronUp
+                                      className="size-3.5"
+                                      aria-hidden="true"
+                                    />
+                                  </>
+                                ) : (
+                                  <>
+                                    근처 도서관
+                                    <ChevronDown
+                                      className="size-3.5"
+                                      aria-hidden="true"
+                                    />
+                                  </>
+                                )}
+                              </button>
+                            ) : null}
+                          </div>
                         </div>
-                      </button>
+                      </div>
 
                       <Button
                         type="button"
@@ -476,20 +534,19 @@ export default function SearchPage() {
                       </Button>
                     </div>
 
-                    {isExpanded ? (
+                    {isDescriptionExpanded ? (
                       <div className="border-border-default bg-bg-elevated border-t px-3.5 py-3">
                         <div className="border-border-default border-l-2 pl-3">
-                          {book.description ? (
-                            <p className="typo-caption text-text-body break-keep">
-                              {book.description}
-                            </p>
-                          ) : (
-                            <p className="typo-caption text-text-secondary">
-                              책 소개가 제공되지 않습니다.
-                            </p>
-                          )}
+                          <BookDescriptionText
+                            description={book.description}
+                            isbn={book.isbn}
+                          />
                         </div>
+                      </div>
+                    ) : null}
 
+                    {isLibraryExpanded ? (
+                      <div className="border-border-default bg-bg-elevated border-t px-3.5 py-3">
                         <NearbyLibraryPanel
                           book={book}
                           enabled={nearbyLibrary.enabled}

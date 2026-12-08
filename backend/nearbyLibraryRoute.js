@@ -105,14 +105,47 @@ function parseOptionalRadiusKm(raw) {
   return Math.min(Math.max(parsed, MIN_RADIUS_KM), MAX_RADIUS_KM);
 }
 
+function isValidIsbn10(isbn10) {
+  if (!/^\d{9}[\dX]$/.test(isbn10)) return false;
+  let sum = 0;
+  for (let i = 0; i < 10; i += 1) {
+    const ch = isbn10[i];
+    const value = ch === "X" ? 10 : Number(ch);
+    sum += value * (10 - i);
+  }
+  return sum % 11 === 0;
+}
+
+function convertIsbn10To13(rawIsbn10) {
+  const cleaned = String(rawIsbn10 || "")
+    .replace(/[^0-9Xx]/g, "")
+    .toUpperCase();
+  if (!isValidIsbn10(cleaned)) return "";
+
+  const prefix12 = `978${cleaned.slice(0, 9)}`;
+  let sum = 0;
+  for (let i = 0; i < 12; i += 1) {
+    sum += Number(prefix12[i]) * (i % 2 === 0 ? 1 : 3);
+  }
+  const checkDigit = (10 - (sum % 10)) % 10;
+  return `${prefix12}${checkDigit}`;
+}
+
 function extractIsbn13(raw) {
   if (typeof raw !== "string") return "";
   const tokens = raw
     .split(/[\s,;]+/)
-    .map((token) => token.replace(/[^0-9Xx]/g, ""))
+    .map((token) => token.replace(/[^0-9Xx]/g, "").toUpperCase())
     .filter(Boolean);
   const isbn13 = tokens.find((token) => /^\d{13}$/.test(token));
-  return isbn13 ?? "";
+  if (isbn13) return isbn13;
+
+  for (const token of tokens) {
+    const converted = convertIsbn10To13(token);
+    if (converted) return converted;
+  }
+
+  return "";
 }
 
 function calculateDistanceMeters(lat1, lng1, lat2, lng2) {
@@ -519,7 +552,16 @@ nearbyLibraryRoute.get("/libraries/nearby", async (req, res) => {
   const limit = Number.isFinite(rawLimit)
     ? Math.min(Math.max(Math.trunc(rawLimit), 1), MAX_LIMIT)
     : DEFAULT_LIMIT;
+  const rawOffset = Number(req.query.offset ?? 0);
+  const offset =
+    Number.isFinite(rawOffset) && rawOffset > 0
+      ? Math.min(Math.trunc(rawOffset), 500)
+      : 0;
   const radiusKm = parseOptionalRadiusKm(req.query.radiusKm);
+  const keyword =
+    typeof req.query.keyword === "string"
+      ? req.query.keyword.trim().toLowerCase().slice(0, 40)
+      : "";
 
   if (!isbn13) {
     return res.status(400).json({
@@ -560,6 +602,19 @@ nearbyLibraryRoute.get("/libraries/nearby", async (req, res) => {
     const totalWithin5km = allDemo.filter(
       (lib) => lib.distanceMeters <= 5_000,
     ).length;
+    const filteredDemo = buildDemoLibraries(
+      isbn13,
+      lat,
+      lng,
+      MAX_LIMIT,
+      radiusKm,
+    ).filter((lib) =>
+      keyword
+        ? lib.libName.toLowerCase().includes(keyword) ||
+          lib.address.toLowerCase().includes(keyword)
+        : true,
+    );
+    const pagedDemo = filteredDemo.slice(offset, offset + limit);
 
     return res.json({
       mode: "demo",
@@ -567,11 +622,26 @@ nearbyLibraryRoute.get("/libraries/nearby", async (req, res) => {
       regionLabel,
       asOf: "테스트 데모 데이터 (DATA4LIBRARY_API_KEY 미설정)",
       totalWithin5km,
-      libraries: buildDemoLibraries(isbn13, lat, lng, limit, radiusKm),
+      totalCount: filteredDemo.length,
+      hasMore: offset + pagedDemo.length < filteredDemo.length,
+      libraries: pagedDemo,
     });
   }
 
-  const cacheKey = `nearby:${isbn13}:${lat.toFixed(2)},${lng.toFixed(2)}:${limit}:${radiusKm ?? "all"}`;
+  const rawAltIsbns =
+    typeof req.query.altIsbns === "string" ? req.query.altIsbns : "";
+  const altIsbns = Array.from(
+    new Set(
+      rawAltIsbns
+        .split(",")
+        .map((token) => extractIsbn13(token))
+        .filter((token) => Boolean(token) && token !== isbn13),
+    ),
+  ).slice(0, 4);
+  const candidateIsbns = [isbn13, ...altIsbns];
+  const altKey = altIsbns.length > 0 ? altIsbns.join(",") : "none";
+
+  const cacheKey = `nearby:${isbn13}:${altKey}:${lat.toFixed(2)},${lng.toFixed(2)}:${offset}:${limit}:${radiusKm ?? "all"}:${keyword || "-"}`;
   const cached = getCached(cacheKey);
   if (cached) {
     recordExternalApiCall({
@@ -591,21 +661,42 @@ nearbyLibraryRoute.get("/libraries/nearby", async (req, res) => {
       });
     }
 
-    const holdingLibs = await fetchLibrariesHoldingBook(
-      data4LibKey,
-      isbn13,
-      region.regionCode,
+    const holdingResults = await Promise.allSettled(
+      candidateIsbns.map(async (candidateIsbn) => ({
+        isbn: candidateIsbn,
+        libs: await fetchLibrariesHoldingBook(
+          data4LibKey,
+          candidateIsbn,
+          region.regionCode,
+        ),
+      })),
     );
 
-    const maxDistanceMeters = radiusKm !== null ? radiusKm * 1000 : null;
+    const firstResult = holdingResults[0];
+    const hasAnySuccess = holdingResults.some(
+      (item) => item.status === "fulfilled",
+    );
+    if (!hasAnySuccess && firstResult?.status === "rejected") {
+      throw firstResult.reason;
+    }
 
-    const sortedHoldingLibs = holdingLibs
-      .map((lib) => {
+    // 대표 ISBN 소장 도서관을 최우선으로 하고, 없으면 동일 출판사 다른 판본 소장 도서관 병합
+    const mergedLibMap = new Map();
+    for (const settled of holdingResults) {
+      if (settled.status !== "fulfilled") continue;
+      const { isbn: matchedIsbn, libs } = settled.value;
+      const isAlternateEdition = matchedIsbn !== isbn13;
+
+      for (const lib of libs) {
+        const libCode = String(lib.libCode || "");
+        if (!libCode || mergedLibMap.has(libCode)) continue;
+
         const libLat = Number(lib.latitude);
         const libLng = Number(lib.longitude);
-        if (!Number.isFinite(libLat) || !Number.isFinite(libLng)) return null;
-        return {
-          libCode: String(lib.libCode),
+        if (!Number.isFinite(libLat) || !Number.isFinite(libLng)) continue;
+
+        mergedLibMap.set(libCode, {
+          libCode,
           libName: String(lib.libName || ""),
           address: String(lib.address || ""),
           latitude: libLat,
@@ -615,29 +706,46 @@ nearbyLibraryRoute.get("/libraries/nearby", async (req, res) => {
           closed: normalizeOptionalString(lib.closed),
           homepage: normalizeOptionalString(lib.homepage),
           distanceMeters: calculateDistanceMeters(lat, lng, libLat, libLng),
-        };
-      })
-      .filter(Boolean)
-      .sort((a, b) => a.distanceMeters - b.distanceMeters);
+          matchedIsbn,
+          isAlternateEdition,
+        });
+      }
+    }
 
-    const totalWithin5km = Math.min(
-      MAX_LIMIT,
-      sortedHoldingLibs.filter((lib) => lib.distanceMeters <= 5_000).length,
+    const maxDistanceMeters = radiusKm !== null ? radiusKm * 1000 : null;
+
+    const sortedHoldingLibs = Array.from(mergedLibMap.values()).sort(
+      (a, b) => a.distanceMeters - b.distanceMeters,
     );
 
-    const nearestLibs = sortedHoldingLibs
-      .filter((lib) =>
-        maxDistanceMeters === null
-          ? true
-          : lib.distanceMeters <= maxDistanceMeters,
-      )
-      .slice(0, limit);
+    const totalWithin5km = sortedHoldingLibs.filter(
+      (lib) => lib.distanceMeters <= 5_000,
+    ).length;
+
+    const filteredHoldingLibs = sortedHoldingLibs.filter((lib) => {
+      if (
+        maxDistanceMeters !== null &&
+        lib.distanceMeters > maxDistanceMeters
+      ) {
+        return false;
+      }
+      if (keyword) {
+        const nameMatch = lib.libName.toLowerCase().includes(keyword);
+        const addrMatch = lib.address.toLowerCase().includes(keyword);
+        if (!nameMatch && !addrMatch) return false;
+      }
+      return true;
+    });
+
+    const totalCount = filteredHoldingLibs.length;
+    const nearestLibs = filteredHoldingLibs.slice(offset, offset + limit);
+    const hasMore = offset + nearestLibs.length < totalCount;
 
     const enriched = await Promise.all(
       nearestLibs.map(async (lib) => {
         const [existRes, callRes] = await Promise.allSettled([
-          fetchBookExist(data4LibKey, lib.libCode, isbn13),
-          fetchHoldingCallInfo(data4LibKey, lib.libCode, isbn13),
+          fetchBookExist(data4LibKey, lib.libCode, lib.matchedIsbn),
+          fetchHoldingCallInfo(data4LibKey, lib.libCode, lib.matchedIsbn),
         ]);
 
         const exist = existRes.status === "fulfilled" ? existRes.value : null;
@@ -658,6 +766,7 @@ nearbyLibraryRoute.get("/libraries/nearby", async (req, res) => {
           shelfLocation: call?.shelfLocation ?? null,
           callNumber: call?.callNumber ?? null,
           homepage: lib.homepage,
+          isAlternateEdition: lib.isAlternateEdition,
         };
       }),
     );
@@ -668,6 +777,8 @@ nearbyLibraryRoute.get("/libraries/nearby", async (req, res) => {
       regionLabel: [region.sido, region.gungu].filter(Boolean).join(" "),
       asOf: "대출 가능 여부는 전일 기준입니다.",
       totalWithin5km,
+      totalCount,
+      hasMore,
       libraries: enriched,
     };
 

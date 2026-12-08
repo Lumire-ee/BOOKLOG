@@ -7,6 +7,7 @@ export interface SearchBook {
   publisher: string;
   description?: string;
   isbn?: string;
+  altIsbns?: string[];
   source: BookSource;
   sourceRank?: number;
   pageCount?: number;

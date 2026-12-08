@@ -9,6 +9,7 @@ import {
   Building2,
   Clock,
   ExternalLink,
+  ListFilter,
   MapPin,
   MapPinOff,
   Navigation,
@@ -26,10 +27,9 @@ import type {
   UserCoordinates,
 } from "../hooks/useNearbyLibraryPreference";
 import type { SearchBook } from "../lib/types";
+import NearbyLibraryModal from "./NearbyLibraryModal";
 
 const DEFAULT_NEARBY_LIMIT = 3;
-const EXPANDED_NEARBY_LIMIT = 10;
-const EXPANDED_RADIUS_KM = 5;
 
 interface NearbyLibraryPanelProps {
   book: SearchBook | null;
@@ -51,10 +51,13 @@ export default function NearbyLibraryPanel({
   const [requestedIsbns, setRequestedIsbns] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
-  const [expanded5kmIsbns, setExpanded5kmIsbns] = useState<ReadonlySet<string>>(
-    () => new Set(),
-  );
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const isbn13 = extractIsbn13(book?.isbn);
+  const altIsbns = (book?.altIsbns ?? [])
+    .map((item) => extractIsbn13(item))
+    .filter((item) => Boolean(item) && item !== isbn13)
+    .slice(0, 4);
+  const altIsbnsKey = altIsbns.join(",");
   const debouncedIsbn13 = useDebouncedValue(isbn13, 300);
   const isManual = triggerMode === "manual";
   const effectiveIsbn13 = isManual ? isbn13 : debouncedIsbn13;
@@ -62,30 +65,24 @@ export default function NearbyLibraryPanel({
     !isManual && Boolean(isbn13) && isbn13 !== debouncedIsbn13;
   const isRequested =
     !isManual || (Boolean(isbn13) && requestedIsbns.has(isbn13));
-  const isExpanded5km =
-    Boolean(effectiveIsbn13) && expanded5kmIsbns.has(effectiveIsbn13);
-  const activeLimit = isExpanded5km
-    ? EXPANDED_NEARBY_LIMIT
-    : DEFAULT_NEARBY_LIMIT;
-  const activeRadiusKm = isExpanded5km ? EXPANDED_RADIUS_KM : undefined;
   const canQuery = Boolean(enabled && effectiveIsbn13 && coords && isRequested);
 
   const { data, isFetching, isError, error } = useQuery({
     queryKey: [
       "nearbyLibraries",
       effectiveIsbn13,
+      altIsbnsKey,
       coords ? coords.lat.toFixed(2) : null,
       coords ? coords.lng.toFixed(2) : null,
-      activeLimit,
-      activeRadiusKm ?? "default",
+      DEFAULT_NEARBY_LIMIT,
     ],
     queryFn: ({ signal }) =>
       fetchNearbyLibraries({
         isbn13: effectiveIsbn13,
+        altIsbns: altIsbns.length > 0 ? altIsbns : undefined,
         lat: coords!.lat,
         lng: coords!.lng,
-        limit: activeLimit,
-        radiusKm: activeRadiusKm,
+        limit: DEFAULT_NEARBY_LIMIT,
         signal,
       }),
     enabled: canQuery,
@@ -95,10 +92,6 @@ export default function NearbyLibraryPanel({
   if (!enabled || !book) return null;
 
   const needsManualTrigger = isManual && !isRequested && !data;
-  const extraWithin5kmCount =
-    !isExpanded5km && data && typeof data.totalWithin5km === "number"
-      ? Math.max(0, data.totalWithin5km - data.libraries.length)
-      : 0;
 
   function handleRequestNearby() {
     if (!isbn13) return;
@@ -106,16 +99,6 @@ export default function NearbyLibraryPanel({
       if (prev.has(isbn13)) return prev;
       const next = new Set(prev);
       next.add(isbn13);
-      return next;
-    });
-  }
-
-  function handleExpand5km() {
-    if (!effectiveIsbn13) return;
-    setExpanded5kmIsbns((prev) => {
-      if (prev.has(effectiveIsbn13)) return prev;
-      const next = new Set(prev);
-      next.add(effectiveIsbn13);
       return next;
     });
   }
@@ -222,9 +205,19 @@ export default function NearbyLibraryPanel({
                   className="border-border-default bg-bg-elevated rounded-md border px-2.5 py-2"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="typo-label-sm text-text-primary min-w-0 truncate font-medium">
-                      {lib.libName}
-                    </span>
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <span className="typo-label-sm text-text-primary min-w-0 truncate font-medium">
+                        {lib.libName}
+                      </span>
+                      {lib.isAlternateEdition ? (
+                        <Badge
+                          variant="outline"
+                          className="shrink-0 px-1.5 py-0 text-[10px]"
+                        >
+                          다른 판본
+                        </Badge>
+                      ) : null}
+                    </div>
                     <div className="flex shrink-0 items-center gap-1.5">
                       <span className="typo-caption text-text-secondary inline-flex items-center gap-0.5">
                         <Navigation className="size-3" aria-hidden="true" />
@@ -308,15 +301,16 @@ export default function NearbyLibraryPanel({
             })}
           </ul>
 
-          {extraWithin5kmCount > 0 ? (
+          {coords ? (
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               size="sm"
-              onClick={handleExpand5km}
-              className="text-accent-indigo hover:text-accent-indigo w-full text-xs"
+              onClick={() => setIsModalOpen(true)}
+              className="w-full gap-1.5 text-xs"
             >
-              5km 이내 도서관 더 보기 (+{extraWithin5kmCount}곳)
+              <ListFilter className="size-3.5" aria-hidden="true" />
+              전체 보기
             </Button>
           ) : null}
 
@@ -325,6 +319,17 @@ export default function NearbyLibraryPanel({
           </p>
         </div>
       )}
+
+      {coords && isbn13 ? (
+        <NearbyLibraryModal
+          open={isModalOpen}
+          onOpenChange={setIsModalOpen}
+          book={book}
+          isbn13={isbn13}
+          altIsbns={altIsbns}
+          coords={coords}
+        />
+      ) : null}
     </section>
   );
 }
