@@ -105,14 +105,47 @@ function parseOptionalRadiusKm(raw) {
   return Math.min(Math.max(parsed, MIN_RADIUS_KM), MAX_RADIUS_KM);
 }
 
+function isValidIsbn10(isbn10) {
+  if (!/^\d{9}[\dX]$/.test(isbn10)) return false;
+  let sum = 0;
+  for (let i = 0; i < 10; i += 1) {
+    const ch = isbn10[i];
+    const value = ch === "X" ? 10 : Number(ch);
+    sum += value * (10 - i);
+  }
+  return sum % 11 === 0;
+}
+
+function convertIsbn10To13(rawIsbn10) {
+  const cleaned = String(rawIsbn10 || "")
+    .replace(/[^0-9Xx]/g, "")
+    .toUpperCase();
+  if (!isValidIsbn10(cleaned)) return "";
+
+  const prefix12 = `978${cleaned.slice(0, 9)}`;
+  let sum = 0;
+  for (let i = 0; i < 12; i += 1) {
+    sum += Number(prefix12[i]) * (i % 2 === 0 ? 1 : 3);
+  }
+  const checkDigit = (10 - (sum % 10)) % 10;
+  return `${prefix12}${checkDigit}`;
+}
+
 function extractIsbn13(raw) {
   if (typeof raw !== "string") return "";
   const tokens = raw
     .split(/[\s,;]+/)
-    .map((token) => token.replace(/[^0-9Xx]/g, ""))
+    .map((token) => token.replace(/[^0-9Xx]/g, "").toUpperCase())
     .filter(Boolean);
   const isbn13 = tokens.find((token) => /^\d{13}$/.test(token));
-  return isbn13 ?? "";
+  if (isbn13) return isbn13;
+
+  for (const token of tokens) {
+    const converted = convertIsbn10To13(token);
+    if (converted) return converted;
+  }
+
+  return "";
 }
 
 function calculateDistanceMeters(lat1, lng1, lat2, lng2) {
