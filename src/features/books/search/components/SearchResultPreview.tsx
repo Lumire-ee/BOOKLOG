@@ -9,6 +9,7 @@ import type {
   UserCoordinates,
 } from "../hooks/useNearbyLibraryPreference";
 import type { SearchBook } from "../lib/types";
+import BookDescriptionText from "./BookDescriptionText";
 import NearbyLibraryPanel from "./NearbyLibraryPanel";
 
 interface SearchResultPreviewProps {
@@ -127,15 +128,7 @@ export default function SearchResultPreview({
 
         {isDescriptionOpen ? (
           <div className="border-border-default border-l-2 pl-3">
-            {book.description ? (
-              <p className="typo-caption text-text-body line-clamp-3 break-keep">
-                {book.description}
-              </p>
-            ) : (
-              <p className="typo-caption text-text-secondary">
-                책 소개가 제공되지 않습니다.
-              </p>
-            )}
+            <BookDescriptionText description={book.description} />
           </div>
         ) : null}
 

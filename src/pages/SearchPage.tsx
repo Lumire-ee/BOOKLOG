@@ -28,6 +28,7 @@ import type { SearchBook } from "@/features/books/search/lib/types";
 import SearchBar from "@/features/books/search/components/SearchBar";
 import NearbyLibraryToggle from "@/features/books/search/components/NearbyLibraryToggle";
 import NearbyLibraryPanel from "@/features/books/search/components/NearbyLibraryPanel";
+import BookDescriptionText from "@/features/books/search/components/BookDescriptionText";
 import { useNearbyLibraryPreference } from "@/features/books/search/hooks/useNearbyLibraryPreference";
 import { useInfiniteSlice } from "@/features/home/hooks/useInfiniteSlice";
 
@@ -536,15 +537,7 @@ export default function SearchPage() {
                     {isDescriptionExpanded ? (
                       <div className="border-border-default bg-bg-elevated border-t px-3.5 py-3">
                         <div className="border-border-default border-l-2 pl-3">
-                          {book.description ? (
-                            <p className="typo-caption text-text-body break-keep">
-                              {book.description}
-                            </p>
-                          ) : (
-                            <p className="typo-caption text-text-secondary">
-                              책 소개가 제공되지 않습니다.
-                            </p>
-                          )}
+                          <BookDescriptionText description={book.description} />
                         </div>
                       </div>
                     ) : null}
