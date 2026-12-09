@@ -7,6 +7,7 @@ import {
   type Plugin,
 } from "vite";
 import react from "@vitejs/plugin-react";
+import { VitePWA } from "vite-plugin-pwa";
 
 function extractOrigin(rawUrl: string | undefined): string | null {
   if (!rawUrl) return null;
@@ -56,7 +57,93 @@ export default defineConfig(({ mode }) => {
 
   return {
     envDir: rootEnvDir,
-    plugins: [react(), tailwindcss(), preconnectOriginsPlugin(origins)],
+    plugins: [
+      react(),
+      tailwindcss(),
+      preconnectOriginsPlugin(origins),
+      VitePWA({
+        registerType: "autoUpdate",
+        includeAssets: [
+          "apple-touch-icon-180x180.png",
+          "pwa-192x192.png",
+          "pwa-512x512.png",
+          "pwa-maskable-512x512.png",
+        ],
+        manifest: {
+          name: "BookLog - 부담 없이 시작하는 독서 기록",
+          short_name: "BookLog",
+          description:
+            "읽은 책을 검색하고 나만의 서재와 독서 통계를 한눈에 관리하는 독서 기록 앱",
+          lang: "ko",
+          start_url: "/home",
+          scope: "/",
+          display: "standalone",
+          orientation: "portrait-primary",
+          background_color: "#f7f4ed",
+          theme_color: "#f7f4ed",
+          icons: [
+            {
+              src: "/pwa-192x192.png",
+              sizes: "192x192",
+              type: "image/png",
+              purpose: "any",
+            },
+            {
+              src: "/pwa-512x512.png",
+              sizes: "512x512",
+              type: "image/png",
+              purpose: "any",
+            },
+            {
+              src: "/pwa-maskable-512x512.png",
+              sizes: "512x512",
+              type: "image/png",
+              purpose: "maskable",
+            },
+          ],
+          shortcuts: [
+            {
+              name: "내 서재",
+              short_name: "서재",
+              url: "/home",
+              icons: [{ src: "/pwa-192x192.png", sizes: "192x192" }],
+            },
+            {
+              name: "도서 검색",
+              short_name: "검색",
+              url: "/search",
+              icons: [{ src: "/pwa-192x192.png", sizes: "192x192" }],
+            },
+            {
+              name: "도서 추천",
+              short_name: "추천",
+              url: "/discover",
+              icons: [{ src: "/pwa-192x192.png", sizes: "192x192" }],
+            },
+          ],
+        },
+        workbox: {
+          clientsClaim: true,
+          skipWaiting: true,
+          cleanupOutdatedCaches: true,
+          globPatterns: ["**/*.{js,css,html,svg,png,ico}"],
+          navigateFallbackDenylist: [/^\/api\//, /^\/mobile-auth/],
+          runtimeCaching: [
+            {
+              urlPattern: /\/assets\/.*\.woff2$/i,
+              handler: "CacheFirst",
+              options: {
+                cacheName: "booklog-fonts-v1",
+                expiration: {
+                  maxEntries: 120,
+                  maxAgeSeconds: 60 * 60 * 24 * 365,
+                },
+              },
+            },
+          ],
+        },
+      }),
+    ],
     resolve: {
       alias: {
         "@": path.resolve(__dirname, "./src"),
