@@ -17,7 +17,8 @@ export function useBookDetail(userBookId: string | null): UseBookDetailResult {
     queryKey: ["userBookDetail", userBookId],
     queryFn: () => fetchUserBookDetail(userBookId as string),
     enabled: !!userBookId,
-    staleTime: 30_000,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 15 * 60 * 1000,
     placeholderData: () => {
       if (!userBookId) return undefined;
       const listQueries = queryClient.getQueriesData<UserBookWithInfo[]>({
