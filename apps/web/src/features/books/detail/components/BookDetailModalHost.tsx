@@ -23,7 +23,10 @@ import { toLibraryErrorMessage } from "@/features/home/lib/librarySectionError";
 import { useBookDetail } from "@/hooks/useBookDetail";
 import { useToast } from "@/hooks/useToast";
 import { cn } from "@/lib/utils";
-import { useBookDetailNavigation } from "../hooks/useBookDetailNavigation";
+import {
+  consumeProgrammaticCloseFlag,
+  useBookDetailNavigation,
+} from "../hooks/useBookDetailNavigation";
 import BookDetailMobileHeader from "./BookDetailMobileHeader";
 import BookDetailModalContent from "./BookDetailModalContent";
 
@@ -53,6 +56,7 @@ export default function BookDetailModalHost() {
   const { isOpen, selectedUserBookId, closeBook } = useBookDetailNavigation();
   const [isExpanded, setIsExpanded] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [skipCloseAnimation, setSkipCloseAnimation] = useState(false);
   const [lastRenderedBookId, setLastRenderedBookId] = useState<string | null>(
     selectedUserBookId,
   );
@@ -60,6 +64,21 @@ export default function BookDetailModalHost() {
   if (selectedUserBookId && selectedUserBookId !== lastRenderedBookId) {
     setLastRenderedBookId(selectedUserBookId);
   }
+  if (isOpen && skipCloseAnimation) {
+    setSkipCloseAnimation(false);
+  }
+
+  useEffect(() => {
+    const handlePopState = () => {
+      // 버튼 클릭(closeBook -> navigate(-1))이 아닌 iOS 스와이프/브라우저 뒤로가기인 경우
+      // iOS 자체 전환과 side-peek-out 애니메이션이 이중 재생되지 않도록 닫힘 애니메이션 생략
+      if (!consumeProgrammaticCloseFlag()) {
+        setSkipCloseAnimation(true);
+      }
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
 
   const displayBookId = selectedUserBookId ?? lastRenderedBookId;
 
@@ -151,7 +170,9 @@ export default function BookDetailModalHost() {
             }}
             className={cn(
               "bg-bg-elevated border-border-default fixed inset-y-0 right-0 left-0 z-50 flex h-dvh flex-col overflow-hidden outline-none sm:left-auto",
-              "data-[state=closed]:animate-[side-peek-out_220ms_cubic-bezier(0.32,0.72,0,1)_both] data-[state=open]:animate-[side-peek-in_300ms_cubic-bezier(0.32,0.72,0,1)_both]",
+              skipCloseAnimation
+                ? "data-[state=closed]:animate-none data-[state=open]:animate-[side-peek-in_300ms_cubic-bezier(0.32,0.72,0,1)_both]"
+                : "data-[state=closed]:animate-[side-peek-out_220ms_cubic-bezier(0.32,0.72,0,1)_both] data-[state=open]:animate-[side-peek-in_300ms_cubic-bezier(0.32,0.72,0,1)_both]",
               "transition-[width] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]",
               isExpanded
                 ? "w-full sm:w-full sm:border-l-0"
