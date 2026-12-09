@@ -2,8 +2,11 @@ import HomeLayout from "@/layouts/HomeLayout";
 import HomeHeader from "@/features/home/components/HomeHeader";
 import SearchWidget from "@/features/books/search/components/SearchWidget";
 import { useAuth } from "@/features/auth/hooks/useAuth";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
+import { fetchUserBookDetail } from "@/features/books/detail/api/userBookApi";
+import { API_BASE_URL } from "@/shared/constants/apiBaseUrl";
 import { Logout } from "@/features/auth/api/authApi";
 import { useToast } from "@/hooks/useToast";
 import type { SearchBook } from "@/features/books/search/lib/types";
@@ -14,6 +17,7 @@ import HomeLibrarySection from "@/features/home/components/HomeLibrarySection";
 import GuestModeBanner from "@/features/guest/components/GuestModeBanner";
 
 export default function HomePage() {
+  const queryClient = useQueryClient();
   const { openBook: openBookDetail } = useBookDetailNavigation();
   const { registerBookToast } = useToast();
 
@@ -35,6 +39,22 @@ export default function HomePage() {
     () => userBooks.filter((item) => item.status !== "reading"),
     [userBooks],
   );
+
+  // 홈 진입 직후 Render 백엔드 선제 워밍 + 읽는 중 도서 상위 3권 메모 백그라운드 프리페치
+  useEffect(() => {
+    if (!user?.id) return;
+    const timer = window.setTimeout(() => {
+      void fetch(`${API_BASE_URL}/healthz`, { mode: "cors" }).catch(() => {});
+      for (const book of section1.slice(0, 3)) {
+        void queryClient.prefetchQuery({
+          queryKey: ["userBookDetail", book.id],
+          queryFn: () => fetchUserBookDetail(book.id),
+          staleTime: 5 * 60 * 1000,
+        });
+      }
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [queryClient, section1, user?.id]);
 
   async function handleLogout() {
     setIsLoggingOut(true);
