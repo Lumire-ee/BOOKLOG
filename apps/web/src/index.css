@@ -52,6 +52,13 @@
     color: var(--color-text-primary);
   }
 
+  @media (display-mode: standalone) {
+    html,
+    body {
+      overscroll-behavior-y: none;
+    }
+  }
+
   #root {
     min-height: 100%;
     overflow-x: clip;

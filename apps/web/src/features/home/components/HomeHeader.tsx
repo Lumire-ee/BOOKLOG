@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
-import { LogOut, Shield, UserPen } from "lucide-react";
+import { Download, LogOut, Shield, UserPen } from "lucide-react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import BookLogLogo from "@/components/BookLogLogo";
@@ -24,6 +25,7 @@ import {
   clearAccountDeletePending,
   hasFreshAccountDeletePending,
 } from "@/features/profile/lib/accountDeletion";
+import { usePwaInstall } from "@/features/pwa/usePwaInstall";
 import { cn } from "@/lib/utils";
 
 type HomeHeaderProps = {
@@ -56,6 +58,19 @@ export default function HomeHeader({
   const displayNickname = resolveDisplayNickname(user, profileNickname ?? null);
   const shouldResumeDeleteFlow =
     Boolean(user) && hasFreshAccountDeletePending();
+  const { canShowInstallAction, triggerInstall } = usePwaInstall();
+
+  async function handlePwaInstall() {
+    const result = await triggerInstall();
+    if (result === "ios-guide") {
+      toast.info(
+        "Safari 하단 공유 버튼(□↑)을 누른 뒤 '홈 화면에 추가'를 선택하면 앱처럼 바로 실행할 수 있어요.",
+        { duration: 6000 },
+      );
+    } else if (result === "accepted") {
+      toast.success("BookLog 앱이 홈 화면에 추가되었습니다.");
+    }
+  }
 
   return (
     <>
@@ -167,6 +182,17 @@ export default function HomeHeader({
                       >
                         <Shield className="size-4" />
                         관리자 페이지
+                      </DropdownMenuItem>
+                    ) : null}
+                    {canShowInstallAction ? (
+                      <DropdownMenuItem
+                        className="hover:bg-bg-surface-hover focus:bg-bg-surface-hover typo-label-sm h-9 justify-center gap-1.5 rounded-md"
+                        onSelect={() => {
+                          void handlePwaInstall();
+                        }}
+                      >
+                        <Download className="size-4" />
+                        앱으로 설치하기
                       </DropdownMenuItem>
                     ) : null}
                     <DropdownMenuItem

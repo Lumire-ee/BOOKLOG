@@ -7,6 +7,7 @@ import { fetchUserBooks } from "./features/books/detail/api/userBookApi";
 import { writeCachedUserBooks } from "./features/books/detail/lib/userBooksCache";
 import AppRouter from "./router";
 import { Toaster } from "./components/ui/sonner";
+import PwaThemeColorSync from "./features/pwa/PwaThemeColorSync";
 
 const BookDetailModalHost = lazy(
   () => import("./features/books/detail/components/BookDetailModalHost"),
@@ -77,6 +78,7 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
         <BrowserRouter>
+          <PwaThemeColorSync />
           <AuthProvider>
             <Toaster position="top-center" />
             <BookDetailModalGate />
