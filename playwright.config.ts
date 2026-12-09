@@ -72,7 +72,7 @@ export default defineConfig({
     ? undefined
     : {
         command:
-          "pnpm --filter @booklog/web preview -- --host 127.0.0.1 --port 5173 --strictPort",
+          "pnpm --dir apps/web exec vite preview --host 127.0.0.1 --port 5173 --strictPort",
         url: "http://127.0.0.1:5173",
         reuseExistingServer: !process.env.CI,
         timeout: 30_000,
