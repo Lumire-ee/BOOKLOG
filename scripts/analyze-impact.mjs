@@ -14,10 +14,11 @@ const IMPACT_RULES = [
     title: "도서 상세 모달 · 토스트 · URL 상태",
     runModalTest: true,
     patterns: [
-      /^src\/features\/books\/detail\//,
-      /^src\/components\/ui\/(dialog|sonner|select|popover|calendar|progress|input|button)\.tsx$/,
-      /^src\/App\.tsx$/,
-      /^src\/shared\/types\/db\.ts$/,
+      /^apps\/web\/src\/features\/books\/detail\//,
+      /^apps\/web\/src\/components\/ui\/(dialog|sonner|select|popover|calendar|progress|input|button)\.tsx$/,
+      /^apps\/web\/src\/App\.tsx$/,
+      /^apps\/web\/src\/shared\/types\/db\.ts$/,
+      /^packages\/shared\//,
       /^tests\/book-detail-modal\.spec\.mjs$/,
     ],
     impacts: [
@@ -34,8 +35,8 @@ const IMPACT_RULES = [
     title: "표지 이미지 프록시 & Storage CDN",
     runModalTest: true,
     patterns: [
-      /^backend\/thumbRoute\.js$/,
-      /^src\/features\/books\/lib\/thumbnailProxy\.ts$/,
+      /^apps\/backend\/thumbRoute\.js$/,
+      /^apps\/web\/src\/features\/books\/lib\/thumbnailProxy\.ts$/,
     ],
     impacts: [
       "홈 서재(ReadingBookCard, BookListRow, LibraryFolderCard)",
@@ -51,8 +52,8 @@ const IMPACT_RULES = [
     title: "도서 목록 쿼리 & 캐시 키",
     runModalTest: false,
     patterns: [
-      /^src\/hooks\/useUserBooks\.ts$/,
-      /^src\/features\/books\/detail\/api\/userBookApi\.ts$/,
+      /^apps\/web\/src\/hooks\/useUserBooks\.ts$/,
+      /^apps\/web\/src\/features\/books\/detail\/api\/userBookApi\.ts$/,
     ],
     impacts: [
       "HomePage (나의 독서, 나의 서재, 필터·무한스크롤)",
@@ -68,9 +69,9 @@ const IMPACT_RULES = [
     title: "인증 · 라우팅 · 가드",
     runModalTest: false,
     patterns: [
-      /^src\/features\/auth\//,
-      /^src\/(AuthGuard|GuestGuard|router)\.tsx$/,
-      /^src\/pages\/LandingPage\.tsx$/,
+      /^apps\/web\/src\/features\/auth\//,
+      /^apps\/web\/src\/(AuthGuard|GuestGuard|router)\.tsx$/,
+      /^apps\/web\/src\/pages\/LandingPage\.tsx$/,
     ],
     impacts: [
       "비로그인 랜딩(/) 초기 페인트(LCP) 및 로그인 리다이렉트",
@@ -86,9 +87,9 @@ const IMPACT_RULES = [
     title: "공통 상단 헤더 · 레이아웃 · 디자인 토큰",
     runModalTest: false,
     patterns: [
-      /^src\/features\/home\/components\/HomeHeader\.tsx$/,
-      /^src\/layouts\//,
-      /^src\/index\.css$/,
+      /^apps\/web\/src\/features\/home\/components\/HomeHeader\.tsx$/,
+      /^apps\/web\/src\/layouts\//,
+      /^apps\/web\/src\/index\.css$/,
     ],
     impacts: [
       "HomePage, DiscoverPage, StatsPage, AdminPage 상단 네비게이션",
@@ -104,9 +105,9 @@ const IMPACT_RULES = [
     title: "도서 검색 · 디바운스 · 근처 도서관",
     runModalTest: false,
     patterns: [
-      /^src\/features\/books\/search\//,
-      /^src\/pages\/SearchPage\.tsx$/,
-      /^backend\/(bookSearchRoute|nearbyLibraryRoute)\.js$/,
+      /^apps\/web\/src\/features\/books\/search\//,
+      /^apps\/web\/src\/pages\/SearchPage\.tsx$/,
+      /^apps\/backend\/(bookSearchRoute|nearbyLibraryRoute)\.js$/,
     ],
     impacts: [
       "데스크톱 SearchWidget 인라인 드롭다운 / 모바일 /search 전용 페이지",
@@ -122,11 +123,11 @@ const IMPACT_RULES = [
     title: "추천·인기 도서 & KDC 장르",
     runModalTest: false,
     patterns: [
-      /^backend\/discoverRoute\.js$/,
-      /^src\/features\/discover\//,
-      /^src\/pages\/DiscoverPage\.tsx$/,
-      /^src\/shared\/constants\/kdcGenres\.ts$/,
-      /^src\/features\/stats\/components\/GenreDistributionSection\.tsx$/,
+      /^apps\/backend\/discoverRoute\.js$/,
+      /^apps\/web\/src\/features\/discover\//,
+      /^apps\/web\/src\/pages\/DiscoverPage\.tsx$/,
+      /^apps\/web\/src\/shared\/constants\/kdcGenres\.ts$/,
+      /^apps\/web\/src\/features\/stats\/components\/GenreDistributionSection\.tsx$/,
     ],
     impacts: [
       "상단 추천 탭(/discover) 및 통계 장르 분포(/stats)",
@@ -142,10 +143,10 @@ const IMPACT_RULES = [
     title: "어드민 대시보드 · 권한 · 운영 로그",
     runModalTest: false,
     patterns: [
-      /^backend\/(adminRoute|opsLogStore)\.js$/,
-      /^backend\/middleware\/requireAdmin\.js$/,
-      /^src\/features\/admin\//,
-      /^src\/pages\/AdminPage\.tsx$/,
+      /^apps\/backend\/(adminRoute|opsLogStore)\.js$/,
+      /^apps\/backend\/middleware\/requireAdmin\.js$/,
+      /^apps\/web\/src\/features\/admin\//,
+      /^apps\/web\/src\/pages\/AdminPage\.tsx$/,
     ],
     impacts: [
       "/admin 5개 탭 대시보드 및 /api/admin/* 권한 경계",
@@ -161,11 +162,12 @@ const IMPACT_RULES = [
     title: "백엔드 공통 설정 · 빌드 · SEO",
     runModalTest: false,
     patterns: [
-      /^backend\/server\.js$/,
-      /^vite\.config\.ts$/,
-      /^index\.html$/,
-      /^public\/robots\.txt$/,
+      /^apps\/backend\/server\.js$/,
+      /^apps\/web\/vite\.config\.ts$/,
+      /^apps\/web\/index\.html$/,
+      /^apps\/web\/public\/robots\.txt$/,
       /^package\.json$/,
+      /^pnpm-workspace\.yaml$/,
     ],
     impacts: [
       "배포 도메인(daily-booklog.cloud, vercel.app) CORS 및 전체 API 통신",
@@ -213,13 +215,17 @@ function buildMarkdownReport(changedFiles, matchedRules, modalAffected) {
   ];
 
   if (matchedRules.length === 0) {
-    lines.push("핵심 공유 경계(IMPACT_MAP)에 해당하는 변경이 감지되지 않았습니다.");
+    lines.push(
+      "핵심 공유 경계(IMPACT_MAP)에 해당하는 변경이 감지되지 않았습니다.",
+    );
   } else {
     lines.push("### 감지된 영향 범위");
     lines.push("");
     for (const rule of matchedRules) {
       lines.push(`#### ${rule.title}`);
-      lines.push(`- **변경 파일**: ${rule.files.map((f) => `\`${f}\``).join(", ")}`);
+      lines.push(
+        `- **변경 파일**: ${rule.files.map((f) => `\`${f}\``).join(", ")}`,
+      );
       lines.push(`- **연쇄 영향**: ${rule.impacts.join(" / ")}`);
       lines.push("- **필수 회귀 QA 체크리스트**:");
       for (const check of rule.checks) {

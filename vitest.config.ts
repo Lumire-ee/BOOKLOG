@@ -6,7 +6,13 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./src"),
+      "@": path.resolve(__dirname, "./apps/web/src"),
+      react: path.resolve(__dirname, "./apps/web/node_modules/react"),
+      "react-dom": path.resolve(__dirname, "./apps/web/node_modules/react-dom"),
+      "@tanstack/react-query": path.resolve(
+        __dirname,
+        "./apps/web/node_modules/@tanstack/react-query",
+      ),
     },
   },
   test: {

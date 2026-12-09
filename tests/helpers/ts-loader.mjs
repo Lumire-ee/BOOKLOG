@@ -7,7 +7,7 @@ const PROJECT_ROOT = path.resolve(
   "..",
   "..",
 );
-const SRC_ROOT = path.join(PROJECT_ROOT, "src");
+const SRC_ROOT = path.join(PROJECT_ROOT, "apps", "web", "src");
 
 const CANDIDATE_EXTENSIONS = [".ts", ".tsx", ".mts", ".js", ".mjs"];
 
