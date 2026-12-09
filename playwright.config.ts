@@ -71,8 +71,9 @@ export default defineConfig({
   webServer: process.env.E2E_SKIP_WEBSERVER
     ? undefined
     : {
+        cwd: "./apps/web",
         command:
-          "pnpm --dir apps/web exec vite preview --host 127.0.0.1 --port 5173 --strictPort",
+          "node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 5173 --strictPort",
         url: "http://127.0.0.1:5173",
         reuseExistingServer: !process.env.CI,
         timeout: 30_000,
