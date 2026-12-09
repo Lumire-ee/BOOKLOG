@@ -71,7 +71,8 @@ export default defineConfig({
   webServer: process.env.E2E_SKIP_WEBSERVER
     ? undefined
     : {
-        command: "npx vite preview --host 127.0.0.1 --port 5173 --strictPort",
+        command:
+          "pnpm --filter @booklog/web preview -- --host 127.0.0.1 --port 5173 --strictPort",
         url: "http://127.0.0.1:5173",
         reuseExistingServer: !process.env.CI,
         timeout: 30_000,

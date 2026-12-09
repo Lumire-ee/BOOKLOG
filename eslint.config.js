@@ -7,9 +7,19 @@ import eslintConfigPrettier from "eslint-config-prettier";
 import { defineConfig, globalIgnores } from "eslint/config";
 
 export default defineConfig([
-  globalIgnores(["dist", "playwright-report", "test-results"]),
+  globalIgnores([
+    "**/dist",
+    "**/.expo",
+    "**/node_modules",
+    "playwright-report",
+    "test-results",
+  ]),
   {
-    files: ["**/*.{ts,tsx}"],
+    files: [
+      "apps/web/**/*.{ts,tsx}",
+      "packages/**/*.{ts,tsx}",
+      "tests/**/*.{ts,tsx}",
+    ],
     extends: [
       js.configs.recommended,
       tseslint.configs.recommended,

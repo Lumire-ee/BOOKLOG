@@ -19,7 +19,7 @@ import {
   moveGuestBooks,
   renameGuestFolder,
   updateGuestBook,
-} from "../../src/features/guest/lib/guestStorage";
+} from "@/features/guest/lib/guestStorage";
 import type { SearchBook } from "../../src/features/books/search/lib/types";
 
 function makeSearchBook(index: number): SearchBook {

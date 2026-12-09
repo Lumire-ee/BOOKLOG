@@ -21,7 +21,11 @@ function collectFiles(dir, predicate, results = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const fullPath = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      if (entry.name === "node_modules" || entry.name === "dist" || entry.name === ".git") {
+      if (
+        entry.name === "node_modules" ||
+        entry.name === "dist" ||
+        entry.name === ".git"
+      ) {
         continue;
       }
       collectFiles(fullPath, predicate, results);
@@ -157,10 +161,11 @@ function extractBalancedParens(source, openParenIndex) {
  * Every fetch(...) call in backend/*Route.js must include AbortSignal.timeout or signal option.
  */
 function checkExternalFetchTimeout(violations, scannedFiles) {
-  const backendDir = path.join(ROOT_DIR, "backend");
+  const backendDir = path.join(ROOT_DIR, "apps", "backend");
   const routeFiles = collectFiles(
     backendDir,
-    (fullPath, name) => path.dirname(fullPath) === backendDir && /Route\.js$/.test(name),
+    (fullPath, name) =>
+      path.dirname(fullPath) === backendDir && /Route\.js$/.test(name),
   );
 
   for (const filePath of routeFiles) {
@@ -176,7 +181,8 @@ function checkExternalFetchTimeout(violations, scannedFiles) {
       const callArgs = extractBalancedParens(stripped, openParenIndex);
 
       const hasTimeoutSignal =
-        /AbortSignal\.timeout\s*\(/.test(callArgs) || /\bsignal\b/.test(callArgs);
+        /AbortSignal\.timeout\s*\(/.test(callArgs) ||
+        /\bsignal\b/.test(callArgs);
 
       if (!hasTimeoutSignal) {
         const line = offsetToLine(stripped, match.index);
@@ -198,7 +204,12 @@ function checkExternalFetchTimeout(violations, scannedFiles) {
  * Comments and plain JSX explanatory text (e.g. <code>notes_md</code>) are excluded.
  */
 function checkAdminNoNotesMd(violations, scannedFiles) {
-  const adminRoutePath = path.join(ROOT_DIR, "backend", "adminRoute.js");
+  const adminRoutePath = path.join(
+    ROOT_DIR,
+    "apps",
+    "backend",
+    "adminRoute.js",
+  );
   if (fs.existsSync(adminRoutePath)) {
     scannedFiles.add(adminRoutePath);
     const raw = fs.readFileSync(adminRoutePath, "utf8");
@@ -219,7 +230,14 @@ function checkAdminNoNotesMd(violations, scannedFiles) {
     }
   }
 
-  const adminFeatureDir = path.join(ROOT_DIR, "src", "features", "admin");
+  const adminFeatureDir = path.join(
+    ROOT_DIR,
+    "apps",
+    "web",
+    "src",
+    "features",
+    "admin",
+  );
   const adminFeatureFiles = collectFiles(adminFeatureDir, (_fullPath, name) =>
     /\.(ts|tsx|js|jsx|mjs)$/.test(name),
   );
@@ -269,7 +287,12 @@ function checkAdminNoNotesMd(violations, scannedFiles) {
  * before any route handler registration.
  */
 function checkAdminRouteGuard(violations, scannedFiles) {
-  const adminRoutePath = path.join(ROOT_DIR, "backend", "adminRoute.js");
+  const adminRoutePath = path.join(
+    ROOT_DIR,
+    "apps",
+    "backend",
+    "adminRoute.js",
+  );
   if (!fs.existsSync(adminRoutePath)) {
     violations.push({
       file: "backend/adminRoute.js",
@@ -285,10 +308,11 @@ function checkAdminRouteGuard(violations, scannedFiles) {
   const stripped = stripCommentsPreserveLines(raw);
   const relPath = toRelPath(adminRoutePath);
 
-  const firstRouteMatch = /\badminRoute\.(?:get|post|put|patch|delete|all)\s*\(/.exec(
-    stripped,
-  );
-  const firstRouteIndex = firstRouteMatch ? firstRouteMatch.index : stripped.length;
+  const firstRouteMatch =
+    /\badminRoute\.(?:get|post|put|patch|delete|all)\s*\(/.exec(stripped);
+  const firstRouteIndex = firstRouteMatch
+    ? firstRouteMatch.index
+    : stripped.length;
 
   let authGuardPos = -1;
   let adminGuardPos = -1;
@@ -335,8 +359,10 @@ function checkAdminRouteGuard(violations, scannedFiles) {
  * TSX files under src/ must not hardcode empty src="" on <img> tags.
  */
 function checkNoEmptyImgSrc(violations, scannedFiles) {
-  const srcDir = path.join(ROOT_DIR, "src");
-  const tsxFiles = collectFiles(srcDir, (_fullPath, name) => name.endsWith(".tsx"));
+  const srcDir = path.join(ROOT_DIR, "apps", "web", "src");
+  const tsxFiles = collectFiles(srcDir, (_fullPath, name) =>
+    name.endsWith(".tsx"),
+  );
 
   const imgTagRegex = /<img\b[\s\S]*?>/g;
   const emptySrcRegex = /(?<![\w-])src\s*=\s*(?:""|''|\{\s*(?:""|''|``)\s*\})/;

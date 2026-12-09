@@ -5,18 +5,18 @@ import {
   withEnv,
   withMockedFetch,
 } from "../helpers/backendHarness.mjs";
-import { requireAdmin } from "../../backend/middleware/requireAdmin.js";
-import { thumbRoute } from "../../backend/thumbRoute.js";
+import { requireAdmin } from "../../apps/backend/middleware/requireAdmin.js";
+import { thumbRoute } from "../../apps/backend/thumbRoute.js";
 import {
   clearNearbyCache,
   nearbyLibraryRoute,
-} from "../../backend/nearbyLibraryRoute.js";
+} from "../../apps/backend/nearbyLibraryRoute.js";
 import {
   AUTH_COOKIE_NAME,
   authCookieRoute,
   decryptRefreshToken,
   encryptRefreshToken,
-} from "../../backend/authCookieRoute.js";
+} from "../../apps/backend/authCookieRoute.js";
 
 test("requireAdmin middleware", async (t) => {
   let currentUser = null;

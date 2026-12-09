@@ -5,7 +5,7 @@ import {
   recordExternalApiCall,
   recordRouteRequest,
   resetApiMetrics,
-} from "../../backend/apiMetricsStore.js";
+} from "../../apps/backend/apiMetricsStore.js";
 
 describe("apiMetricsStore", () => {
   beforeEach(() => {

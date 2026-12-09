@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   convertIsbn10To13,
   extractIsbn13,
-} from "../../src/features/books/search/api/nearbyLibraryApi";
+} from "@/features/books/search/api/nearbyLibraryApi";
 
 describe("ISBN-10 → ISBN-13 자동 변환 및 추출", () => {
   it("유효한 ISBN-10을 표준 ISBN-13으로 정확히 변환한다", () => {
