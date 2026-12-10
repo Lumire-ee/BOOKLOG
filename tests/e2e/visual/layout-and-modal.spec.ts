@@ -194,7 +194,7 @@ test.describe("시각적 회귀 테스트 — 빈 초기 화면 스냅샷 · 모
 
       if (routePath === "/home") {
         await expect(
-          page.getByRole("link", { name: "도서 검색 페이지로 이동" }),
+          page.getByRole("link", { name: "도서 검색" }),
         ).toBeVisible();
       }
     }
