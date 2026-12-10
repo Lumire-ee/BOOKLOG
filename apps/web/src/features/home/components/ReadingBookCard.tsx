@@ -37,15 +37,15 @@ export default function ReadingBookCard({
   const thumbnailSrc = toProxiedThumbnailSrc(item.book.thumbnail);
 
   return (
-    <article className="group border-border-default bg-bg-surface hover:border-border-hover hover:bg-bg-surface-hover has-[button[data-card-trigger='true']:focus-visible]:ring-ring relative h-100 w-full cursor-pointer overflow-hidden rounded-xl border p-0 text-left whitespace-normal transition-[background-color,border-color,opacity] duration-150 active:opacity-80 has-[button[data-card-trigger='true']:focus-visible]:ring-2 has-[button[data-card-trigger='true']:focus-visible]:ring-offset-2">
-      <div className="grid h-full w-full grid-rows-5">
-        <div className="bg-bg-surface-subtitle relative row-span-3 w-full overflow-hidden">
+    <article className="group border-border-default bg-bg-surface hover:border-border-hover hover:bg-bg-surface-hover has-[button[data-card-trigger='true']:focus-visible]:ring-ring relative w-full cursor-pointer overflow-hidden rounded-xl border p-0 text-left whitespace-normal transition-[background-color,border-color,opacity] duration-150 active:opacity-80 has-[button[data-card-trigger='true']:focus-visible]:ring-2 has-[button[data-card-trigger='true']:focus-visible]:ring-offset-2 sm:h-100">
+      <div className="flex h-full w-full flex-row gap-3 p-3 sm:grid sm:grid-rows-5 sm:gap-0 sm:p-0">
+        <div className="bg-bg-surface-subtitle relative h-28 w-19 shrink-0 overflow-hidden rounded-md sm:row-span-3 sm:h-full sm:w-full sm:rounded-none">
           {thumbnailSrc ? (
             <>
               <div
                 aria-hidden="true"
                 style={{ backgroundImage: `url("${thumbnailSrc}")` }}
-                className="pointer-events-none absolute inset-0 scale-110 bg-cover bg-center blur-xl"
+                className="pointer-events-none absolute inset-0 hidden scale-110 bg-cover bg-center blur-xl sm:block"
               />
               <img
                 src={thumbnailSrc}
@@ -53,7 +53,7 @@ export default function ReadingBookCard({
                 loading={isPriority ? "eager" : "lazy"}
                 fetchPriority={isPriority ? "high" : "auto"}
                 decoding={isPriority ? "sync" : "async"}
-                className="relative z-10 h-full w-full object-contain"
+                className="relative z-10 h-full w-full object-cover sm:object-contain"
               />
             </>
           ) : (
@@ -63,13 +63,13 @@ export default function ReadingBookCard({
           )}
         </div>
 
-        <div className="row-span-2 flex min-h-0 flex-col gap-2 p-3">
-          <div className="h-15 min-w-0 shrink-0 overflow-hidden">
+        <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 sm:row-span-2 sm:min-h-0 sm:justify-start sm:p-3">
+          <div className="min-w-0 shrink-0 overflow-hidden sm:h-15">
             <button
               type="button"
               data-card-trigger="true"
               onClick={() => onOpenBook(item.id)}
-              className="typo-label-md text-text-primary line-clamp-2 w-full cursor-pointer text-left outline-none after:absolute after:inset-0 after:z-10 after:content-['']"
+              className="typo-label-md text-text-primary line-clamp-1 w-full cursor-pointer text-left outline-none after:absolute after:inset-0 after:z-10 after:content-[''] sm:line-clamp-2"
             >
               {item.book.title}
             </button>
@@ -78,24 +78,29 @@ export default function ReadingBookCard({
             </p>
           </div>
 
-          <div className="relative z-20 h-8 shrink-0">
-            {showQuickActions ? (
+          {showQuickActions ? (
+            <div className="relative z-20 shrink-0 sm:h-8">
               <ReadingQuickActions
                 disabled={isUpdatingStatus && pendingUserBookId === item.id}
                 onComplete={() => onComplete(item.id)}
                 onQuit={() => onQuit(item.id)}
               />
-            ) : null}
-          </div>
+            </div>
+          ) : (
+            <div className="relative z-20 hidden h-8 shrink-0 sm:block" />
+          )}
 
           {hasPageInfo ? (
-            <div className="mt-auto shrink-0 space-y-1">
-              <p className="typo-label-sm text-text-secondary tabular-nums">
-                {currentPage} / {totalPageCount} 페이지
-              </p>
+            <div className="shrink-0 space-y-1 sm:mt-auto">
+              <div className="typo-label-sm text-text-secondary flex items-center justify-between gap-2 tabular-nums">
+                <span>
+                  {currentPage} / {totalPageCount} 페이지
+                </span>
+                <span className="sm:hidden">{progressValue}%</span>
+              </div>
               <Progress
                 value={progressValue}
-                className="bg-bg-surface-subtitle h-2"
+                className="bg-bg-surface-subtitle h-1.5 sm:h-2"
               />
             </div>
           ) : null}

@@ -148,6 +148,9 @@ export default function LibraryFilterBar({
               <SelectItem value="rating_asc" className="typo-label-sm">
                 별점 낮은순
               </SelectItem>
+              <SelectItem value="title_asc" className="typo-label-sm">
+                제목순
+              </SelectItem>
             </SelectContent>
           </Select>
         </div>

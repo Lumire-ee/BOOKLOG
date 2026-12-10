@@ -7,6 +7,7 @@ import { fetchUserBooks } from "./features/books/detail/api/userBookApi";
 import { writeCachedUserBooks } from "./features/books/detail/lib/userBooksCache";
 import AppRouter from "./router";
 import { Toaster } from "./components/ui/sonner";
+import MobileBottomNav from "./features/home/components/MobileBottomNav";
 import PwaThemeColorSync from "./features/pwa/PwaThemeColorSync";
 
 const BookDetailModalHost = lazy(
@@ -82,6 +83,7 @@ function App() {
           <AuthProvider>
             <Toaster position="top-center" />
             <BookDetailModalGate />
+            <MobileBottomNav />
             <div className="bg-bg-base min-h-dvh w-full">
               <div className="flex min-h-dvh w-full min-w-0 flex-col">
                 <div className="flex w-full min-w-0 flex-1 items-center justify-center">

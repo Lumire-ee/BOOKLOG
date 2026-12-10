@@ -4,7 +4,7 @@ import { formatAuthor } from "@/shared/utils/formatAuthor";
 export type LibraryStatusFilter = "all" | Exclude<BookStatus, "reading">;
 export type LibraryDatePeriod = "all" | "7d" | "30d" | "this_year";
 export type LibrarySortOrder =
-  "newest" | "oldest" | "rating_desc" | "rating_asc";
+  "newest" | "oldest" | "rating_desc" | "rating_asc" | "title_asc";
 
 export type LibraryFilterState = {
   status: LibraryStatusFilter;
@@ -21,6 +21,30 @@ export const INITIAL_LIBRARY_FILTER: LibraryFilterState = {
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const TITLE_NATURAL_COLLATOR = new Intl.Collator("ko", {
+  numeric: true,
+  sensitivity: "base",
+});
+
+export function compareBookTitlesNatural(
+  a: UserBookWithInfo,
+  b: UserBookWithInfo,
+): number {
+  const diff = TITLE_NATURAL_COLLATOR.compare(
+    a.book.title ?? "",
+    b.book.title ?? "",
+  );
+  if (diff !== 0) return diff;
+  const timeA = new Date(a.created_at).getTime() || 0;
+  const timeB = new Date(b.created_at).getTime() || 0;
+  return timeB - timeA;
+}
+
+export function sortBooksByTitleNatural(
+  items: ReadonlyArray<UserBookWithInfo>,
+): UserBookWithInfo[] {
+  return [...items].sort(compareBookTitlesNatural);
+}
 
 function normalizeSearchToken(value: string): string {
   return value.toLowerCase().replace(/\s+/g, "");
@@ -117,6 +141,10 @@ export function filterAndSortLibraryBooks(
       : base.filter((item) => item.status === filter.status);
 
   return [...filtered].sort((a, b) => {
+    if (filter.sort === "title_asc") {
+      return compareBookTitlesNatural(a, b);
+    }
+
     const timeA = new Date(a.created_at).getTime() || 0;
     const timeB = new Date(b.created_at).getTime() || 0;
 

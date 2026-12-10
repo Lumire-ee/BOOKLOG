@@ -3,8 +3,14 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import AuthGuard from "./AuthGuard";
 import GuestGuard from "./GuestGuard";
 import LandingPage from "./pages/LandingPage";
+import {
+  preloadDiscoverPage,
+  preloadHomePage,
+  preloadSearchPage,
+  preloadStatsPage,
+} from "./shared/lib/routePreloaders";
 
-const loadHomePage = () => import("./pages/HomePage");
+const loadHomePage = preloadHomePage;
 
 function hasStoredSupabaseSession(): boolean {
   if (typeof window === "undefined") return false;
@@ -30,9 +36,9 @@ const SignupPage = lazy(() => import("./pages/SignupPage"));
 const ForgotPasswordPage = lazy(() => import("./pages/ForgotPasswordPage"));
 const OnboardingPage = lazy(() => import("./pages/OnboardingPage"));
 const HomePage = lazy(loadHomePage);
-const DiscoverPage = lazy(() => import("./pages/DiscoverPage"));
-const SearchPage = lazy(() => import("./pages/SearchPage"));
-const StatsPage = lazy(() => import("./pages/StatsPage"));
+const DiscoverPage = lazy(preloadDiscoverPage);
+const SearchPage = lazy(preloadSearchPage);
+const StatsPage = lazy(preloadStatsPage);
 const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"));
 const PrivacyPolicyPage = lazy(() => import("./pages/PrivacyPolicyPage"));
 const AdminPage = lazy(() => import("./pages/AdminPage"));

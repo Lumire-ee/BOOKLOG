@@ -29,6 +29,18 @@ export function useLibraryMultiSelect(items: UserBookWithInfo[]) {
     });
   }
 
+  function selectBooks(userBookIds: string[]) {
+    setSelectedIds(
+      new Set(userBookIds.filter((id) => availableBookIdSet.has(id))),
+    );
+  }
+
+  function enterEditModeWithBook(userBookId: string) {
+    if (!availableBookIdSet.has(userBookId)) return;
+    setIsEditMode(true);
+    setSelectedIds(new Set([userBookId]));
+  }
+
   function clearSelection() {
     setSelectedIds(new Set());
   }
@@ -45,6 +57,8 @@ export function useLibraryMultiSelect(items: UserBookWithInfo[]) {
     selectedBooks,
     selectedCount,
     toggleBookSelected,
+    selectBooks,
+    enterEditModeWithBook,
     toggleEditMode,
     clearSelection,
   };

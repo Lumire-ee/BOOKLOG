@@ -11,15 +11,20 @@ export default function HomeBookSectionSkeleton({
         {Array.from({ length: 3 }, (_, index) => (
           <div
             key={`card-skeleton-${index}`}
-            className={`border-border-skeleton bg-bg-elevated h-100 overflow-hidden rounded-lg border ${
+            className={`border-border-skeleton bg-bg-elevated overflow-hidden rounded-xl border sm:h-100 ${
               index === 1 ? "hidden sm:block" : ""
             } ${index === 2 ? "hidden lg:block" : ""}`}
           >
-            <div className="bg-bg-surface-subtitle h-3/5 animate-pulse" />
-            <div className="space-y-2 p-3">
-              <div className="bg-bg-surface-subtitle h-4 w-5/6 animate-pulse rounded" />
-              <div className="bg-bg-surface-subtitle h-4 w-1/2 animate-pulse rounded" />
-              <div className="bg-bg-surface-subtitle mt-2 h-8 w-full animate-pulse rounded-md" />
+            <div className="flex h-full flex-row gap-3 p-3 sm:block sm:p-0">
+              <div className="bg-bg-surface-subtitle h-28 w-19 shrink-0 animate-pulse rounded-md sm:h-3/5 sm:w-full sm:rounded-none" />
+              <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 sm:block sm:space-y-2 sm:p-3">
+                <div className="space-y-1.5">
+                  <div className="bg-bg-surface-subtitle h-4 w-5/6 animate-pulse rounded" />
+                  <div className="bg-bg-surface-subtitle h-3.5 w-1/2 animate-pulse rounded sm:h-4" />
+                </div>
+                <div className="bg-bg-surface-subtitle h-7 w-2/3 animate-pulse rounded-md sm:mt-2 sm:h-8 sm:w-full" />
+                <div className="bg-bg-surface-subtitle h-2 w-full animate-pulse rounded-full sm:hidden" />
+              </div>
             </div>
           </div>
         ))}
