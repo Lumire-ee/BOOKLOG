@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
-import { Download, LogOut, Shield, UserPen } from "lucide-react";
+import { LogOut, Shield, Smartphone, UserPen } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,7 @@ import {
   clearAccountDeletePending,
   hasFreshAccountDeletePending,
 } from "@/features/profile/lib/accountDeletion";
+import PwaInstallGuideDialog from "@/features/pwa/PwaInstallGuideDialog";
 import { usePwaInstall } from "@/features/pwa/usePwaInstall";
 import { cn } from "@/lib/utils";
 
@@ -50,6 +51,7 @@ export default function HomeHeader({
 }: HomeHeaderProps) {
   const navigate = useNavigate();
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isPwaGuideOpen, setIsPwaGuideOpen] = useState(false);
   const isAdmin = user?.app_metadata?.role === "admin";
   const avatarImageUrl = getUserAvatarImageUrl(user);
   const textAvatar = getUserTextAvatar(user);
@@ -58,15 +60,12 @@ export default function HomeHeader({
   const displayNickname = resolveDisplayNickname(user, profileNickname ?? null);
   const shouldResumeDeleteFlow =
     Boolean(user) && hasFreshAccountDeletePending();
-  const { canShowInstallAction, triggerInstall } = usePwaInstall();
+  const { isIos, canShowInstallAction, triggerInstall } = usePwaInstall();
 
   async function handlePwaInstall() {
     const result = await triggerInstall();
-    if (result === "ios-guide") {
-      toast.info(
-        "Safari 하단 공유 버튼(□↑)을 누른 뒤 '홈 화면에 추가'를 선택하면 앱처럼 바로 실행할 수 있어요.",
-        { duration: 6000 },
-      );
+    if (result === "ios-guide" || result === "unavailable") {
+      requestAnimationFrame(() => setIsPwaGuideOpen(true));
     } else if (result === "accepted") {
       toast.success("BookLog 앱이 홈 화면에 추가되었습니다.");
     }
@@ -86,7 +85,7 @@ export default function HomeHeader({
 
           <nav
             aria-label="주요 메뉴"
-            className="absolute left-1/2 z-10 flex -translate-x-1/2 items-center gap-0.5 p-0.5 sm:static sm:ml-6 sm:translate-x-0 sm:gap-4 sm:p-1"
+            className="hidden items-center sm:ml-6 sm:flex sm:gap-4 sm:p-1"
           >
             <NavLink
               to="/home"
@@ -107,16 +106,6 @@ export default function HomeHeader({
             >
               통계
             </NavLink>
-            {isAdmin ? (
-              <NavLink
-                to="/admin"
-                className={({ isActive }) =>
-                  cn(headerNavLinkClass(isActive), "hidden sm:inline-flex")
-                }
-              >
-                관리자
-              </NavLink>
-            ) : null}
           </nav>
         </div>
 
@@ -191,8 +180,7 @@ export default function HomeHeader({
                           void handlePwaInstall();
                         }}
                       >
-                        <Download className="size-4" />
-                        앱으로 설치하기
+                        <Smartphone className="size-4" />홈 화면에 앱 추가
                       </DropdownMenuItem>
                     ) : null}
                     <DropdownMenuItem
@@ -230,6 +218,12 @@ export default function HomeHeader({
           )}
         </div>
       </header>
+
+      <PwaInstallGuideDialog
+        open={isPwaGuideOpen}
+        onOpenChange={setIsPwaGuideOpen}
+        isIos={isIos}
+      />
 
       {user && (isEditModalOpen || shouldResumeDeleteFlow) ? (
         <EditProfileModal

@@ -6,7 +6,13 @@ import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { fetchUserBookDetail } from "@/features/books/detail/api/userBookApi";
+import { fetchPopularBooks } from "@/features/discover/api/discoverApi";
 import { API_BASE_URL } from "@/shared/constants/apiBaseUrl";
+import {
+  preloadDiscoverPage,
+  preloadSearchPage,
+  preloadStatsPage,
+} from "@/shared/lib/routePreloaders";
 import { Logout } from "@/features/auth/api/authApi";
 import { useToast } from "@/hooks/useToast";
 import type { SearchBook } from "@/features/books/search/lib/types";
@@ -56,6 +62,21 @@ export default function HomePage() {
     return () => window.clearTimeout(timer);
   }, [queryClient, section1, user?.id]);
 
+  // LCP 완료 후 유휴 시점에 다른 메인 탭 청크 및 인기 도서 데이터 선제 프리로드
+  useEffect(() => {
+    const idleTimer = window.setTimeout(() => {
+      void preloadDiscoverPage();
+      void preloadSearchPage();
+      void preloadStatsPage();
+      void queryClient.prefetchQuery({
+        queryKey: ["discoverBooks", "popular", ""],
+        queryFn: ({ signal }) => fetchPopularBooks(undefined, signal),
+        staleTime: 10 * 60 * 1000,
+      });
+    }, 1500);
+    return () => window.clearTimeout(idleTimer);
+  }, [queryClient]);
+
   async function handleLogout() {
     setIsLoggingOut(true);
     try {
@@ -86,7 +107,7 @@ export default function HomePage() {
         />
       }
     >
-      <section className="flex w-full items-center justify-center">
+      <section className="hidden w-full items-center justify-center sm:flex">
         <SearchWidget onRegister={handleRegister} />
       </section>
 

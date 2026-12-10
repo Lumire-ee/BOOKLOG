@@ -6,7 +6,10 @@ import {
 } from "@/features/books/lib/thumbnailProxy";
 import { THUMB_SIZES } from "@/shared/constants/thumbnail";
 import { formatAuthor } from "@/shared/utils/formatAuthor";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type PointerEvent, type ReactNode } from "react";
+
+const LONG_PRESS_MS = 400;
+const LONG_PRESS_MOVE_THRESHOLD_PX = 8;
 
 type BookListRowProps = {
   leading?: ReactNode;
@@ -24,6 +27,7 @@ type BookListRowProps = {
   right?: ReactNode;
   topRight?: ReactNode;
   onClick?: () => void;
+  onLongPress?: () => void;
   onHover?: () => void;
   className?: string;
   titleClassName?: string;
@@ -170,18 +174,78 @@ export default function BookListRow({
   right,
   topRight,
   onClick,
+  onLongPress,
   onHover,
   className,
   titleClassName,
 }: BookListRowProps) {
+  const longPressTimerRef = useRef<number | null>(null);
+  const pressOriginRef = useRef<{ x: number; y: number } | null>(null);
+  const suppressNextClickRef = useRef(false);
+
+  const clearLongPressTimer = () => {
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+    pressOriginRef.current = null;
+  };
+
+  useEffect(() => clearLongPressTimer, []);
+
+  const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (!onLongPress) return;
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+
+    clearLongPressTimer();
+    suppressNextClickRef.current = false;
+    pressOriginRef.current = { x: event.clientX, y: event.clientY };
+
+    longPressTimerRef.current = window.setTimeout(() => {
+      longPressTimerRef.current = null;
+      pressOriginRef.current = null;
+      suppressNextClickRef.current = true;
+      onLongPress();
+    }, LONG_PRESS_MS);
+  };
+
+  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const origin = pressOriginRef.current;
+    if (!origin) return;
+    const dx = event.clientX - origin.x;
+    const dy = event.clientY - origin.y;
+    if (
+      Math.abs(dx) > LONG_PRESS_MOVE_THRESHOLD_PX ||
+      Math.abs(dy) > LONG_PRESS_MOVE_THRESHOLD_PX
+    ) {
+      clearLongPressTimer();
+    }
+  };
+
+  const handleClick = onClick
+    ? () => {
+        if (suppressNextClickRef.current) {
+          suppressNextClickRef.current = false;
+          return;
+        }
+        onClick();
+      }
+    : undefined;
+
   return (
     <div
       onMouseEnter={onHover}
+      onPointerDown={onLongPress ? handlePointerDown : undefined}
+      onPointerMove={onLongPress ? handlePointerMove : undefined}
+      onPointerUp={onLongPress ? clearLongPressTimer : undefined}
+      onPointerCancel={onLongPress ? clearLongPressTimer : undefined}
+      onPointerLeave={onLongPress ? clearLongPressTimer : undefined}
       className={cn(
         "group hover:bg-bg-surface-hover has-[button[data-row-trigger='true']:focus-visible]:ring-ring relative flex w-full min-w-0 items-center gap-4 rounded-md px-2 py-3 text-left transition-colors duration-150 has-[button[data-item-menu='true']:hover]:bg-transparent has-[button[data-row-trigger='true']:focus-visible]:ring-2 has-[button[data-row-trigger='true']:focus-visible]:ring-offset-2",
         onClick
           ? "active:bg-bg-surface-active cursor-pointer whitespace-normal active:opacity-80"
           : undefined,
+        onLongPress ? "select-none" : undefined,
         className,
       )}
     >
@@ -209,7 +273,7 @@ export default function BookListRow({
         rating={rating}
         right={right}
         titleClassName={titleClassName}
-        onClick={onClick}
+        onClick={handleClick}
         hasTopRight={Boolean(topRight)}
       />
     </div>

@@ -1,8 +1,11 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
+  ArrowDownAZ,
   BookOpen,
   Check,
+  FolderInput,
+  FolderPlus,
   Pencil,
   SearchX,
   Trash2,
@@ -26,6 +29,7 @@ import { useHomeLibraryMutations } from "@/features/home/hooks/useHomeLibraryMut
 import { useInfiniteSlice } from "@/features/home/hooks/useInfiniteSlice";
 import { useLibraryFolders } from "@/features/home/hooks/useLibraryFolders";
 import { useLibraryMultiSelect } from "@/features/home/hooks/useLibraryMultiSelect";
+import { setLibraryEditMode } from "@/features/home/lib/libraryEditModeStore";
 import { STATUS_LABEL } from "@/features/home/lib/librarySectionConstants";
 import {
   countLibraryBooksByStatus,
@@ -33,6 +37,7 @@ import {
   filterByPeriodAndKeyword,
   hasActiveLibraryFilter,
   INITIAL_LIBRARY_FILTER,
+  sortBooksByTitleNatural,
   type LibraryFilterState,
 } from "@/features/home/lib/libraryFilter";
 import {
@@ -41,6 +46,17 @@ import {
 } from "@/features/home/lib/librarySectionSelectors";
 
 const LIBRARY_PAGE_SIZE = 12;
+const FOLDER_TITLE_SORT_STORAGE_KEY = "booklog:folder-title-sort-v2";
+
+function readInitialFolderTitleSort(): boolean {
+  if (typeof window === "undefined") return true;
+  try {
+    const saved = window.localStorage.getItem(FOLDER_TITLE_SORT_STORAGE_KEY);
+    return saved === null ? true : saved === "1";
+  } catch {
+    return true;
+  }
+}
 
 type HomeLibrarySectionProps = {
   userId: string | null;
@@ -93,11 +109,19 @@ export default function HomeLibrarySection({
     selectedBooks,
     selectedCount,
     toggleBookSelected,
+    selectBooks,
+    enterEditModeWithBook,
     toggleEditMode,
     clearSelection,
   } = useLibraryMultiSelect(items);
 
   const [expandedFolderId, setExpandedFolderId] = useState<string | null>(null);
+  const [lastExpandedFolderByRow, setLastExpandedFolderByRow] = useState<
+    Record<number, string>
+  >({});
+  const [isFolderTitleSort, setIsFolderTitleSort] = useState<boolean>(
+    readInitialFolderTitleSort,
+  );
   const [filter, setFilter] = useState<LibraryFilterState>(
     INITIAL_LIBRARY_FILTER,
   );
@@ -146,15 +170,138 @@ export default function HomeLibrarySection({
     () => resolveExpandedFolderId(expandedFolderId, folderEntries),
     [expandedFolderId, folderEntries],
   );
-  const expandedFolderEntry = useMemo(
-    () =>
-      effectiveExpandedFolderId
-        ? (folderEntries.find(
-            ({ folder }) => folder.id === effectiveExpandedFolderId,
-          ) ?? null)
-        : null,
-    [effectiveExpandedFolderId, folderEntries],
-  );
+  const folderRows = useMemo(() => {
+    const rows: Array<Array<(typeof folderEntries)[number]>> = [];
+    for (let index = 0; index < folderEntries.length; index += 2) {
+      rows.push(folderEntries.slice(index, index + 2));
+    }
+    return rows;
+  }, [folderEntries]);
+
+  function handleToggleFolder(folderId: string, rowIndex: number) {
+    setLastExpandedFolderByRow((prev) =>
+      prev[rowIndex] === folderId ? prev : { ...prev, [rowIndex]: folderId },
+    );
+    setExpandedFolderId((prev) => (prev === folderId ? null : folderId));
+  }
+
+  function renderExpandedFolderPanel(
+    entry: (typeof folderEntries)[number],
+    isOpen: boolean,
+  ) {
+    const books =
+      isFolderTitleSort && filter.sort !== "title_asc"
+        ? sortBooksByTitleNatural(entry.books)
+        : entry.books;
+
+    return (
+      <div
+        aria-hidden={!isOpen || undefined}
+        className={cn(
+          "grid transition-[grid-template-rows,opacity,margin-top] duration-220 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+          isOpen
+            ? "mt-2 grid-rows-[1fr] opacity-100"
+            : "pointer-events-none mt-0 grid-rows-[0fr] opacity-0",
+        )}
+      >
+        <div className="overflow-hidden p-px">
+          <div
+            inert={!isOpen}
+            className="border-accent-indigo/40 ring-accent-indigo/40 bg-bg-surface-hover space-y-3 rounded-lg border p-3 ring-1 sm:p-4"
+          >
+            <div className="flex items-center justify-between gap-2 px-1">
+              <p className="typo-label-md text-text-primary min-w-0 truncate">
+                {entry.folder.name}
+              </p>
+              <div className="flex shrink-0 items-center gap-1">
+                {!isEditMode ? (
+                  <>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label="폴더 이름 변경"
+                      title="이름 변경"
+                      className="text-text-secondary hover:text-text-primary size-8"
+                      onClick={() =>
+                        openDialog({
+                          type: "renameFolder",
+                          folder: entry.folder,
+                        })
+                      }
+                    >
+                      <Pencil className="size-4" aria-hidden="true" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label="폴더 삭제"
+                      title="폴더 삭제"
+                      className="text-text-secondary hover:text-accent-red focus:text-accent-red size-8"
+                      onClick={() =>
+                        openDialog({
+                          type: "deleteFolder",
+                          folder: entry.folder,
+                        })
+                      }
+                    >
+                      <Trash2 className="size-4" aria-hidden="true" />
+                    </Button>
+                  </>
+                ) : null}
+                {filter.sort !== "title_asc" && entry.books.length > 1 ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={
+                      isFolderTitleSort
+                        ? "폴더 제목순 정렬 해제"
+                        : "폴더 제목순 정렬"
+                    }
+                    title={
+                      isFolderTitleSort
+                        ? "제목순 정렬 켜짐 (클릭하여 해제)"
+                        : "제목순 정렬"
+                    }
+                    aria-pressed={isFolderTitleSort}
+                    onClick={handleToggleFolderTitleSort}
+                    className={cn(
+                      "size-8",
+                      isFolderTitleSort
+                        ? "bg-accent-indigo/15 text-accent-indigo hover:bg-accent-indigo/20 hover:text-accent-indigo"
+                        : "text-text-secondary hover:text-text-primary",
+                    )}
+                  >
+                    <ArrowDownAZ className="size-4" aria-hidden="true" />
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+            <div className="grid gap-2 md:grid-cols-2">
+              {books.map((item) => renderBookRow(item))}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  function handleToggleFolderTitleSort() {
+    setIsFolderTitleSort((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(
+          FOLDER_TITLE_SORT_STORAGE_KEY,
+          next ? "1" : "0",
+        );
+      } catch {
+        // ignore storage quota or private mode errors
+      }
+      return next;
+    });
+  }
 
   function closeDialog() {
     setDialogState((prev) => ({ type: "closed", session: prev.session }));
@@ -244,6 +391,54 @@ export default function HomeLibrarySection({
     toggleEditMode();
   }
 
+  function handleLongPressBook(userBookId: string) {
+    if (isEditMode) return;
+    if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+      try {
+        navigator.vibrate(12);
+      } catch {
+        // ignore unsupported or blocked vibration
+      }
+    }
+    enterEditModeWithBook(userBookId);
+  }
+
+  const allFilteredSelected =
+    filteredItems.length > 0 &&
+    filteredItems.every((item) => selectedBookIdSet.has(item.id));
+
+  function handleToggleSelectAll() {
+    if (allFilteredSelected) {
+      clearSelection();
+      return;
+    }
+    selectBooks(filteredItems.map((item) => item.id));
+  }
+
+  const canMoveSelectedBooks =
+    selectedCount > 0 &&
+    (folderOptions.length > 0 ||
+      selectedBooks.some((book) => book.folder_id !== null));
+
+  useEffect(() => {
+    setLibraryEditMode(isEditMode);
+    return () => {
+      setLibraryEditMode(false);
+    };
+  }, [isEditMode]);
+
+  useEffect(() => {
+    if (!isEditMode) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && dialogState.type === "closed") {
+        clearSelection();
+        toggleEditMode();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isEditMode, dialogState.type, clearSelection, toggleEditMode]);
+
   function renderRight(item: UserBookWithInfo) {
     if (item.status === "reading") return null;
 
@@ -261,9 +456,17 @@ export default function HomeLibrarySection({
         key={item.id}
         thumbnail={item.book.thumbnail ?? ""}
         leading={
-          isEditMode && isSelected ? (
-            <span className="bg-accent-indigo/90 flex size-5 items-center justify-center rounded-sm text-white">
-              <Check className="size-3.5" />
+          isEditMode ? (
+            <span
+              aria-hidden="true"
+              className={cn(
+                "flex size-5 items-center justify-center rounded-full border transition-[background-color,border-color,transform] duration-150",
+                isSelected
+                  ? "border-accent-indigo bg-accent-indigo scale-105 text-white"
+                  : "border-border-interactive bg-transparent text-transparent",
+              )}
+            >
+              <Check className="size-3.5" strokeWidth={2.5} />
             </span>
           ) : undefined
         }
@@ -283,9 +486,14 @@ export default function HomeLibrarySection({
             ? () => toggleBookSelected(item.id)
             : () => onOpenBook(item.id)
         }
+        onLongPress={
+          !isEditMode ? () => handleLongPressBook(item.id) : undefined
+        }
         right={renderRight(item)}
         className={cn(
-          isEditMode && isSelected ? "bg-bg-surface-active" : undefined,
+          isEditMode && isSelected
+            ? "bg-accent-indigo/10 ring-accent-indigo/50 ring-1"
+            : undefined,
         )}
       />
     );
@@ -293,54 +501,47 @@ export default function HomeLibrarySection({
 
   const isSectionLoading = loading || (Boolean(userId) && foldersLoading);
   const isSectionError = isError || foldersError;
+  const canEditLibrary =
+    !isSectionLoading && !isSectionError && items.length > 0;
 
   return (
     <>
       <div>
         <div className="flex items-center justify-between gap-2">
-          <h2 className="typo-heading-sm text-text-primary">나의 서재</h2>
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <h2 className="typo-heading-sm text-text-primary">나의 서재</h2>
             {isEditMode ? (
-              <>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={selectedCount === 0}
-                  onClick={() => openDialog({ type: "move" })}
-                >
-                  폴더로 이동
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={selectedCount === 0}
-                  onClick={() => openDialog({ type: "create" })}
-                >
-                  폴더 만들기
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  className="hover:text-accent-red focus:text-accent-red"
-                  variant="outline"
-                  disabled={selectedCount === 0}
-                  onClick={() => openDialog({ type: "deleteBooks" })}
-                >
-                  책 삭제
-                </Button>
-              </>
+              <span
+                aria-live="polite"
+                className="bg-accent-indigo/15 text-accent-indigo rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums"
+              >
+                {selectedCount}권 선택
+              </span>
             ) : null}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleToggleEditMode}
-            >
-              {isEditMode ? "저장" : "편집"}
-            </Button>
           </div>
+          {canEditLibrary ? (
+            <div className="flex items-center justify-end gap-1.5">
+              {isEditMode && filteredItems.length > 0 ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="text-text-secondary hover:text-text-primary px-2.5"
+                  onClick={handleToggleSelectAll}
+                >
+                  {allFilteredSelected ? "선택 해제" : "전체 선택"}
+                </Button>
+              ) : null}
+              <Button
+                type="button"
+                variant={isEditMode ? "default" : "outline"}
+                size="sm"
+                onClick={handleToggleEditMode}
+              >
+                {isEditMode ? "완료" : "편집"}
+              </Button>
+            </div>
+          ) : null}
         </div>
 
         <div className="mt-4 space-y-4">
@@ -396,92 +597,64 @@ export default function HomeLibrarySection({
                 />
               ) : (
                 <>
-                  {folderEntries.length > 0 ? (
-                    <div className="space-y-3">
-                      <div className="grid gap-2 md:grid-cols-2">
-                        {folderEntries.map(({ folder, books }) => (
-                          <LibraryFolderCard
-                            key={folder.id}
-                            folder={folder}
-                            books={books}
-                            isExpanded={effectiveExpandedFolderId === folder.id}
-                            onToggle={() =>
-                              setExpandedFolderId((prev) =>
-                                prev === folder.id ? null : folder.id,
-                              )
-                            }
-                          />
-                        ))}
-                      </div>
+                  {folderRows.length > 0 ? (
+                    <div className="space-y-2">
+                      {folderRows.map((row, rowIndex) => {
+                        const activeRowEntry =
+                          row.find(
+                            (entry) =>
+                              entry.folder.id === effectiveExpandedFolderId,
+                          ) ?? null;
+                        const lastRowFolderId =
+                          lastExpandedFolderByRow[rowIndex];
+                        const desktopPanelEntry =
+                          activeRowEntry ??
+                          row.find(
+                            (entry) => entry.folder.id === lastRowFolderId,
+                          ) ??
+                          row[0];
 
-                      <div
-                        className={cn(
-                          "grid transition-[grid-template-rows,opacity] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
-                          expandedFolderEntry
-                            ? "grid-rows-[1fr] opacity-100"
-                            : "grid-rows-[0fr] opacity-0",
-                        )}
-                      >
-                        <div className="overflow-hidden p-px">
-                          {expandedFolderEntry ? (
-                            <div
-                              key={expandedFolderEntry.folder.id}
-                              className="animate-in fade-in-0 slide-in-from-top-1 border-accent-indigo/40 ring-accent-indigo/40 bg-bg-surface-hover space-y-3 rounded-lg border p-3 ring-1 duration-200 motion-reduce:animate-none sm:p-4"
-                            >
-                              <div className="flex flex-wrap items-center gap-2 px-1">
-                                <p className="typo-label-md text-text-primary">
-                                  {expandedFolderEntry.folder.name}
-                                </p>
-                                {!isEditMode ? (
-                                  <div className="flex items-center gap-1">
-                                    <Button
-                                      type="button"
-                                      variant="ghost"
-                                      size="sm"
-                                      className="text-text-secondary hover:text-text-primary h-7 gap-1 px-2 text-xs"
-                                      onClick={() =>
-                                        openDialog({
-                                          type: "renameFolder",
-                                          folder: expandedFolderEntry.folder,
-                                        })
+                        return (
+                          <div key={row[0].folder.id}>
+                            <div className="grid gap-2 md:grid-cols-2">
+                              {row.map((entry) => {
+                                const isExpanded =
+                                  effectiveExpandedFolderId === entry.folder.id;
+                                return (
+                                  <div
+                                    key={entry.folder.id}
+                                    className="min-w-0"
+                                  >
+                                    <LibraryFolderCard
+                                      folder={entry.folder}
+                                      books={entry.books}
+                                      isExpanded={isExpanded}
+                                      onToggle={() =>
+                                        handleToggleFolder(
+                                          entry.folder.id,
+                                          rowIndex,
+                                        )
                                       }
-                                    >
-                                      <Pencil
-                                        className="size-3.5"
-                                        aria-hidden="true"
-                                      />
-                                      이름 변경
-                                    </Button>
-                                    <Button
-                                      type="button"
-                                      variant="ghost"
-                                      size="sm"
-                                      className="text-text-secondary hover:text-accent-red focus:text-accent-red h-7 gap-1 px-2 text-xs"
-                                      onClick={() =>
-                                        openDialog({
-                                          type: "deleteFolder",
-                                          folder: expandedFolderEntry.folder,
-                                        })
-                                      }
-                                    >
-                                      <Trash2
-                                        className="size-3.5"
-                                        aria-hidden="true"
-                                      />
-                                      폴더 삭제
-                                    </Button>
+                                    />
+                                    <div className="md:hidden">
+                                      {renderExpandedFolderPanel(
+                                        entry,
+                                        isExpanded,
+                                      )}
+                                    </div>
                                   </div>
-                                ) : null}
-                              </div>
-                              <div className="grid gap-2 md:grid-cols-2">
-                                {expandedFolderEntry.books.map((item) =>
-                                  renderBookRow(item),
-                                )}
-                              </div>
+                                );
+                              })}
                             </div>
-                          ) : null}
-                        </div>
-                      </div>
+                            <div className="hidden md:block">
+                              {renderExpandedFolderPanel(
+                                desktopPanelEntry,
+                                Boolean(activeRowEntry),
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   ) : null}
 
@@ -538,6 +711,51 @@ export default function HomeLibrarySection({
           )}
         </div>
       </div>
+
+      {isEditMode ? (
+        <div
+          role="toolbar"
+          aria-label="선택한 책 일괄 편집"
+          className="animate-in fade-in-0 slide-in-from-bottom-4 pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none sm:inset-x-auto sm:bottom-6 sm:left-1/2 sm:w-auto sm:-translate-x-1/2 sm:p-0"
+        >
+          <div className="border-border-default bg-bg-elevated/95 elevation-float pointer-events-auto mx-auto grid w-full max-w-md grid-cols-3 gap-1 rounded-full border p-1.5 backdrop-blur-xl sm:min-w-[380px]">
+            <button
+              type="button"
+              disabled={!canMoveSelectedBooks}
+              title={
+                folderOptions.length === 0 && selectedCount > 0
+                  ? "이동할 폴더가 없습니다. 먼저 새 폴더를 만들어주세요."
+                  : undefined
+              }
+              onClick={() => openDialog({ type: "move" })}
+              className="text-text-primary hover:bg-bg-surface-hover active:bg-bg-surface-active focus-visible:ring-ring/50 flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <FolderInput className="size-4 shrink-0" aria-hidden="true" />
+              <span>폴더 이동</span>
+            </button>
+            <button
+              type="button"
+              disabled={selectedCount === 0}
+              onClick={() => openDialog({ type: "create" })}
+              className="text-text-primary hover:bg-bg-surface-hover active:bg-bg-surface-active focus-visible:ring-ring/50 flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <FolderPlus className="size-4 shrink-0" aria-hidden="true" />
+              <span>새 폴더</span>
+            </button>
+            <button
+              type="button"
+              disabled={selectedCount === 0}
+              onClick={() => openDialog({ type: "deleteBooks" })}
+              className="text-accent-red hover:bg-accent-red/10 active:bg-accent-red/15 focus-visible:ring-ring/50 flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Trash2 className="size-4 shrink-0" aria-hidden="true" />
+              <span>
+                {selectedCount > 0 ? `삭제 (${selectedCount})` : "삭제"}
+              </span>
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       <LibraryMoveBooksDialog
         key={`move-${dialogState.session}`}
