@@ -70,11 +70,10 @@ test.describe("시각적 회귀 테스트 — 빈 초기 화면 스냅샷 · 모
         });
       }
 
-      // 초기 빈 통계 화면
+      // 초기 빈 통계 화면 (기본 탭: 독서 여권)
       await page.goto("/stats");
-      await expect(
-        page.getByText(/등록된 책이 없어|아직 독서 기록이 없습니다/).first(),
-      ).toBeVisible();
+      await expect(page.getByRole("tab", { name: "독서 여권" })).toBeVisible();
+      await expect(page.getByText("PASSPORT")).toBeVisible();
 
       const statsOverflow = await page.evaluate(
         () =>
