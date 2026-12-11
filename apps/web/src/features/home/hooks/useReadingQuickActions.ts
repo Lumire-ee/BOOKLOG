@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
   deleteUserBook,
@@ -28,6 +29,7 @@ type UpdateStatusParams = {
 
 export function useReadingQuickActions() {
   const qc = useQueryClient();
+  const navigate = useNavigate();
   const { errorToast } = useToast();
 
   const handleError = (error: unknown) => {
@@ -86,31 +88,47 @@ export function useReadingQuickActions() {
     onSuccess: (_data, variables) => {
       invalidateBookQueries(variables.userBookId);
 
-      const label =
-        variables.status === "completed"
-          ? "완독으로 변경했습니다"
-          : "중단으로 변경했습니다";
+      const createRestoreHandler = (snapshot: StatusSnapshot) => () => {
+        const restorePatch: UpdateUserBookPatch = {
+          status: snapshot.status,
+          start_date: snapshot.start_date,
+          end_date: snapshot.end_date,
+        };
+        if ("current_page" in snapshot) {
+          restorePatch.current_page = snapshot.current_page;
+        }
+        restoreStatus({
+          userBookId: variables.userBookId,
+          patch: restorePatch,
+        });
+      };
+
+      if (variables.status === "completed") {
+        toast("완독 · 여권에 스탬프가 찍혔습니다", {
+          duration: 5000,
+          action: {
+            label: "여권 보기",
+            onClick: () =>
+              navigate(`/stats?tab=passport&stamp=${variables.userBookId}`),
+          },
+          ...(variables.previousSnapshot
+            ? {
+                cancel: {
+                  label: "되돌리기",
+                  onClick: createRestoreHandler(variables.previousSnapshot),
+                },
+              }
+            : {}),
+        });
+        return;
+      }
 
       if (variables.previousSnapshot) {
-        const snapshot = variables.previousSnapshot;
-        toast(label, {
+        toast("중단으로 변경했습니다", {
           duration: 5000,
           action: {
             label: "되돌리기",
-            onClick: () => {
-              const restorePatch: UpdateUserBookPatch = {
-                status: snapshot.status,
-                start_date: snapshot.start_date,
-                end_date: snapshot.end_date,
-              };
-              if ("current_page" in snapshot) {
-                restorePatch.current_page = snapshot.current_page;
-              }
-              restoreStatus({
-                userBookId: variables.userBookId,
-                patch: restorePatch,
-              });
-            },
+            onClick: createRestoreHandler(variables.previousSnapshot),
           },
         });
       }
