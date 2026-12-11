@@ -2,10 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   buildPassportNumber,
   computePassportData,
+  computeTierLevel,
   extractNoteExcerpt,
   getCurrentSeason,
   getSeasonFromDate,
+  PASSPORT_GENRE_STAMPS,
   PASSPORT_SEASONS,
+  resolveStampGenreKey,
 } from "@/features/stats/lib/passport";
 import type { UserBookWithInfo } from "@/shared/types/db";
 
@@ -124,13 +127,13 @@ describe("passport 도메인 로직", () => {
           start_date: "2025-03-01",
           end_date: "2025-03-02",
           rating: 5,
-          book: { page_count: 600, genre: "소설" },
+          book: { page_count: 600, genre: "문학" },
         }),
         makeUserBook("b2", {
           start_date: "2026-07-01",
           end_date: "2026-07-10",
           rating: 4,
-          book: { page_count: 200, genre: "과학" },
+          book: { page_count: 200, genre: "자연과학" },
         }),
         makeUserBook("b3", {
           start_date: null,
@@ -166,9 +169,18 @@ describe("passport 도메인 로직", () => {
       // 전체 누적 유지 검증
       expect(year2026.totalCompletedCount).toBe(3);
       expect(year2026.tier.name).toBe("주말 탐험가");
-      const longHaul = year2026.visas.find((v) => v.id === "long_haul");
-      expect(longHaul?.unlocked).toBe(true);
+      expect(year2026.visas.find((v) => v.id === "total_books")?.current).toBe(
+        3,
+      );
+      expect(year2026.visas.find((v) => v.id === "mileage")?.current).toBe(950);
+      expect(year2026.visas.find((v) => v.id === "long_haul")?.unlocked).toBe(
+        true,
+      );
+      expect(year2026.visas.find((v) => v.id === "express")?.unlocked).toBe(
+        true,
+      );
       const horizon = year2026.visas.find((v) => v.id === "horizon");
+      expect(horizon?.current).toBe(3);
       expect(horizon?.unlocked).toBe(true);
     });
 
@@ -194,7 +206,7 @@ describe("passport 도메인 로직", () => {
           created_at: "2026-04-03T12:00:00.000Z",
           page_count_override: 520,
           rating: 5,
-          book: { page_count: 300 },
+          book: { page_count: 300, kdc_code: "500" },
         }),
         makeUserBook("same-date-a", {
           start_date: "2026-04-10",
@@ -222,6 +234,7 @@ describe("passport 도메인 로직", () => {
       const badgeBook = data.stamps.find((s) => s.userBookId === "same-date-b");
       expect(badgeBook?.pages).toBe(520);
       expect(badgeBook?.stayDays).toBe(3);
+      expect(badgeBook?.genreKey).toBe("5");
       expect(badgeBook?.badges.map((b) => b.code)).toEqual([
         "LONG",
         "EXP",
@@ -248,71 +261,321 @@ describe("passport 도메인 로직", () => {
       });
     });
 
-    it("8종 비자의 달성 및 미달성 조건을 정확히 판정한다", () => {
+    it("8종 특별 비자의 메타데이터와 4단계 티어 승급 경계값(0 → 1 → 2 → 3 → 4)을 정확히 계산한다", () => {
+      // computeTierLevel 경계값 직접 검증
+      const tiers = [1, 5, 15, 30] as const;
+      expect(computeTierLevel(0, tiers)).toBe(0);
+      expect(computeTierLevel(1, tiers)).toBe(1);
+      expect(computeTierLevel(4, tiers)).toBe(1);
+      expect(computeTierLevel(5, tiers)).toBe(2);
+      expect(computeTierLevel(14, tiers)).toBe(2);
+      expect(computeTierLevel(15, tiers)).toBe(3);
+      expect(computeTierLevel(29, tiers)).toBe(3);
+      expect(computeTierLevel(30, tiers)).toBe(4);
+      expect(computeTierLevel(45, tiers)).toBe(4);
+
+      // 빈 목록 초기 상태 검증
+      const emptyData = computePassportData([]);
+      expect(emptyData.visas.map((v) => v.id)).toEqual([
+        "total_books",
+        "mileage",
+        "long_haul",
+        "express",
+        "monthly_streak",
+        "best_month",
+        "careful_log",
+        "horizon",
+      ]);
+      for (const visa of emptyData.visas) {
+        expect(visa.current).toBe(0);
+        expect(visa.tierLevel).toBe(0);
+        expect(visa.tierLabel).toBe("미달성");
+        expect(visa.isMaxTier).toBe(false);
+        expect(visa.nextGoal).toBe(visa.tiers[0]);
+        expect(visa.goal).toBe(visa.tiers[0]);
+        expect(visa.unlocked).toBe(false);
+        expect(visa.progressPercent).toBe(0);
+      }
+
+      // 0 -> 1 -> 2 -> 3 -> 4 단계별 total_books 비자 확인
+      const makeBooks = (count: number) =>
+        Array.from({ length: count }, (_, i) =>
+          makeUserBook(`tb-${i}`, {
+            start_date: null,
+            end_date: null,
+            rating: null,
+            book: { page_count: 100, genre: null, kdc_code: null },
+          }),
+        );
+
+      const tier1 = computePassportData(makeBooks(3)).visas.find(
+        (v) => v.id === "total_books",
+      );
+      expect(tier1).toMatchObject({
+        current: 3,
+        tiers: [1, 5, 15, 30],
+        tierLevel: 1,
+        tierLabel: "Tier I",
+        isMaxTier: false,
+        nextGoal: 5,
+        goal: 5,
+        unlocked: true,
+        progressPercent: 60,
+      });
+
+      const tier2 = computePassportData(makeBooks(5)).visas.find(
+        (v) => v.id === "total_books",
+      );
+      expect(tier2).toMatchObject({
+        current: 5,
+        tierLevel: 2,
+        tierLabel: "Tier II",
+        isMaxTier: false,
+        nextGoal: 15,
+        goal: 15,
+        unlocked: true,
+        progressPercent: 33,
+      });
+
+      const tier3 = computePassportData(makeBooks(15)).visas.find(
+        (v) => v.id === "total_books",
+      );
+      expect(tier3).toMatchObject({
+        current: 15,
+        tierLevel: 3,
+        tierLabel: "Tier III",
+        isMaxTier: false,
+        nextGoal: 30,
+        goal: 30,
+        unlocked: true,
+        progressPercent: 50,
+      });
+
+      const tier4 = computePassportData(makeBooks(32)).visas.find(
+        (v) => v.id === "total_books",
+      );
+      expect(tier4).toMatchObject({
+        current: 32,
+        tierLevel: 4,
+        tierLabel: "Tier IV",
+        isMaxTier: true,
+        nextGoal: null,
+        goal: 30,
+        unlocked: true,
+        progressPercent: 100,
+      });
+    });
+
+    it("monthly_streak는 연도 경계 연속과 중간 빈 달 분리, 1달 기록을 정확히 계산한다", () => {
+      // 1달만 있으면 최장 연속 기록 = 1 (미달성, tiers[0] = 2)
+      const singleMonth = computePassportData([
+        makeUserBook("s1", { end_date: "2025-11-05" }),
+        makeUserBook("s2", { end_date: "2025-11-20" }),
+      ]);
+      expect(
+        singleMonth.visas.find((v) => v.id === "monthly_streak"),
+      ).toMatchObject({
+        current: 1,
+        tierLevel: 0,
+        tierLabel: "미달성",
+        unlocked: false,
+        progressPercent: 50,
+      });
+
+      // 2025-08 ~ 2025-09 (2개월) 후 2025-10 공백, 2025-11 ~ 2026-02 (4개월, 연도 경계 통과)
+      const streakBooks = [
+        makeUserBook("m1", { end_date: "2025-08-10" }),
+        makeUserBook("m2", { end_date: "2025-09-10" }),
+        // 2025-10 없음
+        makeUserBook("m3", { end_date: "2025-11-10" }),
+        makeUserBook("m4", { end_date: "2025-12-01" }),
+        makeUserBook("m5", { end_date: "2025-12-25" }), // 같은 달 중복
+        makeUserBook("m6", { end_date: "2026-01-05" }), // 연도 경계
+        makeUserBook("m7", { end_date: "2026-02-15" }),
+        makeUserBook("m-invalid", { end_date: "2026-99-01" }), // 무효 날짜 제외
+        makeUserBook("m-null", { end_date: null }), // null 제외
+      ];
+
+      const streakVisa = computePassportData(streakBooks).visas.find(
+        (v) => v.id === "monthly_streak",
+      );
+      expect(streakVisa).toMatchObject({
+        current: 4,
+        tierLevel: 2,
+        tierLabel: "Tier II",
+        nextGoal: 6,
+        goal: 6,
+        unlocked: true,
+      });
+    });
+
+    it("best_month는 유효한 end_date 기준으로 단일 월 최다 완독 권수를 집계한다", () => {
       const books = [
-        makeUserBook("v1", {
-          end_date: "2026-03-10",
-          rating: 5,
-          folder_id: "series-a",
-          book: { page_count: 1200, genre: "판타지" },
+        makeUserBook("bm1", { end_date: "2026-01-02" }),
+        makeUserBook("bm2", { end_date: "2026-02-01" }),
+        makeUserBook("bm3", { end_date: "2026-02-10" }),
+        makeUserBook("bm4", { end_date: "2026-02-20" }),
+        makeUserBook("bm5", { end_date: "2026-02-28" }),
+        makeUserBook("bm-null-1", { end_date: null }),
+        makeUserBook("bm-null-2", { end_date: null }),
+        makeUserBook("bm-null-3", { end_date: null }),
+        makeUserBook("bm-null-4", { end_date: null }),
+        makeUserBook("bm-null-5", { end_date: "invalid" }),
+      ];
+
+      const bestMonthVisa = computePassportData(books).visas.find(
+        (v) => v.id === "best_month",
+      );
+      expect(bestMonthVisa).toMatchObject({
+        current: 4,
+        tierLevel: 2,
+        tierLabel: "Tier II",
+        nextGoal: 6,
+        goal: 6,
+        unlocked: true,
+      });
+    });
+
+    it("express는 stayDays <= 3만 집계하고 역전 날짜와 유효하지 않은 완독일은 제외한다", () => {
+      const books = [
+        // 당일 완독 (stayDays = 1) -> 포함
+        makeUserBook("e1", {
+          start_date: "2026-03-01",
+          end_date: "2026-03-01",
         }),
-        makeUserBook("v2", {
-          end_date: "2026-06-10",
-          rating: 5,
-          folder_id: "series-a",
-          book: { page_count: 1000, genre: "SF" },
+        // 3일 완독 (stayDays = 3) -> 포함
+        makeUserBook("e2", {
+          start_date: "2026-03-01",
+          end_date: "2026-03-03",
         }),
-        makeUserBook("v3", {
-          end_date: "2026-09-10",
-          rating: 5,
-          folder_id: "series-a",
-          book: { page_count: 1000, genre: null, kdc_code: "813" },
+        // 4일 완독 (stayDays = 4) -> 제외
+        makeUserBook("e3", {
+          start_date: "2026-03-01",
+          end_date: "2026-03-04",
         }),
-        makeUserBook("v4", {
-          end_date: "2026-12-10",
-          rating: 5,
-          folder_id: "series-b",
-          book: { page_count: 1000, genre: "에세이" },
+        // 역전 날짜 -> 제외
+        makeUserBook("e4", {
+          start_date: "2026-03-10",
+          end_date: "2026-03-05",
         }),
-        makeUserBook("v5", {
-          end_date: "2026-01-15",
+        // 완독일 무효 -> 제외
+        makeUserBook("e5", {
+          start_date: "2026-03-01",
+          end_date: "2026-02-30",
+        }),
+        // 시작일 null -> 제외
+        makeUserBook("e6", {
+          start_date: null,
+          end_date: "2026-03-01",
+        }),
+      ];
+
+      const expressVisa = computePassportData(books).visas.find(
+        (v) => v.id === "express",
+      );
+      expect(expressVisa).toMatchObject({
+        current: 2,
+        tierLevel: 1,
+        tierLabel: "Tier I",
+        nextGoal: 3,
+        goal: 3,
+        unlocked: true,
+      });
+    });
+
+    it("horizon은 resolveStampGenreKey 기준으로 'other'를 제외한 고유 장르 수를 집계하고, 나머지 비자도 정확히 계산한다", () => {
+      const books = [
+        // kdc_code="813" -> "8"(문학), 600p(long_haul), 1일(express), 별점5+유효일(careful_log)
+        makeUserBook("h1", {
+          start_date: "2026-01-01",
+          end_date: "2026-01-01",
           rating: 5,
-          folder_id: null,
-          book: { page_count: 900, genre: "판타지" },
+          book: {
+            page_count: 600,
+            kdc_code: "813",
+            genre: null,
+            title: "소설1",
+          },
+        }),
+        // genre="한국문학" -> 동일 "8"(문학, 중복 제거), 400p, 별점 없음
+        makeUserBook("h2", {
+          start_date: "2026-02-01",
+          end_date: "2026-02-10",
+          rating: null,
+          book: {
+            page_count: 400,
+            kdc_code: null,
+            genre: "한국문학",
+            title: "소설2",
+          },
+        }),
+        // title="클린 코드" -> "5"(기술과학)
+        makeUserBook("h3", {
+          start_date: "2026-03-01",
+          end_date: "2026-03-02",
+          rating: 4,
+          book: {
+            page_count: 500,
+            kdc_code: null,
+            genre: null,
+            title: "클린 코드",
+          },
+        }),
+        // genre="자연과학" -> "4"(자연과학)
+        makeUserBook("h4", {
+          start_date: "2026-04-01",
+          end_date: "2026-04-20",
+          rating: 3,
+          book: {
+            page_count: 500,
+            kdc_code: null,
+            genre: "자연과학",
+            title: "책",
+          },
+        }),
+        // 분류 불가 -> "other" (horizon에서 제외)
+        makeUserBook("h5", {
+          start_date: "2026-04-02",
+          end_date: null,
+          rating: 5, // end_date null이므로 careful_log 제외
+          book: {
+            page_count: 1000,
+            kdc_code: null,
+            genre: "미분류",
+            title: "제목없음",
+          },
         }),
       ];
 
       const data = computePassportData(books);
-      expect(data.unlockedVisaCount).toBe(8);
-      for (const visa of data.visas) {
-        expect(visa.unlocked).toBe(true);
-        expect(visa.progressPercent).toBe(100);
-      }
+      const visaMap = new Map(data.visas.map((v) => [v.id, v]));
 
-      // 미달성 케이스: 1권만 완독, 200p, 별점 없음, 폴더 없음, 장르 없음
-      const partial = computePassportData([
-        makeUserBook("only-1", {
-          end_date: "2026-04-01",
-          rating: null,
-          folder_id: null,
-          book: { page_count: 200, genre: null, kdc_code: null },
-        }),
-      ]);
-      expect(partial.unlockedVisaCount).toBe(1);
-      expect(partial.visas.find((v) => v.id === "first")?.unlocked).toBe(true);
-      expect(partial.visas.find((v) => v.id === "four_seasons")?.current).toBe(
-        1,
-      );
-      expect(partial.visas.find((v) => v.id === "long_haul")?.unlocked).toBe(
-        false,
-      );
-      expect(partial.visas.find((v) => v.id === "careful_log")?.current).toBe(
-        0,
-      );
-      expect(partial.visas.find((v) => v.id === "series")?.current).toBe(0);
-      expect(partial.visas.find((v) => v.id === "horizon")?.current).toBe(0);
-      expect(partial.visas.find((v) => v.id === "mileage")?.current).toBe(200);
-      expect(partial.visas.find((v) => v.id === "stars")?.current).toBe(0);
+      expect(visaMap.get("horizon")).toMatchObject({
+        current: 3, // "8", "5", "4" ("other" 제외)
+        tierLevel: 1,
+        tierLabel: "Tier I",
+        nextGoal: 4,
+        unlocked: true,
+      });
+      expect(visaMap.get("long_haul")).toMatchObject({
+        current: 4, // h1(600), h3(500), h4(500), h5(1000)
+        tierLevel: 2,
+        tierLabel: "Tier II",
+        nextGoal: 7,
+      });
+      expect(visaMap.get("mileage")).toMatchObject({
+        current: 3000, // 600 + 400 + 500 + 500 + 1000
+        tierLevel: 2,
+        tierLabel: "Tier II",
+        nextGoal: 7000,
+      });
+      expect(visaMap.get("careful_log")).toMatchObject({
+        current: 3, // h1, h3, h4
+        tierLevel: 1,
+        tierLabel: "Tier I",
+        nextGoal: 10,
+      });
+      expect(data.unlockedVisaCount).toBe(7); // best_month는 1권으로 미달성(tiers[0]=2)
     });
 
     it("등급 경계값(0, 2, 3, 9, 10, 24, 25, 49, 50)을 정확히 계산한다", () => {
@@ -441,6 +704,75 @@ describe("passport 도메인 로직", () => {
       expect(extractNoteExcerpt(null)).toBeNull();
       expect(extractNoteExcerpt("   \n\n  ")).toBeNull();
       expect(extractNoteExcerpt("# \n> \n- ")).toBeNull();
+    });
+  });
+
+  describe("resolveStampGenreKey / PASSPORT_GENRE_STAMPS", () => {
+    it("kdc_code가 유효하면 최우선으로 장르 키를 결정한다", () => {
+      expect(
+        resolveStampGenreKey({
+          kdc_code: "140",
+          genre: "문학",
+          title: "클린 코드",
+        }),
+      ).toBe("1");
+      expect(
+        resolveStampGenreKey({
+          kdc_code: "813.6",
+          genre: null,
+          title: null,
+        }),
+      ).toBe("8");
+    });
+
+    it("kdc_code가 없으면 genre 라벨 일치/포함으로 장르 키를 결정한다", () => {
+      expect(
+        resolveStampGenreKey({
+          kdc_code: null,
+          genre: "자연과학",
+          title: "제목",
+        }),
+      ).toBe("4");
+      expect(
+        resolveStampGenreKey({
+          kdc_code: "",
+          genre: "한국문학",
+          title: "제목",
+        }),
+      ).toBe("8");
+    });
+
+    it("kdc_code와 genre가 없으면 title 추론 폴백으로 결정하고, 모두 없으면 other를 반환한다", () => {
+      expect(
+        resolveStampGenreKey({
+          kdc_code: null,
+          genre: null,
+          title: "클린 코드",
+        }),
+      ).toBe("5");
+      expect(
+        resolveStampGenreKey({
+          kdc_code: null,
+          genre: "미분류",
+          title: "   ",
+        }),
+      ).toBe("other");
+    });
+
+    it("PASSPORT_GENRE_STAMPS가 11개 키(0~9, other)에 대해 shape와 symbol을 제공한다", () => {
+      expect(Object.keys(PASSPORT_GENRE_STAMPS)).toHaveLength(11);
+      expect(PASSPORT_GENRE_STAMPS["8"]).toEqual({
+        key: "8",
+        label: "문학",
+        shape: "circle",
+        symbol: "book",
+      });
+      expect(PASSPORT_GENRE_STAMPS.other).toEqual({
+        key: "other",
+        label: "기타",
+        shape: "rect",
+        symbol: "bookmark",
+      });
     });
   });
 

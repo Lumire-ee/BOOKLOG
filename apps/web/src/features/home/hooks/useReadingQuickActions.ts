@@ -104,7 +104,7 @@ export function useReadingQuickActions() {
       };
 
       if (variables.status === "completed") {
-        toast("완독 · 여권에 스탬프가 찍혔습니다", {
+        toast("여권에 완독 스탬프가 찍혔습니다", {
           duration: 5000,
           action: {
             label: "여권 보기",

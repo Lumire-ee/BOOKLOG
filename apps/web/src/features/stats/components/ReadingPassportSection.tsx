@@ -1,24 +1,39 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   Award,
+  BookMarked,
   Check,
   ChevronLeft,
   ChevronRight,
+  Compass,
+  Crown,
+  Feather,
+  Flame,
   Plane,
+  PlaneTakeoff,
+  Route,
+  Sparkles,
   Stamp,
   Star,
+  Zap,
+  type LucideIcon,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import PassportStampSvg from "@/features/stats/components/PassportStampSvg";
 import {
+  PASSPORT_GENRE_STAMPS,
   PASSPORT_SEASONS,
   buildPassportNumber,
   computePassportData,
   extractNoteExcerpt,
   type ActiveSeason,
+  type InFlightBook,
   type PassportStamp,
   type PassportVisa,
+  type PassportVisaId,
+  type StampBadge,
+  type VisaTierLevel,
 } from "@/features/stats/lib/passport";
 import { useBookDetail } from "@/hooks/useBookDetail";
 import type { UserBookWithInfo } from "@/shared/types/db";
@@ -31,6 +46,109 @@ const ACTIVE_SEASONS: readonly ActiveSeason[] = [
   "autumn",
   "winter",
 ];
+const VISA_TIER_NAMES = ["Tier I", "Tier II", "Tier III", "Tier IV"] as const;
+const NEXT_TIER_LABELS: Record<VisaTierLevel, string> = {
+  0: "Tier I",
+  1: "Tier II",
+  2: "Tier III",
+  3: "Tier IV",
+  4: "Tier IV",
+};
+const NEXT_TIER_STYLE_LEVEL: Record<VisaTierLevel, VisaTierLevel> = {
+  0: 1,
+  1: 2,
+  2: 3,
+  3: 4,
+  4: 4,
+};
+const STEP_TIER_LEVELS = [
+  1, 2, 3, 4,
+] as const satisfies readonly VisaTierLevel[];
+
+type VisaTierStyle = {
+  cardClass: string;
+  badgeClass: string;
+  barClass: string;
+  iconBoxClass: string;
+  stepClass: string;
+};
+
+const VISA_TIER_STYLES: Record<VisaTierLevel, VisaTierStyle> = {
+  0: {
+    cardClass:
+      "border-border-hover bg-bg-surface border-dashed opacity-80 before:bg-border-hover",
+    badgeClass: "bg-bg-surface-subtitle text-text-tertiary",
+    barClass: "bg-text-tertiary",
+    iconBoxClass: "bg-bg-surface-subtitle text-text-tertiary",
+    stepClass:
+      "border-border-default bg-bg-base/50 text-text-tertiary border-dashed opacity-60",
+  },
+  1: {
+    cardClass:
+      "border-[#7c4f32]/30 bg-[#7c4f32]/[0.07] before:bg-[#7c4f32] dark:border-[#b88462]/35 dark:bg-[#b88462]/[0.11] dark:before:bg-[#b88462]",
+    badgeClass:
+      "bg-[#7c4f32] text-[#fcfbf8] dark:bg-[#b88462] dark:text-[#1f1610]",
+    barClass: "bg-[#7c4f32] dark:bg-[#b88462]",
+    iconBoxClass:
+      "bg-[#7c4f32]/12 text-[#7c4f32] dark:bg-[#b88462]/18 dark:text-[#b88462]",
+    stepClass:
+      "border-[#7c4f32]/55 bg-[#7c4f32]/12 text-[#7c4f32] dark:border-[#b88462]/55 dark:bg-[#b88462]/16 dark:text-[#b88462]",
+  },
+  2: {
+    cardClass:
+      "border-[#64707d]/30 bg-[#64707d]/[0.07] before:bg-[#64707d] dark:border-[#b8c4d0]/35 dark:bg-[#b8c4d0]/[0.11] dark:before:bg-[#b8c4d0]",
+    badgeClass: "bg-[#64707d] text-white dark:bg-[#b8c4d0] dark:text-[#171b20]",
+    barClass: "bg-[#64707d] dark:bg-[#b8c4d0]",
+    iconBoxClass:
+      "bg-[#64707d]/12 text-[#64707d] dark:bg-[#b8c4d0]/18 dark:text-[#b8c4d0]",
+    stepClass:
+      "border-[#64707d]/55 bg-[#64707d]/12 text-[#64707d] dark:border-[#b8c4d0]/55 dark:bg-[#b8c4d0]/16 dark:text-[#b8c4d0]",
+  },
+  3: {
+    cardClass:
+      "border-[#c89412]/35 bg-[#c89412]/[0.08] before:bg-[#c89412] dark:border-[#f0c040]/40 dark:bg-[#f0c040]/[0.12] dark:before:bg-[#f0c040]",
+    badgeClass: "bg-[#c89412] text-white dark:bg-[#f0c040] dark:text-[#241a03]",
+    barClass: "bg-[#c89412] dark:bg-[#f0c040]",
+    iconBoxClass:
+      "bg-[#c89412]/14 text-[#c89412] dark:bg-[#f0c040]/18 dark:text-[#f0c040]",
+    stepClass:
+      "border-[#c89412]/60 bg-[#c89412]/14 text-[#a37608] dark:border-[#f0c040]/60 dark:bg-[#f0c040]/18 dark:text-[#f0c040]",
+  },
+  4: {
+    cardClass:
+      "border-[#2c86a8]/50 bg-[#2c86a8]/[0.08] before:bg-[#2c86a8] dark:border-[#8ce0f7]/55 dark:bg-[#8ce0f7]/[0.12] dark:before:bg-[#8ce0f7]",
+    badgeClass: "bg-[#2c86a8] text-white dark:bg-[#8ce0f7] dark:text-[#0c2029]",
+    barClass: "bg-[#2c86a8] dark:bg-[#8ce0f7]",
+    iconBoxClass:
+      "bg-[#2c86a8]/14 text-[#2c86a8] dark:bg-[#8ce0f7]/18 dark:text-[#8ce0f7]",
+    stepClass:
+      "border-[#2c86a8]/60 bg-[#2c86a8]/14 text-[#226e8a] dark:border-[#8ce0f7]/60 dark:bg-[#8ce0f7]/18 dark:text-[#8ce0f7]",
+  },
+};
+
+const VISA_ICONS: Record<PassportVisaId, LucideIcon> = {
+  total_books: BookMarked,
+  mileage: Route,
+  long_haul: PlaneTakeoff,
+  express: Zap,
+  monthly_streak: Flame,
+  best_month: Crown,
+  careful_log: Feather,
+  horizon: Compass,
+};
+
+function renderStampBadgeIcon(code: StampBadge["code"]) {
+  switch (code) {
+    case "LONG":
+      return <PlaneTakeoff className="text-accent-indigo size-3.5 shrink-0" />;
+    case "EXP":
+      return <Zap className="text-accent-orange size-3.5 shrink-0" />;
+    case "BEST":
+      return (
+        <Star className="fill-accent-yellow text-accent-yellow size-3.5 shrink-0" />
+      );
+  }
+}
 
 const numberFormatter = new Intl.NumberFormat("ko-KR");
 
@@ -65,10 +183,6 @@ function buildMrzLines(
   return [line1, line2];
 }
 
-function formatCompletedDate(completedDate: string | null): string {
-  return completedDate ?? "미기재";
-}
-
 export default function ReadingPassportSection({
   userBooks,
   userId,
@@ -84,7 +198,16 @@ export default function ReadingPassportSection({
   const [selectedStampId, setSelectedStampId] = useState<string | null>(
     initialStampId,
   );
-  const [selectedVisaId, setSelectedVisaId] = useState<string | null>(null);
+  const [selectedVisaId, setSelectedVisaId] =
+    useState<PassportVisaId>("total_books");
+  const [inFlightIndex, setInFlightIndex] = useState(0);
+  const [dragOffset, setDragOffset] = useState<{ x: number; y: number }>({
+    x: 0,
+    y: 0,
+  });
+  const [isDraggingCard, setIsDraggingCard] = useState(false);
+  const dragStartRef = useRef<{ x: number; y: number } | null>(null);
+  const didSwipeRef = useRef(false);
 
   const passport = useMemo(
     () => computePassportData(userBooks, yearFilter),
@@ -111,6 +234,121 @@ export default function ReadingPassportSection({
   );
 
   const avatarInitial = displayNickname.trim().charAt(0).toUpperCase() || "B";
+
+  const inFlightTotal = passport.inFlightBooks.length;
+  const safeInFlightIndex =
+    inFlightTotal > 0 ? inFlightIndex % inFlightTotal : 0;
+
+  function handleInFlightPointerDown(e: React.PointerEvent<HTMLDivElement>) {
+    if (inFlightTotal <= 1) return;
+    dragStartRef.current = { x: e.clientX, y: e.clientY };
+    didSwipeRef.current = false;
+    setIsDraggingCard(true);
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }
+
+  function handleInFlightPointerMove(e: React.PointerEvent<HTMLDivElement>) {
+    if (!dragStartRef.current) return;
+    const dx = e.clientX - dragStartRef.current.x;
+    const dy = e.clientY - dragStartRef.current.y;
+    if (Math.hypot(dx, dy) > 8) {
+      didSwipeRef.current = true;
+    }
+    setDragOffset({
+      x: Math.max(-140, Math.min(140, dx)),
+      y: Math.max(-40, Math.min(110, dy)),
+    });
+  }
+
+  function handleInFlightPointerEnd(e: React.PointerEvent<HTMLDivElement>) {
+    if (!dragStartRef.current) return;
+    const dx = e.clientX - dragStartRef.current.x;
+    const dy = e.clientY - dragStartRef.current.y;
+
+    if (inFlightTotal > 1) {
+      if (dy > 44 || dx < -48) {
+        setInFlightIndex((prev) => (prev + 1) % inFlightTotal);
+      } else if (dx > 48 || dy < -44) {
+        setInFlightIndex((prev) => (prev - 1 + inFlightTotal) % inFlightTotal);
+      }
+    }
+
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    dragStartRef.current = null;
+    setIsDraggingCard(false);
+    setDragOffset({ x: 0, y: 0 });
+  }
+
+  function handleInFlightClickCapture(e: React.MouseEvent<HTMLDivElement>) {
+    if (!didSwipeRef.current) return;
+    e.preventDefault();
+    e.stopPropagation();
+    didSwipeRef.current = false;
+  }
+
+  function renderInFlightCard(book: InFlightBook, isBackground = false) {
+    const content = (
+      <>
+        <div className="flex items-center justify-between gap-2">
+          <p className="typo-label-sm text-text-primary truncate">
+            {book.title}
+          </p>
+          {book.progressPercent !== null ? (
+            <span className="bg-accent-indigo/12 text-accent-indigo typo-caption shrink-0 rounded-full px-2 py-0.5 font-semibold tabular-nums">
+              {book.progressPercent}%
+            </span>
+          ) : null}
+        </div>
+        <p className="typo-caption text-text-tertiary mt-0.5 truncate">
+          {book.author}
+        </p>
+        <p className="typo-caption text-text-secondary mt-1 flex flex-wrap items-center gap-x-2 tabular-nums">
+          {book.totalPages !== null ? (
+            <>
+              <span>
+                {formatNumber(book.currentPage)} /{" "}
+                {formatNumber(book.totalPages)}p
+              </span>
+              <span>착륙까지 {formatNumber(book.remainingPages ?? 0)}km</span>
+            </>
+          ) : (
+            <span>{formatNumber(book.currentPage)}p</span>
+          )}
+        </p>
+        {book.progressPercent !== null ? (
+          <div className="bg-bg-surface-subtitle mt-2 h-1.5 w-full overflow-hidden rounded-full">
+            <div
+              className="bg-accent-indigo h-full rounded-full"
+              style={{ width: `${book.progressPercent}%` }}
+            />
+          </div>
+        ) : null}
+      </>
+    );
+
+    if (isBackground) {
+      return (
+        <div
+          aria-hidden="true"
+          className="border-border-default bg-bg-surface rounded-xl border px-3.5 py-2.5 shadow-xs"
+        >
+          {content}
+        </div>
+      );
+    }
+
+    return (
+      <Link
+        to="/home"
+        draggable={false}
+        className="border-border-default bg-bg-surface hover:border-border-hover block rounded-xl border px-3.5 py-2.5 shadow-xs transition-colors"
+      >
+        {content}
+      </Link>
+    );
+  }
 
   const totalSpreadPages = Math.max(
     1,
@@ -156,20 +394,17 @@ export default function ReadingPassportSection({
     [selectedBookDetail?.notes_md],
   );
 
-  const nextLockedVisa: PassportVisa | null = useMemo(
-    () => passport.visas.find((visa) => !visa.unlocked) ?? null,
+  const nextTargetVisa: PassportVisa | null = useMemo(
+    () => passport.visas.find((visa) => !visa.isMaxTier) ?? null,
     [passport.visas],
   );
 
-  const resolvedVisaId = useMemo(() => {
-    if (
-      selectedVisaId &&
-      passport.visas.some((visa) => visa.id === selectedVisaId)
-    ) {
+  const resolvedVisaId = useMemo<PassportVisaId>(() => {
+    if (passport.visas.some((visa) => visa.id === selectedVisaId)) {
       return selectedVisaId;
     }
-    return nextLockedVisa?.id ?? "first";
-  }, [passport.visas, selectedVisaId, nextLockedVisa]);
+    return passport.visas[0]?.id ?? "total_books";
+  }, [passport.visas, selectedVisaId]);
 
   const selectedVisa: PassportVisa | null = useMemo(
     () => passport.visas.find((visa) => visa.id === resolvedVisaId) ?? null,
@@ -197,7 +432,7 @@ export default function ReadingPassportSection({
     setSubTab("stamps");
   };
 
-  const handleOpenVisa = (visaId: string) => {
+  const handleOpenVisa = (visaId: PassportVisaId) => {
     setSelectedVisaId(visaId);
     setSubTab("visas");
   };
@@ -249,15 +484,12 @@ export default function ReadingPassportSection({
           ) : null}
         </div>
 
-        <div className="border-border-default bg-bg-surface inline-flex items-center gap-2 rounded-full border px-3 py-1">
-          <Award className="text-accent-indigo size-3.5 shrink-0" />
-          <span className="typo-label-sm text-text-primary">
+        <div className="inline-flex items-center gap-2 rounded-full border border-[#c89412]/40 bg-[#c89412]/12 px-3 py-1 dark:border-[#f0c040]/40 dark:bg-[#f0c040]/15">
+          <Award className="size-3.5 shrink-0 text-[#a37608] dark:text-[#f0c040]" />
+          <span className="typo-label-sm font-semibold text-[#a37608] dark:text-[#f0c040]">
             {passport.tier.name}
           </span>
-          <span aria-hidden="true" className="text-border-hover">
-            ·
-          </span>
-          <span className="typo-caption text-text-secondary tabular-nums">
+          <span className="typo-caption text-[#a37608]/85 tabular-nums dark:text-[#f0c040]/85">
             비자 {passport.unlockedVisaCount}/8
           </span>
         </div>
@@ -271,7 +503,7 @@ export default function ReadingPassportSection({
       >
         {(
           [
-            { id: "id", label: "신원면" },
+            { id: "id", label: "내 여권" },
             { id: "stamps", label: `스탬프 (${passport.stamps.length})` },
             { id: "visas", label: `비자 (${passport.unlockedVisaCount}/8)` },
           ] as const
@@ -296,14 +528,14 @@ export default function ReadingPassportSection({
         })}
       </div>
 
-      {/* 1. 신원면 탭 */}
+      {/* 1. 내 여권 탭 */}
       {subTab === "id" ? (
         <div className="space-y-3">
           <section
             style={passportSurfaceStyle}
-            className="border-border-hover bg-bg-surface grid grid-cols-1 overflow-hidden rounded-2xl border lg:grid-cols-2"
+            className="border-border-hover bg-bg-surface elevation-float relative grid grid-cols-1 overflow-hidden rounded-2xl border lg:grid-cols-2 lg:after:pointer-events-none lg:after:absolute lg:after:inset-y-0 lg:after:left-1/2 lg:after:w-6 lg:after:-translate-x-1/2 lg:after:bg-gradient-to-r lg:after:from-transparent lg:after:via-black/10 lg:after:to-transparent dark:lg:after:via-black/35"
           >
-            {/* 좌측 신원면 */}
+            {/* 좌측 내 여권 */}
             <div className="flex flex-col justify-between gap-6 p-5 sm:p-6">
               <div className="space-y-5">
                 <div className="flex items-start justify-between gap-3">
@@ -322,7 +554,9 @@ export default function ReadingPassportSection({
                         : "border-accent-indigo/40 bg-accent-indigo/10 text-accent-indigo"
                     }`}
                   >
-                    {isGuest ? "TEMPORARY PASS" : "BOOKLOG"}
+                    {isGuest
+                      ? "TEMPORARY PASS"
+                      : `${yearFilter === "all" ? new Date().getFullYear() : yearFilter} EDITION`}
                   </span>
                 </div>
 
@@ -428,53 +662,92 @@ export default function ReadingPassportSection({
             <div className="border-border-default flex flex-col justify-between gap-5 border-t p-5 sm:p-6 lg:border-t-0 lg:border-l">
               {/* 비행 중 */}
               <div className="space-y-2.5">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <h3 className="typo-label-md text-text-primary inline-flex items-center gap-1.5">
                     <Plane className="text-accent-indigo size-4" />
                     비행 중
                   </h3>
-                  <span className="typo-caption text-text-tertiary tabular-nums">
-                    {passport.inFlightBooks.length}권
-                  </span>
+                  <Link
+                    to="/home"
+                    className="bg-accent-indigo/12 text-accent-indigo hover:bg-accent-indigo/20 typo-caption shrink-0 rounded-md px-2.5 py-1 font-semibold transition-colors"
+                  >
+                    홈에서 이어 읽기 →
+                  </Link>
                 </div>
 
-                {passport.inFlightBooks.length === 0 ? (
+                {inFlightTotal === 0 ? (
                   <p className="border-border-default bg-bg-base/50 typo-body-sm text-text-tertiary rounded-xl border border-dashed px-3.5 py-3">
                     비행 중인 책 없음
                   </p>
+                ) : inFlightTotal === 1 ? (
+                  renderInFlightCard(passport.inFlightBooks[0])
                 ) : (
-                  <ul className="space-y-2">
-                    {passport.inFlightBooks.slice(0, 3).map((book) => (
-                      <li key={book.userBookId}>
-                        <Link
-                          to="/home"
-                          className="border-border-default bg-bg-base/70 hover:border-border-hover block rounded-xl border px-3.5 py-2.5 transition-colors"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <p className="typo-label-sm text-text-primary truncate">
-                              {book.title}
-                            </p>
-                            <span className="typo-caption text-text-secondary shrink-0 tabular-nums">
-                              {book.progressPercent !== null
-                                ? `${book.progressPercent}%`
-                                : `${formatNumber(book.currentPage)}p`}
-                            </span>
-                          </div>
-                          <p className="typo-caption text-text-tertiary mt-0.5 truncate">
-                            {book.author}
-                          </p>
-                          {book.progressPercent !== null ? (
-                            <div className="bg-bg-surface-subtitle mt-2 h-1.5 w-full overflow-hidden rounded-full">
-                              <div
-                                className="bg-accent-indigo h-full rounded-full"
-                                style={{ width: `${book.progressPercent}%` }}
-                              />
-                            </div>
-                          ) : null}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
+                  <div className="flex items-center gap-3">
+                    <div className="relative min-w-0 flex-1 pb-4">
+                      {inFlightTotal >= 3 ? (
+                        <div className="pointer-events-none absolute inset-x-0 top-0 z-10 translate-y-3.5 scale-[0.92] opacity-55 transition-transform duration-200">
+                          {renderInFlightCard(
+                            passport.inFlightBooks[
+                              (safeInFlightIndex + 2) % inFlightTotal
+                            ],
+                            true,
+                          )}
+                        </div>
+                      ) : null}
+
+                      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 translate-y-2 scale-[0.96] opacity-80 transition-transform duration-200">
+                        {renderInFlightCard(
+                          passport.inFlightBooks[
+                            (safeInFlightIndex + 1) % inFlightTotal
+                          ],
+                          true,
+                        )}
+                      </div>
+
+                      <div
+                        onPointerDown={handleInFlightPointerDown}
+                        onPointerMove={handleInFlightPointerMove}
+                        onPointerUp={handleInFlightPointerEnd}
+                        onPointerCancel={handleInFlightPointerEnd}
+                        onClickCapture={handleInFlightClickCapture}
+                        style={{
+                          transform: `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0) rotate(${dragOffset.x * 0.03}deg)`,
+                        }}
+                        className={`relative z-30 touch-none select-none ${
+                          isDraggingCard
+                            ? ""
+                            : "transition-transform duration-200 ease-out"
+                        }`}
+                      >
+                        {renderInFlightCard(
+                          passport.inFlightBooks[safeInFlightIndex],
+                        )}
+                      </div>
+                    </div>
+
+                    <div
+                      aria-label="비행 중인 도서 순서"
+                      className="flex shrink-0 flex-col items-center justify-center gap-1.5 pb-4"
+                    >
+                      {passport.inFlightBooks.map((book, idx) => {
+                        const isCurrent = idx === safeInFlightIndex;
+                        return (
+                          <button
+                            key={book.userBookId}
+                            type="button"
+                            aria-label={`${idx + 1}번째 비행 도서 보기`}
+                            aria-current={isCurrent ? "true" : undefined}
+                            onClick={() => setInFlightIndex(idx)}
+                            className={`w-1.5 cursor-pointer rounded-full transition-all ${
+                              isCurrent
+                                ? "bg-accent-indigo h-4"
+                                : "bg-border-hover hover:bg-text-tertiary h-1.5"
+                            }`}
+                          />
+                        );
+                      })}
+                    </div>
+                  </div>
                 )}
               </div>
 
@@ -525,36 +798,61 @@ export default function ReadingPassportSection({
                 )}
               </div>
 
-              {/* 다음 미달성 비자 */}
+              {/* 다음 비자 */}
               <div className="space-y-2">
                 <h3 className="typo-label-md text-text-primary">다음 비자</h3>
-                {nextLockedVisa ? (
-                  <button
-                    type="button"
-                    onClick={() => handleOpenVisa(nextLockedVisa.id)}
-                    className="border-border-default bg-bg-base/70 hover:border-border-hover w-full cursor-pointer rounded-xl border px-3.5 py-3 text-left transition-colors"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="typo-label-sm text-text-primary">
-                        {nextLockedVisa.name}
-                      </span>
-                      <span className="typo-caption text-text-secondary tabular-nums">
-                        {formatNumber(nextLockedVisa.current)} /{" "}
-                        {formatNumber(nextLockedVisa.goal)}
-                        {nextLockedVisa.unit}
-                      </span>
-                    </div>
-                    <div className="bg-bg-surface-subtitle mt-2 h-1.5 w-full overflow-hidden rounded-full">
-                      <div
-                        className="bg-accent-indigo h-full rounded-full"
-                        style={{ width: `${nextLockedVisa.progressPercent}%` }}
-                      />
-                    </div>
-                  </button>
+                {nextTargetVisa ? (
+                  (() => {
+                    const NextVisaIcon = VISA_ICONS[nextTargetVisa.id];
+                    const nextStyle =
+                      VISA_TIER_STYLES[
+                        NEXT_TIER_STYLE_LEVEL[nextTargetVisa.tierLevel]
+                      ];
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => handleOpenVisa(nextTargetVisa.id)}
+                        className="border-border-default bg-bg-base/70 hover:border-border-hover w-full cursor-pointer rounded-xl border px-3.5 py-3 text-left transition-colors"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex min-w-0 items-center gap-2">
+                            <span
+                              className={`inline-flex size-6 shrink-0 items-center justify-center rounded-md ${nextStyle.iconBoxClass}`}
+                            >
+                              <NextVisaIcon className="size-3.5" />
+                            </span>
+                            <span className="typo-label-sm text-text-primary truncate">
+                              {nextTargetVisa.name}
+                            </span>
+                            <span
+                              className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${nextStyle.badgeClass}`}
+                            >
+                              {NEXT_TIER_LABELS[nextTargetVisa.tierLevel]}
+                            </span>
+                          </div>
+                          <span className="typo-caption text-text-secondary shrink-0 tabular-nums">
+                            {formatNumber(nextTargetVisa.current)} /{" "}
+                            {formatNumber(
+                              nextTargetVisa.nextGoal ?? nextTargetVisa.goal,
+                            )}
+                            {nextTargetVisa.unit}
+                          </span>
+                        </div>
+                        <div className="bg-bg-surface-subtitle mt-2 h-1.5 w-full overflow-hidden rounded-full">
+                          <div
+                            className={`h-full rounded-full ${nextStyle.barClass}`}
+                            style={{
+                              width: `${nextTargetVisa.progressPercent}%`,
+                            }}
+                          />
+                        </div>
+                      </button>
+                    );
+                  })()
                 ) : (
-                  <div className="border-accent-indigo/40 bg-accent-indigo/10 text-accent-indigo typo-label-sm flex items-center gap-2 rounded-xl border px-3.5 py-3">
+                  <div className="flex items-center gap-2 rounded-xl border border-[#2c86a8]/50 bg-[#2c86a8]/12 px-3.5 py-3 text-sm font-semibold text-[#226e8a] dark:border-[#8ce0f7]/50 dark:bg-[#8ce0f7]/16 dark:text-[#8ce0f7]">
                     <Check className="size-4 shrink-0" />
-                    모든 비자 달성
+                    모든 비자 Tier IV 달성
                   </div>
                 )}
               </div>
@@ -584,73 +882,97 @@ export default function ReadingPassportSection({
           <div className="space-y-4">
             <section
               style={passportSurfaceStyle}
-              className="border-border-hover bg-bg-surface grid grid-cols-1 overflow-hidden rounded-2xl border lg:grid-cols-2"
+              className="border-border-hover bg-bg-surface elevation-float relative grid grid-cols-1 overflow-hidden rounded-2xl border lg:grid-cols-2 lg:after:pointer-events-none lg:after:absolute lg:after:inset-y-0 lg:after:left-1/2 lg:after:w-6 lg:after:-translate-x-1/2 lg:after:bg-gradient-to-r lg:after:from-transparent lg:after:via-black/10 lg:after:to-transparent dark:lg:after:via-black/35"
             >
-              {/* 좌측 면 (6개) */}
-              <div className="flex flex-col justify-between gap-4 p-5 sm:p-6">
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                  {leftPageStamps.map((stamp) => {
-                    const selected = stamp.userBookId === resolvedStampId;
-                    return (
-                      <button
-                        key={stamp.userBookId}
-                        type="button"
-                        onClick={() => setSelectedStampId(stamp.userBookId)}
-                        aria-pressed={selected}
-                        className={`flex cursor-pointer flex-col items-center justify-center rounded-xl p-2 transition-all ${
-                          selected
-                            ? "bg-bg-base/90 ring-accent-indigo ring-2"
-                            : "hover:bg-bg-surface-hover"
-                        }`}
-                      >
-                        <span
-                          style={{
-                            transform: `rotate(${stamp.rotationDeg}deg)`,
-                          }}
-                        >
-                          <PassportStampSvg stamp={stamp} size={92} />
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-                <p className="text-text-tertiary text-left font-mono text-[11px] tabular-nums">
-                  P.{String(currentSpreadPage * 2 + 1).padStart(2, "0")}
-                </p>
-              </div>
+              {[
+                {
+                  key: "left",
+                  pageNumber: currentSpreadPage * 2 + 1,
+                  startNum: currentSpreadPage * STAMPS_PER_SPREAD + 1,
+                  endNum:
+                    currentSpreadPage * STAMPS_PER_SPREAD + STAMPS_PER_PAGE,
+                  stamps: leftPageStamps,
+                  isRightPage: false,
+                },
+                {
+                  key: "right",
+                  pageNumber: currentSpreadPage * 2 + 2,
+                  startNum:
+                    currentSpreadPage * STAMPS_PER_SPREAD + STAMPS_PER_PAGE + 1,
+                  endNum: (currentSpreadPage + 1) * STAMPS_PER_SPREAD,
+                  stamps: rightPageStamps,
+                  isRightPage: true,
+                },
+              ].map((page) => {
+                const emptyCount = Math.max(
+                  0,
+                  STAMPS_PER_PAGE - page.stamps.length,
+                );
+                const hideRightEmptyOnMobile =
+                  page.isRightPage && page.stamps.length === 0;
+                return (
+                  <div
+                    key={page.key}
+                    className={`flex-col justify-between gap-4 p-5 sm:p-6 ${
+                      page.isRightPage
+                        ? "border-border-default border-t lg:border-t-0 lg:border-l"
+                        : ""
+                    } ${hideRightEmptyOnMobile ? "hidden lg:flex" : "flex"}`}
+                  >
+                    <div className="border-border-default flex items-center justify-between border-b pb-2">
+                      <span className="text-text-tertiary text-[11px] font-semibold tracking-wider uppercase">
+                        {page.isRightPage
+                          ? `PAGE ${String(page.pageNumber).padStart(2, "0")}`
+                          : `ENTRY STAMPS PAGE ${String(page.pageNumber).padStart(2, "0")}`}
+                      </span>
+                      <span className="bg-accent-indigo/12 text-accent-indigo rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums">
+                        {page.startNum}~{page.endNum}번 도장
+                      </span>
+                    </div>
 
-              {/* 우측 면 (6개) */}
-              <div className="border-border-default flex flex-col justify-between gap-4 border-t p-5 sm:p-6 lg:border-t-0 lg:border-l">
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                  {rightPageStamps.map((stamp) => {
-                    const selected = stamp.userBookId === resolvedStampId;
-                    return (
-                      <button
-                        key={stamp.userBookId}
-                        type="button"
-                        onClick={() => setSelectedStampId(stamp.userBookId)}
-                        aria-pressed={selected}
-                        className={`flex cursor-pointer flex-col items-center justify-center rounded-xl p-2 transition-all ${
-                          selected
-                            ? "bg-bg-base/90 ring-accent-indigo ring-2"
-                            : "hover:bg-bg-surface-hover"
-                        }`}
-                      >
-                        <span
-                          style={{
-                            transform: `rotate(${stamp.rotationDeg}deg)`,
-                          }}
+                    <div className="grid grid-cols-2 place-items-center gap-3 sm:grid-cols-3">
+                      {page.stamps.map((stamp) => {
+                        const selected = stamp.userBookId === resolvedStampId;
+                        return (
+                          <button
+                            key={stamp.userBookId}
+                            type="button"
+                            onClick={() => setSelectedStampId(stamp.userBookId)}
+                            aria-pressed={selected}
+                            className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 p-2 transition-all ${
+                              selected
+                                ? "border-accent-indigo bg-bg-base/90 border-dashed"
+                                : "hover:bg-bg-surface-hover border-transparent"
+                            }`}
+                          >
+                            <span
+                              style={{
+                                transform: `rotate(${stamp.rotationDeg}deg)`,
+                              }}
+                            >
+                              <PassportStampSvg stamp={stamp} size={92} />
+                            </span>
+                          </button>
+                        );
+                      })}
+                      {Array.from({ length: emptyCount }, (_, idx) => (
+                        <div
+                          key={`empty-${page.key}-${idx}`}
+                          className="flex items-center justify-center p-2"
                         >
-                          <PassportStampSvg stamp={stamp} size={92} />
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-                <p className="text-text-tertiary text-right font-mono text-[11px] tabular-nums">
-                  P.{String(currentSpreadPage * 2 + 2).padStart(2, "0")}
-                </p>
-              </div>
+                          <div className="border-border-hover/70 text-text-tertiary flex size-[86px] items-center justify-center rounded-full border border-dashed text-center text-[10.5px] opacity-55">
+                            빈 사증
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <p className="text-text-tertiary text-center font-mono text-[11px] tabular-nums">
+                      — {String(page.pageNumber).padStart(2, "0")} —
+                    </p>
+                  </div>
+                );
+              })}
             </section>
 
             {/* 페이지네이션 (12개 초과 시) */}
@@ -690,66 +1012,61 @@ export default function ReadingPassportSection({
 
             {/* 선택된 스탬프 상세 카드 */}
             {selectedStamp ? (
-              <article className="border-border-default bg-bg-surface rounded-2xl border p-5">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className="rounded-md px-2 py-0.5 text-[11px] font-semibold"
-                        style={{
-                          color: PASSPORT_SEASONS[selectedStamp.season].color,
-                          backgroundColor: `${PASSPORT_SEASONS[selectedStamp.season].color}18`,
-                        }}
-                      >
-                        {PASSPORT_SEASONS[selectedStamp.season].label}
-                      </span>
-                      <span className="typo-caption text-text-secondary tabular-nums">
-                        {formatCompletedDate(selectedStamp.completedDate)}
-                      </span>
-                    </div>
+              <article className="border-border-default bg-bg-surface flex flex-col gap-2.5 rounded-2xl border p-5 shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                     <h3 className="typo-heading-sm text-text-primary">
                       {selectedStamp.title}
                     </h3>
-                    <p className="typo-body-sm text-text-secondary">
+                    <span className="typo-body-sm text-text-secondary">
                       {selectedStamp.author}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
-                    <span className="border-border-default bg-bg-base typo-label-sm text-text-primary rounded-lg border px-2.5 py-1 tabular-nums">
-                      {formatNumber(selectedStamp.pages)}km
                     </span>
-                    {selectedStamp.stayDays !== null ? (
-                      <span className="border-border-default bg-bg-base typo-label-sm text-text-primary rounded-lg border px-2.5 py-1 tabular-nums">
-                        {selectedStamp.stayDays}일
-                      </span>
-                    ) : null}
-                    {selectedStamp.rating !== null ? (
-                      <span className="border-border-default bg-bg-base typo-label-sm text-text-primary inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 tabular-nums">
-                        <Star className="fill-accent-yellow text-accent-yellow size-3.5" />
-                        {selectedStamp.rating}
-                      </span>
-                    ) : null}
                   </div>
+                  <span className="bg-accent-indigo/12 text-accent-indigo typo-caption inline-flex flex-wrap items-center gap-x-2 rounded-full px-3 py-1 font-semibold tabular-nums">
+                    {selectedStamp.completedDate ? (
+                      <span>{selectedStamp.completedDate}</span>
+                    ) : null}
+                    <span>{PASSPORT_SEASONS[selectedStamp.season].label}</span>
+                    <span>
+                      {PASSPORT_GENRE_STAMPS[selectedStamp.genreKey].label}
+                    </span>
+                    <span>{formatNumber(selectedStamp.pages)}km</span>
+                    {selectedStamp.rating !== null ? (
+                      <span>★{selectedStamp.rating}</span>
+                    ) : null}
+                  </span>
                 </div>
 
-                {selectedStamp.badges.length > 0 ? (
-                  <div className="mt-3 flex flex-wrap gap-1.5">
+                {selectedStamp.badges.length > 0 || noteExcerpt ? (
+                  <div className="flex flex-wrap gap-1.5">
                     {selectedStamp.badges.map((badge) => (
                       <span
                         key={badge.code}
-                        className="bg-accent-indigo/12 text-accent-indigo typo-caption rounded-full px-2.5 py-0.5 font-medium"
+                        className="bg-bg-surface-subtitle text-text-primary inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11.5px] font-semibold"
                       >
-                        {badge.label}
+                        {renderStampBadgeIcon(badge.code)}
+                        <span>{badge.label}</span>
                       </span>
                     ))}
+                    {noteExcerpt ? (
+                      <span className="bg-bg-surface-subtitle text-text-primary inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11.5px] font-semibold">
+                        <Sparkles className="text-accent-indigo size-3.5 shrink-0" />
+                        <span>RECORDED 메모 기록</span>
+                      </span>
+                    ) : null}
                   </div>
                 ) : null}
 
                 {noteExcerpt ? (
-                  <blockquote className="border-accent-indigo/50 bg-bg-base/70 typo-body-sm text-text-secondary mt-4 rounded-r-lg border-l-2 px-3.5 py-2.5">
+                  <blockquote className="border-accent-indigo bg-bg-base/70 text-text-primary rounded-r-lg border-l-2 px-3 py-2 text-sm italic">
                     {noteExcerpt}
                   </blockquote>
+                ) : null}
+
+                {selectedStamp.stayDays !== null ? (
+                  <p className="typo-caption text-text-secondary tabular-nums">
+                    체류 기간 {selectedStamp.stayDays}일
+                  </p>
                 ) : null}
               </article>
             ) : null}
@@ -763,88 +1080,122 @@ export default function ReadingPassportSection({
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             {passport.visas.map((visa) => {
               const selected = visa.id === resolvedVisaId;
+              const tierStyle = VISA_TIER_STYLES[visa.tierLevel];
+              const VisaIcon = VISA_ICONS[visa.id];
               return (
                 <button
                   key={visa.id}
                   type="button"
                   onClick={() => setSelectedVisaId(visa.id)}
                   aria-pressed={selected}
-                  className={`flex cursor-pointer flex-col justify-between gap-3 rounded-xl border p-3.5 text-left transition-all ${
-                    visa.unlocked
-                      ? "border-accent-indigo/45 bg-accent-indigo/8"
-                      : "border-border-hover bg-bg-surface border-dashed"
-                  } ${selected ? "ring-accent-indigo ring-2" : ""}`}
+                  className={`relative flex cursor-pointer flex-col justify-between gap-2.5 overflow-hidden rounded-xl border py-3.5 pr-3.5 pl-4 text-left transition-all before:absolute before:inset-y-0 before:left-0 before:w-1 ${tierStyle.cardClass} ${
+                    selected ? "ring-accent-indigo ring-2" : ""
+                  }`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <span className="typo-label-sm text-text-primary">
-                      {visa.name}
+                    <span
+                      className={`inline-flex size-7 shrink-0 items-center justify-center rounded-lg ${tierStyle.iconBoxClass}`}
+                    >
+                      <VisaIcon className="size-4" />
                     </span>
-                    {visa.unlocked ? (
-                      <span className="bg-accent-indigo inline-flex size-5 shrink-0 items-center justify-center rounded-full text-white">
-                        <Check className="size-3" />
-                      </span>
-                    ) : null}
+                    <span
+                      className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${tierStyle.badgeClass}`}
+                    >
+                      {visa.tierLabel}
+                    </span>
                   </div>
+
+                  <span className="typo-label-sm text-text-primary font-bold">
+                    {visa.name}
+                  </span>
 
                   <div className="space-y-1.5">
                     <p className="typo-caption text-text-secondary tabular-nums">
-                      {formatNumber(visa.current)} / {formatNumber(visa.goal)}
-                      {visa.unit}
+                      {visa.isMaxTier
+                        ? `${formatNumber(visa.current)}${visa.unit} MAX`
+                        : `${formatNumber(visa.current)} / ${formatNumber(visa.nextGoal ?? visa.goal)}${visa.unit}`}
                     </p>
-                    {!visa.unlocked ? (
-                      <div className="bg-bg-surface-subtitle h-1.5 w-full overflow-hidden rounded-full">
-                        <div
-                          className="bg-accent-indigo h-full rounded-full"
-                          style={{ width: `${visa.progressPercent}%` }}
-                        />
-                      </div>
-                    ) : (
-                      <span className="text-accent-indigo text-[11px] font-semibold">
-                        달성
-                      </span>
-                    )}
+                    <div className="bg-bg-surface-subtitle h-1.5 w-full overflow-hidden rounded-full">
+                      <div
+                        className={`h-full rounded-full transition-all ${tierStyle.barClass}`}
+                        style={{ width: `${visa.progressPercent}%` }}
+                      />
+                    </div>
                   </div>
                 </button>
               );
             })}
           </div>
 
-          {selectedVisa ? (
-            <article className="border-border-default bg-bg-surface rounded-2xl border p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <h3 className="typo-heading-sm text-text-primary">
-                    {selectedVisa.name}
-                  </h3>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                      selectedVisa.unlocked
-                        ? "bg-accent-indigo/15 text-accent-indigo"
-                        : "bg-bg-surface-subtitle text-text-secondary"
-                    }`}
-                  >
-                    {selectedVisa.unlocked ? "달성" : "진행 중"}
-                  </span>
-                </div>
-                <span className="typo-label-md text-text-primary tabular-nums">
-                  {formatNumber(selectedVisa.current)} /{" "}
-                  {formatNumber(selectedVisa.goal)}
-                  {selectedVisa.unit} ({selectedVisa.progressPercent}%)
-                </span>
-              </div>
+          {selectedVisa
+            ? (() => {
+                const selectedStyle = VISA_TIER_STYLES[selectedVisa.tierLevel];
+                const SelectedVisaIcon = VISA_ICONS[selectedVisa.id];
+                return (
+                  <article className="border-border-default bg-bg-surface rounded-2xl border p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className={`inline-flex size-8 shrink-0 items-center justify-center rounded-lg ${selectedStyle.iconBoxClass}`}
+                        >
+                          <SelectedVisaIcon className="size-4" />
+                        </span>
+                        <h3 className="typo-heading-sm text-text-primary">
+                          {selectedVisa.name}
+                        </h3>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${selectedStyle.badgeClass}`}
+                        >
+                          {selectedVisa.tierLabel}
+                        </span>
+                      </div>
+                      <span className="typo-label-md text-text-primary tabular-nums">
+                        {selectedVisa.isMaxTier
+                          ? "최고 등급"
+                          : `${formatNumber(selectedVisa.current)} / ${formatNumber(selectedVisa.nextGoal ?? selectedVisa.goal)}${selectedVisa.unit}`}
+                      </span>
+                    </div>
 
-              <p className="typo-body-sm text-text-secondary mt-2">
-                {selectedVisa.conditionText}
-              </p>
+                    <p className="typo-body-sm text-text-secondary mt-2">
+                      {selectedVisa.conditionText}
+                    </p>
 
-              <div className="bg-bg-surface-subtitle mt-3 h-2 w-full overflow-hidden rounded-full">
-                <div
-                  className="bg-accent-indigo h-full rounded-full transition-all"
-                  style={{ width: `${selectedVisa.progressPercent}%` }}
-                />
-              </div>
-            </article>
-          ) : null}
+                    <div className="mt-3 grid grid-cols-4 gap-2">
+                      {selectedVisa.tiers.map((target, idx) => {
+                        const stepLevel = STEP_TIER_LEVELS[idx];
+                        const achieved = selectedVisa.tierLevel >= stepLevel;
+                        const isNext = selectedVisa.tierLevel === idx;
+                        return (
+                          <div
+                            key={VISA_TIER_NAMES[idx]}
+                            className={`flex flex-col justify-between gap-1 rounded-xl border px-2.5 py-2 ${
+                              achieved
+                                ? VISA_TIER_STYLES[stepLevel].stepClass
+                                : isNext
+                                  ? "border-border-hover bg-bg-base text-text-primary"
+                                  : "border-border-default bg-bg-base/50 text-text-tertiary border-dashed opacity-60"
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="text-[11px] font-semibold">
+                                {VISA_TIER_NAMES[idx]}
+                              </span>
+                              {achieved ? (
+                                <Check className="size-3 shrink-0" />
+                              ) : null}
+                            </div>
+                            <span className="typo-caption font-semibold tabular-nums">
+                              {formatNumber(target)}
+                              {selectedVisa.unit}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </article>
+                );
+              })()
+            : null}
         </div>
       ) : null}
     </div>

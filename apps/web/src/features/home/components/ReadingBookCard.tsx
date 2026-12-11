@@ -1,4 +1,3 @@
-import { Plane } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { calculateProgressValue } from "@/features/books/detail/lib/bookDetailFormRules";
 import { toProxiedThumbnailSrc } from "@/features/books/lib/thumbnailProxy";
@@ -118,18 +117,29 @@ export default function ReadingBookCard({
                   {remainingPages === 0 ? "100%" : `${remainingPages}km`}
                 </span>
               </div>
-              <div className="relative flex items-center py-0.5">
+              <div className="relative flex items-center py-1">
                 <Progress
                   value={progressValue}
                   className="bg-bg-surface-subtitle h-1.5 sm:h-2"
                 />
-                <Plane
+                <span
                   aria-hidden="true"
                   style={{
                     left: `${Math.max(6, Math.min(94, progressValue))}%`,
                   }}
-                  className="text-accent-indigo pointer-events-none absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2"
-                />
+                  className="border-border-hover bg-bg-surface text-accent-indigo dark:text-text-primary pointer-events-none absolute top-1/2 flex size-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border shadow-xs"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    className="size-3"
+                  >
+                    <path
+                      d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"
+                      transform="rotate(90 12 12)"
+                    />
+                  </svg>
+                </span>
               </div>
             </div>
           ) : null}
