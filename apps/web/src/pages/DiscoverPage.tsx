@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { AlertCircle, BookOpen, BookPlus, Flame, Sparkles } from "lucide-react";
+import { AlertCircle, BookOpen, BookPlus } from "lucide-react";
+import SegmentedTabs from "@/components/SegmentedTabs";
 import StateFallback from "@/components/StateFallback";
 
 import { Badge } from "@/components/ui/badge";
@@ -202,63 +203,31 @@ export default function DiscoverPage() {
       }
     >
       <div className="space-y-6">
+        <h1 className="sr-only">도서 추천</h1>
         {!user ? <GuestModeBanner bookCount={userBooks.length} /> : null}
-        <section className="space-y-4">
-          <div>
-            <h1 className="typo-heading-md text-text-primary">도서 추천</h1>
-            <p className="typo-body-sm text-text-secondary mt-1">
-              전국 도서관 인기 대출 도서와 장르별 추천 도서를 둘러보세요.
-            </p>
-          </div>
-
-          <div
-            role="tablist"
-            aria-label="도서 추천 분류"
-            className="border-border-default bg-bg-surface inline-flex w-full rounded-xl border p-1 sm:w-auto"
-          >
-            {DISCOVER_TABS.map((tab) => {
-              const isSelected = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  id={`discover-tab-${tab.id}`}
-                  aria-selected={isSelected}
-                  aria-controls={`discover-panel-${tab.id}`}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={cn(
-                    "typo-label-sm focus-visible:ring-ring/50 inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-4 py-2 transition-colors outline-none focus-visible:ring-2 sm:flex-initial",
-                    isSelected
-                      ? "bg-accent-indigo text-white"
-                      : "text-text-secondary hover:text-text-primary",
-                  )}
-                >
-                  {tab.id === "popular" ? (
-                    <Flame className="size-4 shrink-0" aria-hidden="true" />
-                  ) : (
-                    <Sparkles className="size-4 shrink-0" aria-hidden="true" />
-                  )}
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
+        <section className="space-y-5">
+          <SegmentedTabs
+            options={DISCOVER_TABS}
+            value={activeTab}
+            onChange={setActiveTab}
+            ariaLabel="도서 추천 분류"
+            idPrefix="discover"
+          />
 
           <div
             role="group"
             aria-label="KDC 장르 필터"
-            className="-mx-1 flex [scrollbar-width:none] flex-nowrap items-center gap-2 overflow-x-auto px-1 pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden"
+            className="-mx-1 flex [scrollbar-width:none] flex-nowrap items-center gap-1.5 overflow-x-auto px-1 pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden"
           >
             <button
               type="button"
               aria-pressed={selectedKdc === ""}
               onClick={() => setSelectedKdc("")}
               className={cn(
-                "typo-label-sm focus-visible:ring-ring/50 shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 transition-colors outline-none focus-visible:ring-2",
+                "typo-label-sm focus-visible:ring-ring/50 shrink-0 cursor-pointer rounded-full border px-3 py-1 transition-colors outline-none focus-visible:ring-2",
                 selectedKdc === ""
-                  ? "border-accent-indigo bg-accent-indigo/15 text-accent-indigo font-medium"
-                  : "border-border-default bg-bg-surface text-text-secondary hover:bg-bg-surface-hover hover:text-text-primary",
+                  ? "border-action-primary bg-action-primary text-text-inverse"
+                  : "border-border-default bg-bg-surface text-text-secondary hover:border-border-hover hover:text-text-primary",
               )}
             >
               전체
@@ -272,10 +241,10 @@ export default function DiscoverPage() {
                   aria-pressed={isSelected}
                   onClick={() => setSelectedKdc(genre.code)}
                   className={cn(
-                    "typo-label-sm focus-visible:ring-ring/50 shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 transition-colors outline-none focus-visible:ring-2",
+                    "typo-label-sm focus-visible:ring-ring/50 shrink-0 cursor-pointer rounded-full border px-3 py-1 transition-colors outline-none focus-visible:ring-2",
                     isSelected
-                      ? "border-accent-indigo bg-accent-indigo/15 text-accent-indigo font-medium"
-                      : "border-border-default bg-bg-surface text-text-secondary hover:bg-bg-surface-hover hover:text-text-primary",
+                      ? "border-action-primary bg-action-primary text-text-inverse"
+                      : "border-border-default bg-bg-surface text-text-secondary hover:border-border-hover hover:text-text-primary",
                   )}
                 >
                   {genre.label}
@@ -333,7 +302,7 @@ export default function DiscoverPage() {
                 return (
                   <li
                     key={itemKey}
-                    className="border-border-default bg-bg-surface hover:border-accent-indigo/40 flex min-w-0 flex-col justify-between gap-4 rounded-xl border p-4 transition-colors"
+                    className="border-border-default bg-bg-surface hover:border-border-hover flex min-w-0 flex-col justify-between gap-4 rounded-xl border p-4 transition-colors"
                   >
                     <div className="flex gap-3.5">
                       <div className="relative shrink-0">
@@ -356,7 +325,7 @@ export default function DiscoverPage() {
 
                       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <Badge variant="to_read">{genreLabel}</Badge>
+                          <Badge variant="secondary">{genreLabel}</Badge>
                           {typeof book.loanCount === "number" &&
                           book.loanCount > 0 ? (
                             <span className="typo-caption text-text-tertiary">
@@ -369,10 +338,13 @@ export default function DiscoverPage() {
                           {book.title}
                         </h2>
 
-                        <p className="typo-caption text-text-secondary truncate">
-                          {book.publisher
-                            ? `${book.author} · ${book.publisher}`
-                            : book.author}
+                        <p className="typo-caption text-text-secondary flex min-w-0 items-center gap-2">
+                          <span className="truncate">{book.author}</span>
+                          {book.publisher ? (
+                            <span className="text-text-tertiary max-w-[45%] shrink-0 truncate">
+                              {book.publisher}
+                            </span>
+                          ) : null}
                         </p>
 
                         {book.reason ? (

@@ -1,3 +1,8 @@
+import {
+  KDC_GENRES,
+  inferFallbackGenreFromTitle,
+  normalizeKdcMajorCode,
+} from "@/shared/constants/kdcGenres";
 import type { UserBookWithInfo } from "@/shared/types/db";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -54,6 +59,58 @@ export const PASSPORT_SEASONS: Record<PassportSeason, SeasonMeta> = {
   },
 };
 
+export type PassportGenreKey =
+  "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "other";
+
+export type PassportStampShape =
+  | "circle"
+  | "hex"
+  | "stamp"
+  | "rect"
+  | "arch"
+  | "octagon"
+  | "scallop"
+  | "diamond"
+  | "pill"
+  | "shield";
+
+export type PassportGenreSymbol =
+  | "book"
+  | "hourglass"
+  | "atom"
+  | "scale"
+  | "compass"
+  | "gear"
+  | "music"
+  | "sun"
+  | "feather"
+  | "layers"
+  | "bookmark";
+
+export type PassportGenreStampMeta = {
+  key: PassportGenreKey;
+  label: string;
+  shape: PassportStampShape;
+  symbol: PassportGenreSymbol;
+};
+
+export const PASSPORT_GENRE_STAMPS: Record<
+  PassportGenreKey,
+  PassportGenreStampMeta
+> = {
+  "0": { key: "0", label: "총류", shape: "shield", symbol: "layers" },
+  "1": { key: "1", label: "철학", shape: "hex", symbol: "hourglass" },
+  "2": { key: "2", label: "종교", shape: "diamond", symbol: "sun" },
+  "3": { key: "3", label: "사회과학", shape: "rect", symbol: "scale" },
+  "4": { key: "4", label: "자연과학", shape: "stamp", symbol: "atom" },
+  "5": { key: "5", label: "기술과학", shape: "octagon", symbol: "gear" },
+  "6": { key: "6", label: "예술", shape: "scallop", symbol: "music" },
+  "7": { key: "7", label: "언어", shape: "pill", symbol: "feather" },
+  "8": { key: "8", label: "문학", shape: "circle", symbol: "book" },
+  "9": { key: "9", label: "역사", shape: "arch", symbol: "compass" },
+  other: { key: "other", label: "기타", shape: "rect", symbol: "bookmark" },
+};
+
 export type StampBadge = {
   code: "LONG" | "EXP" | "BEST";
   short: string;
@@ -71,6 +128,7 @@ export type PassportStamp = {
   rating: number | null;
   folderId: string | null;
   genre: string | null;
+  genreKey: PassportGenreKey;
   badges: StampBadge[];
   rotationDeg: number;
 };
@@ -92,11 +150,30 @@ export type PassportTier = {
   remainingToNext: number;
 };
 
+export type VisaTierLevel = 0 | 1 | 2 | 3 | 4;
+export type VisaTierLabel =
+  "미달성" | "Tier I" | "Tier II" | "Tier III" | "Tier IV";
+
+export type PassportVisaId =
+  | "total_books"
+  | "mileage"
+  | "long_haul"
+  | "express"
+  | "monthly_streak"
+  | "best_month"
+  | "careful_log"
+  | "horizon";
+
 export type PassportVisa = {
-  id: string;
+  id: PassportVisaId;
   name: string;
   current: number;
   goal: number;
+  nextGoal: number | null;
+  tiers: readonly [number, number, number, number];
+  tierLevel: VisaTierLevel;
+  tierLabel: VisaTierLabel;
+  isMaxTier: boolean;
   unit: string;
   unlocked: boolean;
   progressPercent: number;
@@ -251,6 +328,36 @@ function resolveGenre(item: UserBookWithInfo): string | null {
   return null;
 }
 
+export function resolveStampGenreKey(book: {
+  kdc_code?: string | null;
+  genre?: string | null;
+  title?: string | null;
+}): PassportGenreKey {
+  const majorCode = normalizeKdcMajorCode(book.kdc_code);
+  if (majorCode) return majorCode;
+
+  const genreText = book.genre?.trim();
+  if (genreText) {
+    const exactMatch = KDC_GENRES.find((item) => item.label === genreText);
+    if (exactMatch) return exactMatch.code;
+
+    const partialMatch = KDC_GENRES.find((item) =>
+      genreText.includes(item.label),
+    );
+    if (partialMatch) return partialMatch.code;
+  }
+
+  const titleText = book.title?.trim();
+  if (titleText) {
+    const inferred = normalizeKdcMajorCode(
+      inferFallbackGenreFromTitle(titleText).kdcCode,
+    );
+    if (inferred) return inferred;
+  }
+
+  return "other";
+}
+
 function computeTier(totalCompletedCount: number): PassportTier {
   let currentIndex = 0;
   for (let i = 0; i < TIER_DEFINITIONS.length; i += 1) {
@@ -272,25 +379,77 @@ function computeTier(totalCompletedCount: number): PassportTier {
   };
 }
 
+const VISA_TIER_LABELS: Record<VisaTierLevel, VisaTierLabel> = {
+  0: "미달성",
+  1: "Tier I",
+  2: "Tier II",
+  3: "Tier III",
+  4: "Tier IV",
+};
+
+export function computeTierLevel(
+  current: number,
+  tiers: readonly [number, number, number, number],
+): VisaTierLevel {
+  if (current >= tiers[3]) return 4;
+  if (current >= tiers[2]) return 3;
+  if (current >= tiers[1]) return 2;
+  if (current >= tiers[0]) return 1;
+  return 0;
+}
+
+function computeLongestMonthlyStreak(monthIndices: Set<number>): number {
+  if (monthIndices.size === 0) return 0;
+
+  const sorted = [...monthIndices].sort((a, b) => a - b);
+  let longest = 1;
+  let currentStreak = 1;
+
+  for (let i = 1; i < sorted.length; i += 1) {
+    if (sorted[i] === sorted[i - 1] + 1) {
+      currentStreak += 1;
+      if (currentStreak > longest) {
+        longest = currentStreak;
+      }
+    } else {
+      currentStreak = 1;
+    }
+  }
+
+  return longest;
+}
+
 function createVisa(
-  id: string,
+  id: PassportVisaId,
   name: string,
   current: number,
-  goal: number,
+  tiers: readonly [number, number, number, number],
   unit: string,
   conditionText: string,
 ): PassportVisa {
   const safeCurrent = Math.max(0, current);
-  const progressPercent =
-    goal > 0 ? Math.min(100, Math.round((safeCurrent / goal) * 100)) : 100;
+  const tierLevel = computeTierLevel(safeCurrent, tiers);
+  const isMaxTier = tierLevel === 4;
+  const nextGoal = isMaxTier ? null : tiers[tierLevel];
+  const goal = nextGoal ?? tiers[3];
+  const progressPercent = isMaxTier
+    ? 100
+    : goal > 0
+      ? Math.min(100, Math.round((safeCurrent / goal) * 100))
+      : 100;
 
   return {
     id,
     name,
     current: safeCurrent,
     goal,
+    nextGoal,
+    tiers,
+    tierLevel,
+    tierLabel: VISA_TIER_LABELS[tierLevel],
+    isMaxTier,
     unit,
-    unlocked: safeCurrent >= goal,
+    unlocked: tierLevel >= 1,
     progressPercent,
     conditionText,
   };
@@ -299,114 +458,119 @@ function createVisa(
 function computeVisas(allCompleted: UserBookWithInfo[]): PassportVisa[] {
   const completedCount = allCompleted.length;
 
-  const activeSeasons = new Set<ActiveSeason>();
-  let longHaulCount = 0;
-  let carefulLogCount = 0;
-  const folderCounts = new Map<string, number>();
-  const distinctGenres = new Set<string>();
   let totalPages = 0;
-  let fiveStarCount = 0;
+  let longHaulCount = 0;
+  let expressCount = 0;
+  let carefulLogCount = 0;
+  const monthIndices = new Set<number>();
+  const monthlyCounts = new Map<string, number>();
+  const distinctGenres = new Set<PassportGenreKey>();
 
   for (const item of allCompleted) {
-    const season = getSeasonFromDate(item.end_date);
-    if (season !== "timeless") {
-      activeSeasons.add(season);
-    }
-
     const pages = resolveBookPages(item);
     totalPages += pages;
     if (pages >= 500) {
       longHaulCount += 1;
     }
 
-    const hasValidEndDate = parseDateOnly(item.end_date) !== null;
+    const parsedEnd = parseDateOnly(item.end_date);
+    if (parsedEnd) {
+      const stayDays = computeStayDays(item.start_date, item.end_date);
+      if (stayDays !== null && stayDays <= 3) {
+        expressCount += 1;
+      }
+
+      monthIndices.add(parsedEnd.year * 12 + (parsedEnd.month - 1));
+
+      const monthKey = `${parsedEnd.year}-${parsedEnd.month}`;
+      monthlyCounts.set(monthKey, (monthlyCounts.get(monthKey) ?? 0) + 1);
+    }
+
+    const hasValidEndDate = parsedEnd !== null;
     const hasValidRating =
       item.rating !== null && item.rating >= 1 && item.rating <= 5;
     if (hasValidEndDate && hasValidRating) {
       carefulLogCount += 1;
     }
 
-    if (item.folder_id) {
-      folderCounts.set(
-        item.folder_id,
-        (folderCounts.get(item.folder_id) ?? 0) + 1,
-      );
-    }
-
-    const genre = resolveGenre(item);
-    if (genre) {
-      distinctGenres.add(genre);
-    }
-
-    if (item.rating === 5) {
-      fiveStarCount += 1;
+    const genreKey = resolveStampGenreKey(item.book);
+    if (genreKey !== "other") {
+      distinctGenres.add(genreKey);
     }
   }
 
-  let maxFolderCount = 0;
-  for (const count of folderCounts.values()) {
-    if (count > maxFolderCount) {
-      maxFolderCount = count;
+  const longestMonthlyStreak = computeLongestMonthlyStreak(monthIndices);
+  let bestMonthCount = 0;
+  for (const count of monthlyCounts.values()) {
+    if (count > bestMonthCount) {
+      bestMonthCount = count;
     }
   }
 
   return [
-    createVisa("first", "첫 출국", completedCount, 1, "권", "1권 완독"),
     createVisa(
-      "four_seasons",
-      "사계절 여행자",
-      activeSeasons.size,
-      4,
-      "계절",
-      "봄·여름·가을·겨울 각 1권 이상 완독",
+      "total_books",
+      "누적 완독",
+      completedCount,
+      [1, 5, 15, 30],
+      "권",
+      "누적 완독 도서 권수",
+    ),
+    createVisa(
+      "mileage",
+      "마일리지",
+      totalPages,
+      [1000, 3000, 7000, 15000],
+      "km",
+      "누적 완독 거리(1p = 1km)",
     ),
     createVisa(
       "long_haul",
       "장거리 항해자",
       longHaulCount,
-      1,
+      [1, 3, 7, 15],
       "권",
-      "500p 이상 도서 1권 완독",
+      "500p 이상 벽돌책 완독",
+    ),
+    createVisa(
+      "express",
+      "쾌속 직항",
+      expressCount,
+      [1, 3, 8, 15],
+      "권",
+      "3일 이내 완독",
+    ),
+    createVisa(
+      "monthly_streak",
+      "월간 연속 비행",
+      longestMonthlyStreak,
+      [2, 4, 6, 12],
+      "개월",
+      "매달 1권 이상 연속 완독 최장 기록",
+    ),
+    createVisa(
+      "best_month",
+      "한 달 최다 완독",
+      bestMonthCount,
+      [2, 4, 6, 10],
+      "권",
+      "단일 월 최다 완독 권수",
     ),
     createVisa(
       "careful_log",
       "꼼꼼한 기록가",
       carefulLogCount,
-      5,
+      [3, 10, 25, 50],
       "권",
-      "완독일과 별점을 모두 기록한 완독 5권",
-    ),
-    createVisa(
-      "series",
-      "시리즈 정주행",
-      maxFolderCount,
-      3,
-      "권",
-      "같은 폴더 내 완독 도서 3권",
+      "완독일과 별점을 모두 기록한 완독",
     ),
     createVisa(
       "horizon",
       "지평선 확장",
       distinctGenres.size,
-      3,
+      [2, 4, 6, 8],
       "장르",
-      "서로 다른 장르 3개 이상 완독",
-    ),
-    createVisa(
-      "mileage",
-      "마일리지 5,000km",
-      totalPages,
-      5000,
-      "km",
-      "누적 완독 거리 5,000km 달성",
-    ),
-    createVisa(
-      "stars",
-      "별빛 수집가",
-      fiveStarCount,
-      5,
-      "권",
-      "별점 5점 완독 도서 5권",
+      "서로 다른 장르 완독",
     ),
   ];
 }
@@ -517,6 +681,7 @@ export function computePassportData(
       rating: item.rating,
       folderId: item.folder_id,
       genre: resolveGenre(item),
+      genreKey: resolveStampGenreKey(item.book),
       badges,
       rotationDeg: computeRotationDeg(item.id),
     };

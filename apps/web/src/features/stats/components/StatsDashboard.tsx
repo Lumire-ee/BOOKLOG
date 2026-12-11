@@ -1,5 +1,6 @@
 import { AlertCircle, Lock } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
+import SegmentedTabs from "@/components/SegmentedTabs";
 import StateFallback from "@/components/StateFallback";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,6 +17,11 @@ import SummaryCardsSection from "@/features/stats/components/SummaryCardsSection
 import type { UserBookWithInfo } from "@/shared/types/db";
 
 type StatsTab = "passport" | "charts";
+
+const STATS_TABS = [
+  { id: "passport", label: "독서 여권" },
+  { id: "charts", label: "상세 통계" },
+] as const;
 
 type StatsDashboardProps = {
   stats: ReadingStats;
@@ -106,38 +112,13 @@ export default function StatsDashboard({
 
   return (
     <div className="space-y-6">
-      <div
-        role="tablist"
-        aria-label="통계 보기 전환"
-        className="border-border-default bg-bg-surface-subtitle inline-grid w-full max-w-xs grid-cols-2 rounded-xl border p-1"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "passport"}
-          onClick={() => handleSelectTab("passport")}
-          className={`typo-label-md cursor-pointer rounded-lg px-3 py-1.5 transition-colors ${
-            activeTab === "passport"
-              ? "bg-bg-surface text-text-primary elevation-inset"
-              : "text-text-secondary hover:text-text-primary"
-          }`}
-        >
-          독서 여권
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "charts"}
-          onClick={() => handleSelectTab("charts")}
-          className={`typo-label-md cursor-pointer rounded-lg px-3 py-1.5 transition-colors ${
-            activeTab === "charts"
-              ? "bg-bg-surface text-text-primary elevation-inset"
-              : "text-text-secondary hover:text-text-primary"
-          }`}
-        >
-          상세 통계
-        </button>
-      </div>
+      <h1 className="sr-only">독서 통계</h1>
+      <SegmentedTabs
+        options={STATS_TABS}
+        value={activeTab}
+        onChange={handleSelectTab}
+        ariaLabel="통계 보기 전환"
+      />
 
       {activeTab === "passport" ? (
         <ReadingPassportSection
