@@ -1,5 +1,7 @@
 import GuestModeBanner from "@/features/guest/components/GuestModeBanner";
 import HomeHeader from "@/features/home/components/HomeHeader";
+import { useProfileNickname } from "@/features/profile/hooks/useProfileNickname";
+import { resolveDisplayNickname } from "@/features/profile/lib/avatar";
 import StatsDashboard from "@/features/stats/components/StatsDashboard";
 import { useStatsPageController } from "@/features/stats/hooks/useStatsPageController";
 import HomeLayout from "@/layouts/HomeLayout";
@@ -18,9 +20,12 @@ export default function StatsPage() {
     onRetryFetch,
   } = useStatsPageController();
 
+  const { data: profileNickname } = useProfileNickname(user?.id ?? null);
+
   if (authLoading) return null;
 
   const isGuest = !user;
+  const displayNickname = resolveDisplayNickname(user, profileNickname ?? null);
 
   return (
     <HomeLayout
@@ -41,6 +46,9 @@ export default function StatsPage() {
         isError={booksError}
         onRetry={onRetryFetch}
         isGuest={isGuest}
+        userId={user?.id ?? null}
+        userCreatedAt={user?.created_at}
+        displayNickname={displayNickname}
       />
     </HomeLayout>
   );

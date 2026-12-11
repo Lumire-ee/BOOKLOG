@@ -1,9 +1,18 @@
+import { Plane } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { calculateProgressValue } from "@/features/books/detail/lib/bookDetailFormRules";
 import { toProxiedThumbnailSrc } from "@/features/books/lib/thumbnailProxy";
 import type { UserBookWithInfo } from "@/shared/types/db";
 import { formatAuthor } from "@/shared/utils/formatAuthor";
 import ReadingQuickActions from "./ReadingQuickActions";
+
+function getCurrentSeasonGate(): string {
+  const month = new Date().getMonth() + 1;
+  if (month >= 3 && month <= 5) return "SPRING";
+  if (month >= 6 && month <= 8) return "SUMMER";
+  if (month >= 9 && month <= 11) return "AUTUMN";
+  return "WINTER";
+}
 
 type ReadingBookCardProps = {
   item: UserBookWithInfo;
@@ -34,12 +43,21 @@ export default function ReadingBookCard({
     item.current_page,
     totalPageCount,
   );
+  const remainingPages = hasPageInfo
+    ? Math.max(0, totalPageCount - currentPage)
+    : 0;
   const thumbnailSrc = toProxiedThumbnailSrc(item.book.thumbnail);
+  const seasonGate = getCurrentSeasonGate();
 
   return (
-    <article className="group border-border-default bg-bg-surface hover:border-border-hover hover:bg-bg-surface-hover has-[button[data-card-trigger='true']:focus-visible]:ring-ring relative w-full cursor-pointer overflow-hidden rounded-xl border p-0 text-left whitespace-normal transition-[background-color,border-color,opacity] duration-150 active:opacity-80 has-[button[data-card-trigger='true']:focus-visible]:ring-2 has-[button[data-card-trigger='true']:focus-visible]:ring-offset-2 sm:h-100">
-      <div className="flex h-full w-full flex-row gap-3 p-3 sm:grid sm:grid-rows-5 sm:gap-0 sm:p-0">
-        <div className="bg-bg-surface-subtitle relative h-28 w-19 shrink-0 overflow-hidden rounded-md sm:row-span-3 sm:h-full sm:w-full sm:rounded-none">
+    <article className="group border-border-default bg-bg-surface hover:border-border-hover hover:bg-bg-surface-hover has-[button[data-card-trigger='true']:focus-visible]:ring-ring relative flex w-full cursor-pointer flex-col overflow-hidden rounded-xl border p-0 text-left whitespace-normal transition-[background-color,border-color,opacity] duration-150 active:opacity-80 has-[button[data-card-trigger='true']:focus-visible]:ring-2 has-[button[data-card-trigger='true']:focus-visible]:ring-offset-2 sm:h-100">
+      <div className="border-border-default bg-accent-indigo/10 text-accent-indigo flex shrink-0 items-center justify-between border-b px-3 py-1 text-[10px] font-semibold tracking-wider">
+        <span>BOARDING</span>
+        <span>{seasonGate}</span>
+      </div>
+
+      <div className="flex min-h-0 flex-1 flex-row gap-3 p-3 sm:flex-col sm:gap-0 sm:p-0">
+        <div className="bg-bg-surface-subtitle relative h-28 w-19 shrink-0 overflow-hidden rounded-md sm:min-h-0 sm:w-full sm:flex-1 sm:rounded-none">
           {thumbnailSrc ? (
             <>
               <div
@@ -63,7 +81,7 @@ export default function ReadingBookCard({
           )}
         </div>
 
-        <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 sm:row-span-2 sm:min-h-0 sm:justify-start sm:p-3">
+        <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 sm:flex-none sm:justify-start sm:p-3">
           <div className="min-w-0 shrink-0 overflow-hidden sm:h-15">
             <button
               type="button"
@@ -91,17 +109,28 @@ export default function ReadingBookCard({
           )}
 
           {hasPageInfo ? (
-            <div className="shrink-0 space-y-1 sm:mt-auto">
+            <div className="border-border-hover shrink-0 space-y-1 border-t border-dashed pt-2 sm:mt-auto">
               <div className="typo-label-sm text-text-secondary flex items-center justify-between gap-2 tabular-nums">
                 <span>
-                  {currentPage} / {totalPageCount} 페이지
+                  {currentPage} / {totalPageCount}p
                 </span>
-                <span className="sm:hidden">{progressValue}%</span>
+                <span>
+                  {remainingPages === 0 ? "100%" : `${remainingPages}km`}
+                </span>
               </div>
-              <Progress
-                value={progressValue}
-                className="bg-bg-surface-subtitle h-1.5 sm:h-2"
-              />
+              <div className="relative flex items-center py-0.5">
+                <Progress
+                  value={progressValue}
+                  className="bg-bg-surface-subtitle h-1.5 sm:h-2"
+                />
+                <Plane
+                  aria-hidden="true"
+                  style={{
+                    left: `${Math.max(6, Math.min(94, progressValue))}%`,
+                  }}
+                  className="text-accent-indigo pointer-events-none absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2"
+                />
+              </div>
             </div>
           ) : null}
         </div>

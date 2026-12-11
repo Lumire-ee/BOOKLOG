@@ -264,8 +264,14 @@ test.describe("기능적 E2E — 도서 검색·등록·수정·삭제 및 권�
       page.getByText("로그인 없이 최대 3권까지 등록할 수 있어요."),
     ).toBeVisible();
 
-    // 5-3. 비로그인 통계 페이지: 요약 카드는 노출, 하단 차트는 잠금 오버레이
+    // 5-3. 비로그인 통계 페이지: 기본 '독서 여권' 임시 체험 + '상세 통계' 탭은 잠금 오버레이
     await page.goto("/stats");
+    await expect(page.getByText("TEMPORARY PASS")).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "로그인하고 영구 여권 발급받기" }),
+    ).toBeVisible();
+
+    await page.getByRole("tab", { name: "상세 통계" }).click();
     await expect(
       page.getByText("상세 독서 분석은 로그인 후 볼 수 있어요"),
     ).toBeVisible();
