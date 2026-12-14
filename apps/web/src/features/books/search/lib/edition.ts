@@ -126,6 +126,10 @@ export function groupByBaseTitle(
       ? variants.find((v) => v.pageCount && v.pageCount > 0)?.pageCount
       : undefined;
 
+    const fallbackDescription = !best.description?.trim()
+      ? variants.find((v) => v.description?.trim())?.description
+      : undefined;
+
     const primaryIsbn13 = extractIsbn13(best.isbn);
     const altIsbnSet = new Set<string>();
     for (const variant of variants) {
@@ -137,11 +141,12 @@ export function groupByBaseTitle(
     }
     const altIsbns = altIsbnSet.size > 0 ? Array.from(altIsbnSet) : undefined;
 
-    if (fallbackImage || fallbackPageCount || altIsbns) {
+    if (fallbackImage || fallbackPageCount || fallbackDescription || altIsbns) {
       winners.push({
         ...best,
         image: fallbackImage ?? best.image,
         pageCount: fallbackPageCount ?? best.pageCount,
+        description: fallbackDescription ?? best.description,
         ...(altIsbns ? { altIsbns } : {}),
       });
       continue;

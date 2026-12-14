@@ -1,6 +1,10 @@
 import type { SearchBook } from "../lib/types";
 import { fetchJson } from "@/shared/utils/fetchJson";
-import { normalizeText, stripHtml } from "../lib/normalize";
+import {
+  cleanDescriptionText,
+  normalizeText,
+  stripHtml,
+} from "../lib/normalize";
 import { parseKakaoIsbn } from "../lib/isbn";
 import { API_BASE_URL } from "@/shared/constants/apiBaseUrl";
 
@@ -45,7 +49,7 @@ export async function searchKakaoBooks(
           title: stripHtml(item.title),
           author: item.author,
           image: item.image,
-          description: item.description ?? undefined,
+          description: cleanDescriptionText(item.description) || undefined,
           publisher: item.publisher,
           isbn: parseKakaoIsbn(item.isbn),
           source: "kakao" as const,

@@ -81,6 +81,26 @@ export function enrichPageCounts(
   });
 }
 
+const HANGUL_PATTERN = /[가-힣]/;
+
+/**
+ * 동일 도서의 description 교차 보강.
+ * 기존이 비어 있으면 후보를 쓰고, 기존에 한글이 있는데 후보에 없으면 덮어쓰지 않는다.
+ * 그 외에는 후보가 기존보다 20자 넘게 길 때만 보강한다.
+ */
+function pickDescription(
+  current: string | undefined,
+  candidate: string | undefined,
+): string | undefined {
+  const cur = current?.trim() ?? "";
+  const cand = candidate?.trim() ?? "";
+  if (!cand) return current;
+  if (!cur) return candidate;
+  if (HANGUL_PATTERN.test(cur) && !HANGUL_PATTERN.test(cand)) return current;
+  if (cand.length > cur.length + 20) return candidate;
+  return current;
+}
+
 export function mergeBooks(books: ReadonlyArray<SearchBook>): SearchBook[] {
   const enrichedBooks = enrichPageCounts(books);
   const map = new Map<string, { book: SearchBook; originalIndex: number }>();
@@ -95,17 +115,35 @@ export function mergeBooks(books: ReadonlyArray<SearchBook>): SearchBook[] {
     }
 
     const mergedPageCount = book.pageCount || existing.book.pageCount;
+    const mergedDescription = pickDescription(
+      existing.book.description,
+      book.description,
+    );
     const existingScore = qualityScore(existing.book);
     const candidateScore = qualityScore(book);
 
     if (candidateScore > existingScore) {
       map.set(key, {
-        book: { ...book, pageCount: mergedPageCount },
+        book: {
+          ...book,
+          pageCount: mergedPageCount,
+          description: pickDescription(
+            book.description,
+            existing.book.description,
+          ),
+        },
         originalIndex: existing.originalIndex,
       });
-    } else if (!existing.book.pageCount && mergedPageCount) {
+    } else if (
+      (!existing.book.pageCount && mergedPageCount) ||
+      mergedDescription !== existing.book.description
+    ) {
       map.set(key, {
-        book: { ...existing.book, pageCount: mergedPageCount },
+        book: {
+          ...existing.book,
+          pageCount: mergedPageCount,
+          description: mergedDescription,
+        },
         originalIndex: existing.originalIndex,
       });
     }

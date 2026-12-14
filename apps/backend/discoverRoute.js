@@ -1240,12 +1240,35 @@ discoverRoute.post("/books/enrich", requireAuth, async (req, res) => {
 });
 
 function decodeBasicHtmlEntities(raw) {
+  const fromCodePoint = (code, fallback) => {
+    if (!Number.isInteger(code) || code < 0 || code > 0x10ffff) return fallback;
+    try {
+      return String.fromCodePoint(code);
+    } catch {
+      return fallback;
+    }
+  };
   return String(raw || "")
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<br\s*\/?>/gi, " ")
+    .replace(/<\/(p|div)>/gi, " ")
+    .replace(
+      /<\/?(?:br|p|div|span|b|strong|i|em|u|s|sub|sup|ul|ol|li|h[1-6]|a|hr|font|blockquote|pre|code|img|table|tr|td|th|thead|tbody|section|article)\b[^>]*>/gi,
+      "",
+    )
+    .replace(/&nbsp;/g, " ")
+    .replace(/&#(\d+);/g, (m, c) => fromCodePoint(Number(c), m))
+    .replace(/&#x([0-9a-fA-F]+);/g, (m, c) => fromCodePoint(parseInt(c, 16), m))
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&#39;|&apos;/g, "'")
     .replace(/&amp;/g, "&")
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(
+      /<\/?(?:br|p|div|span|b|strong|i|em|u|s|sub|sup|ul|ol|li|h[1-6]|a|hr|font|blockquote|pre|code|img|table|tr|td|th|thead|tbody|section|article)\b[^>]*>/gi,
+      "",
+    )
     .replace(/\s+/g, " ")
     .trim();
 }

@@ -15,6 +15,7 @@ import {
   enrichPageCounts,
   mergeBooks,
 } from "@/features/books/search/lib/merge";
+import { cleanDescriptionText } from "@/features/books/search/lib/normalize";
 
 function createBook(overrides: Partial<SearchBook> = {}): SearchBook {
   return {
@@ -329,5 +330,112 @@ describe("메타데이터 병합 및 페이지 수 교차 주입 (merge.ts)", ()
 
     const enriched = enrichPageCounts([kakaoNoIsbn, googleNoIsbn]);
     assert.equal(enriched[0].pageCount, 160);
+  });
+
+  it("mergeBooks: 기존 description이 비어 있으면 동일 도서의 후보 description으로 보강한다", () => {
+    const kakao = createBook({ description: undefined });
+    const google = createBook({
+      source: "google",
+      image: "",
+      description: "구글 책 소개 본문입니다.",
+    });
+    const merged = mergeBooks([kakao, google]);
+    assert.equal(merged.length, 1);
+    assert.equal(merged[0].description, "구글 책 소개 본문입니다.");
+  });
+
+  it("mergeBooks: 한글 description은 한글이 없는 더 긴 후보로 덮어쓰지 않는다", () => {
+    const kakao = createBook({ description: "짧은 한글 소개" });
+    const google = createBook({
+      source: "google",
+      image: "",
+      description:
+        "A very long English description that is definitely longer than the Korean one by far.",
+    });
+    const merged = mergeBooks([kakao, google]);
+    assert.equal(merged[0].description, "짧은 한글 소개");
+  });
+
+  it("mergeBooks: 같은 언어권에서 후보가 20자 넘게 길 때만 description을 보강한다", () => {
+    const base = "가".repeat(30);
+    const slightlyLonger = createBook({
+      source: "google",
+      image: "",
+      description: "가".repeat(45),
+    });
+    const muchLonger = createBook({
+      source: "google",
+      image: "",
+      description: "가".repeat(60),
+    });
+    assert.equal(
+      mergeBooks([createBook({ description: base }), slightlyLonger])[0]
+        .description,
+      base,
+    );
+    assert.equal(
+      mergeBooks([createBook({ description: base }), muchLonger])[0]
+        .description,
+      "가".repeat(60),
+    );
+  });
+
+  it("groupByBaseTitle: 대표 도서의 description이 비면 변형 판본의 description으로 대체한다", () => {
+    const rep = createBook({
+      title: "데미안",
+      isbn: "9788937460001",
+      description: "",
+    });
+    const variant = createBook({
+      title: "데미안 (양장본)",
+      isbn: "9788937460002",
+      source: "google",
+      image: "",
+      description: "변형 판본의 책 소개",
+    });
+    const grouped = groupByBaseTitle([rep, variant]);
+    assert.equal(grouped.length, 1);
+    assert.equal(grouped[0].description, "변형 판본의 책 소개");
+  });
+});
+
+describe("책 소개 정리 (normalize.ts - cleanDescriptionText)", () => {
+  it("HTML 태그를 제거하고 br/p는 줄바꿈으로 보존한다", () => {
+    assert.equal(
+      cleanDescriptionText("<p>첫 줄</p><p>둘째 줄</p>셋째<br/>넷째"),
+      "첫 줄\n둘째 줄\n셋째\n넷째",
+    );
+  });
+
+  it("엔티티를 디코딩하고 복원된 태그를 다시 제거한다", () => {
+    assert.equal(
+      cleanDescriptionText(
+        "A &amp; B &quot;인용&quot; &#39;x&#39; &#65;&#x42;",
+      ),
+      "A & B \"인용\" 'x' AB",
+    );
+    assert.equal(cleanDescriptionText("&lt;b&gt;굵게&lt;/b&gt; 글"), "굵게 글");
+  });
+
+  it("책 제목 꺾쇠는 보존하고 실제 HTML 태그만 제거한다(반복 호출에도 안전)", () => {
+    const raw =
+      "&lt;소년이 온다&gt; <b>강조</b><br>&lt;b&gt;이중&lt;/b&gt; <!-- 주석 -->끝";
+    const once = cleanDescriptionText(raw);
+    const twice = cleanDescriptionText(once);
+    assert.equal(once, "<소년이 온다> 강조\n이중 끝");
+    assert.equal(twice, once);
+    assert.equal(
+      cleanDescriptionText("<1984> <Human Acts> <망원동 브라더스>"),
+      "<1984> <Human Acts> <망원동 브라더스>",
+    );
+  });
+
+  it("과도한 공백과 빈 줄을 정리하고 빈 값은 빈 문자열을 반환한다", () => {
+    assert.equal(
+      cleanDescriptionText("a   b&nbsp;&nbsp;c\n\n\n\nd"),
+      "a b c\n\nd",
+    );
+    assert.equal(cleanDescriptionText(null), "");
+    assert.equal(cleanDescriptionText(undefined), "");
   });
 });

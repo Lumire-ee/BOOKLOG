@@ -1,4 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  getEquippedVisaTitleId,
+  setEquippedVisaTitleId,
+} from "@/features/stats/lib/passportTitleStorage";
 import {
   buildPassportNumber,
   computePassportData,
@@ -801,6 +805,132 @@ describe("passport 도메인 로직", () => {
       const currentYear = new Date().getFullYear();
       const num = buildPassportNumber("user-abc", "not-a-date");
       expect(num).toMatch(new RegExp(`^BL-${currentYear}-[A-Z0-9]{4}$`));
+    });
+  });
+
+  describe("Tier IV 마스터 보상 메타데이터", () => {
+    const visaOf = (data: ReturnType<typeof computePassportData>, id: string) =>
+      data.visas.find((v) => v.id === id)!;
+
+    it("비자별 고유 masterTitle과 maxGoal을 가진다", () => {
+      const data = computePassportData([]);
+      const titles = Object.fromEntries(
+        data.visas.map((v) => [v.id, v.masterTitle]),
+      );
+      expect(titles).toEqual({
+        total_books: "서가의 주인",
+        mileage: "만 리 항해자",
+        long_haul: "벽돌책 정복자",
+        express: "초음속 독서가",
+        monthly_streak: "무착륙 비행사",
+        best_month: "다독의 계절",
+        careful_log: "완벽한 기록가",
+        horizon: "전 장르 탐험가",
+      });
+      expect(new Set(Object.values(titles)).size).toBe(8);
+      for (const v of data.visas) {
+        expect(v.maxGoal).toBe(v.tiers[3]);
+      }
+    });
+
+    it("Tier IV 미만이면 overflowAmount는 0이고 마스터 목록이 비어 있다", () => {
+      const books = Array.from({ length: 5 }, (_, i) => makeUserBook(`b${i}`));
+      const data = computePassportData(books);
+      expect(data.visas.every((v) => v.overflowAmount === 0)).toBe(true);
+      expect(data.masteredVisaIds).toEqual([]);
+      expect(data.masteredVisaCount).toBe(0);
+    });
+
+    it("Tier IV 초과분을 overflowAmount로 계산하고 마스터 비자를 순서대로 나열한다", () => {
+      const books = Array.from({ length: 31 }, (_, i) =>
+        makeUserBook(`m${i}`, { book: { page_count: 600 } }),
+      );
+      const data = computePassportData(books);
+
+      expect(visaOf(data, "total_books").isMaxTier).toBe(true);
+      expect(visaOf(data, "total_books").overflowAmount).toBe(1);
+      expect(visaOf(data, "mileage").overflowAmount).toBe(31 * 600 - 15000);
+      expect(visaOf(data, "long_haul").overflowAmount).toBe(31 - 15);
+      expect(visaOf(data, "horizon").overflowAmount).toBe(0);
+
+      expect(data.masteredVisaIds).toEqual(
+        data.visas.filter((v) => v.isMaxTier).map((v) => v.id),
+      );
+      expect(data.masteredVisaIds.slice(0, 2)).toEqual([
+        "total_books",
+        "mileage",
+      ]);
+      expect(data.masteredVisaCount).toBe(data.masteredVisaIds.length);
+    });
+  });
+
+  describe("passportTitleStorage", () => {
+    const store = new Map<string, string>();
+    const originalWindow = (globalThis as { window?: unknown }).window;
+
+    beforeEach(() => {
+      store.clear();
+      (globalThis as { window?: unknown }).window = {
+        localStorage: {
+          getItem: (k: string) => store.get(k) ?? null,
+          setItem: (k: string, v: string) => void store.set(k, v),
+          removeItem: (k: string) => void store.delete(k),
+        },
+      };
+    });
+
+    afterEach(() => {
+      (globalThis as { window?: unknown }).window = originalWindow;
+    });
+
+    it("set/get/clear가 동작한다", () => {
+      expect(getEquippedVisaTitleId("u1")).toBeNull();
+      setEquippedVisaTitleId("u1", "mileage");
+      expect(getEquippedVisaTitleId("u1")).toBe("mileage");
+      expect(store.has("booklog:passport-equipped-title:v1:u1")).toBe(true);
+      setEquippedVisaTitleId("u1", null);
+      expect(getEquippedVisaTitleId("u1")).toBeNull();
+      expect(store.size).toBe(0);
+    });
+
+    it("유효하지 않은 저장값은 null을 반환한다", () => {
+      store.set("booklog:passport-equipped-title:v1:u1", "unknown");
+      expect(getEquippedVisaTitleId("u1")).toBeNull();
+    });
+
+    it("사용자별로 분리되고 null은 guest 키를 쓴다", () => {
+      setEquippedVisaTitleId("u1", "express");
+      setEquippedVisaTitleId("u2", "horizon");
+      setEquippedVisaTitleId(null, "best_month");
+      expect(getEquippedVisaTitleId("u1")).toBe("express");
+      expect(getEquippedVisaTitleId("u2")).toBe("horizon");
+      expect(getEquippedVisaTitleId(null)).toBe("best_month");
+      expect(store.has("booklog:passport-equipped-title:v1:guest")).toBe(true);
+    });
+
+    it("스토리지 오류는 삼키고 null을 반환한다", () => {
+      (globalThis as { window?: unknown }).window = {
+        localStorage: {
+          getItem: () => {
+            throw new Error("denied");
+          },
+          setItem: () => {
+            throw new Error("denied");
+          },
+          removeItem: () => {
+            throw new Error("denied");
+          },
+        },
+      };
+      expect(() => setEquippedVisaTitleId("u1", "mileage")).not.toThrow();
+      expect(() => setEquippedVisaTitleId("u1", null)).not.toThrow();
+      expect(getEquippedVisaTitleId("u1")).toBeNull();
+    });
+
+    it("window가 없으면 null을 반환한다", () => {
+      (globalThis as { window?: unknown }).window = undefined;
+      expect(getEquippedVisaTitleId("u1")).toBeNull();
+      expect(() => setEquippedVisaTitleId("u1", "mileage")).not.toThrow();
     });
   });
 });

@@ -113,7 +113,7 @@ export default function HomeBookSection({
                   {items.map((item, index) => (
                     <div
                       key={item.id}
-                      className={`min-w-0 shrink-0 snap-start sm:w-auto ${
+                      className={`flex min-w-0 shrink-0 snap-start sm:w-auto ${
                         items.length > 1 ? "w-[86%]" : "w-full"
                       }`}
                     >

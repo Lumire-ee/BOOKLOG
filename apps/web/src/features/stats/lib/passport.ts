@@ -174,6 +174,9 @@ export type PassportVisa = {
   tierLevel: VisaTierLevel;
   tierLabel: VisaTierLabel;
   isMaxTier: boolean;
+  masterTitle: string;
+  maxGoal: number;
+  overflowAmount: number;
   unit: string;
   unlocked: boolean;
   progressPercent: number;
@@ -190,6 +193,8 @@ export type PassportData = {
   tier: PassportTier;
   visas: PassportVisa[];
   unlockedVisaCount: number;
+  masteredVisaIds: PassportVisaId[];
+  masteredVisaCount: number;
 };
 
 type ParsedDateParts = {
@@ -419,6 +424,17 @@ function computeLongestMonthlyStreak(monthIndices: Set<number>): number {
   return longest;
 }
 
+const VISA_MASTER_TITLES: Record<PassportVisaId, string> = {
+  total_books: "서가의 주인",
+  mileage: "만 리 항해자",
+  long_haul: "벽돌책 정복자",
+  express: "초음속 독서가",
+  monthly_streak: "무착륙 비행사",
+  best_month: "다독의 계절",
+  careful_log: "완벽한 기록가",
+  horizon: "전 장르 탐험가",
+};
+
 function createVisa(
   id: PassportVisaId,
   name: string,
@@ -448,6 +464,9 @@ function createVisa(
     tierLevel,
     tierLabel: VISA_TIER_LABELS[tierLevel],
     isMaxTier,
+    masterTitle: VISA_MASTER_TITLES[id],
+    maxGoal: tiers[3],
+    overflowAmount: isMaxTier ? Math.max(0, safeCurrent - tiers[3]) : 0,
     unit,
     unlocked: tierLevel >= 1,
     progressPercent,
@@ -691,6 +710,9 @@ export function computePassportData(
   const tier = computeTier(totalCompletedCount);
   const visas = computeVisas(allCompleted);
   const unlockedVisaCount = visas.filter((visa) => visa.unlocked).length;
+  const masteredVisaIds = visas
+    .filter((visa) => visa.isMaxTier)
+    .map((visa) => visa.id);
   const inFlightBooks = buildInFlightBooks(userBooks);
 
   return {
@@ -703,6 +725,8 @@ export function computePassportData(
     tier,
     visas,
     unlockedVisaCount,
+    masteredVisaIds,
+    masteredVisaCount: masteredVisaIds.length,
   };
 }
 

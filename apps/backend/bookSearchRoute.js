@@ -52,6 +52,49 @@ function setSearchCache(key, value) {
   });
 }
 
+/**
+ * 카카오 책 소개(contents)의 HTML 태그/엔티티를 안전하게 정리한다.
+ * 엔티티는 태그 제거 후에 디코딩하고, 복원된 태그가 있으면 한 번 더 제거한다.
+ */
+export function cleanBookDescription(raw) {
+  return String(raw || "")
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|div)>/gi, "\n")
+    .replace(
+      /<\/?(?:br|p|div|span|b|strong|i|em|u|s|sub|sup|ul|ol|li|h[1-6]|a|hr|font|blockquote|pre|code|img|table|tr|td|th|thead|tbody|section|article)\b[^>]*>/gi,
+      "",
+    )
+    .replace(/&nbsp;/g, " ")
+    .replace(/&#(\d+);/g, (m, code) => safeFromCodePoint(Number(code), m))
+    .replace(/&#x([0-9a-fA-F]+);/g, (m, code) =>
+      safeFromCodePoint(parseInt(code, 16), m),
+    )
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&amp;/g, "&")
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(
+      /<\/?(?:br|p|div|span|b|strong|i|em|u|s|sub|sup|ul|ol|li|h[1-6]|a|hr|font|blockquote|pre|code|img|table|tr|td|th|thead|tbody|section|article)\b[^>]*>/gi,
+      "",
+    )
+    .replace(/[ \t\u00a0]+/g, " ")
+    .replace(/ ?\n ?/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+function safeFromCodePoint(code, fallback) {
+  if (!Number.isInteger(code) || code < 0 || code > 0x10ffff) return fallback;
+  try {
+    return String.fromCodePoint(code);
+  } catch {
+    return fallback;
+  }
+}
+
 bookSearchRoute.get("/books", async (req, res) => {
   const rawQuery = req.query.query;
   if (typeof rawQuery !== "string") {
@@ -131,7 +174,7 @@ bookSearchRoute.get("/books", async (req, res) => {
       title: doc.title,
       author: (doc.authors || []).join(", "),
       image: doc.thumbnail || "",
-      description: doc.contents || "",
+      description: cleanBookDescription(doc.contents),
       publisher: doc.publisher || "",
       isbn: doc.isbn || "",
     }));

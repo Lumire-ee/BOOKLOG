@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { fetchBookDescription } from "../api/bookDescriptionApi";
 import { extractIsbn13 } from "../api/nearbyLibraryApi";
+import { cleanDescriptionText } from "../lib/normalize";
 
 interface BookDescriptionTextProps {
   description?: string | null;
@@ -10,41 +11,34 @@ interface BookDescriptionTextProps {
   className?: string;
 }
 
-function formatFallbackDescription(text: string): string {
-  const trimmed = text.trim();
-  if (!trimmed) return "";
-  // 문장 종결 부호(. ! ? … " ' ) 」 』)로 끝나지 않고 중간에 잘린 경우 자연스럽게 말줄임 보정
-  if (/[.!?…"'”’)\]}」』]$/.test(trimmed)) {
-    return trimmed;
-  }
-  return `${trimmed}…`;
-}
-
 export default function BookDescriptionText({
   description,
   isbn,
   className,
 }: BookDescriptionTextProps) {
-  const trimmed = description?.trim() ?? "";
+  const trimmed = cleanDescriptionText(description);
   const isbn13 = extractIsbn13(isbn);
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const [isOverflowing, setIsOverflowing] = useState(false);
   const textRef = useRef<HTMLParagraphElement | null>(null);
 
-  const identityKey = `${isbn13}|${trimmed}`;
-  const isExpanded = Boolean(trimmed) && expandedKey === identityKey;
-
-  const { data: fullDescription, isFetching } = useQuery({
+  // 초기 소개가 없을 때만 정보나루 소개를 조회한다. 이미 있으면 원문을 유지한다.
+  const { data: fallbackDescription, isFetching } = useQuery({
     queryKey: ["bookDescription", isbn13],
     queryFn: ({ signal }) => fetchBookDescription(isbn13, signal),
-    enabled: isExpanded && Boolean(isbn13),
+    enabled: !trimmed && Boolean(isbn13),
     staleTime: 24 * 60 * 60 * 1000,
     retry: 0,
   });
 
+  const baseText = trimmed || cleanDescriptionText(fallbackDescription);
+
+  const identityKey = `${isbn13}|${baseText}`;
+  const isExpanded = Boolean(baseText) && expandedKey === identityKey;
+
   useEffect(() => {
     const el = textRef.current;
-    if (!el || !trimmed || isExpanded) return;
+    if (!el || !baseText || isExpanded) return;
 
     const measure = () => {
       setIsOverflowing(el.scrollHeight > el.clientHeight + 1);
@@ -56,19 +50,15 @@ export default function BookDescriptionText({
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [trimmed, isExpanded]);
+  }, [baseText, isExpanded]);
 
-  if (!trimmed) {
+  if (!baseText) {
     return (
       <p className={cn("typo-caption text-text-secondary", className)}>
-        책 소개가 제공되지 않습니다.
+        {isFetching ? "책 소개 불러오는 중..." : "책 소개가 제공되지 않습니다."}
       </p>
     );
   }
-
-  const displayText = isExpanded
-    ? fullDescription || formatFallbackDescription(trimmed)
-    : trimmed;
 
   return (
     <div className={cn("space-y-1", className)}>
@@ -80,7 +70,7 @@ export default function BookDescriptionText({
             !isExpanded && "line-clamp-5",
           )}
         >
-          {displayText}
+          {baseText}
         </p>
 
         {!isExpanded && isOverflowing ? (
@@ -104,11 +94,6 @@ export default function BookDescriptionText({
           >
             접기
           </button>
-          {isFetching ? (
-            <span className="typo-caption text-text-tertiary text-[11px]">
-              전문 불러오는 중...
-            </span>
-          ) : null}
         </div>
       ) : null}
     </div>
