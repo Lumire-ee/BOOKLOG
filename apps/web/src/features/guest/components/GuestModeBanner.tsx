@@ -27,7 +27,7 @@ export default function GuestModeBanner({
       <div className="flex min-w-0 items-start gap-2.5 sm:items-center">
         <span
           aria-hidden="true"
-          className="bg-accent-indigo/12 text-accent-indigo mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-full sm:mt-0"
+          className="bg-accent-indigo/12 text-accent-indigo-text mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-full sm:mt-0"
         >
           <Sparkles className="size-3.5" />
         </span>
@@ -41,7 +41,7 @@ export default function GuestModeBanner({
               className={cn(
                 "typo-caption tabular-nums",
                 isLimitReached
-                  ? "text-accent-indigo font-semibold"
+                  ? "text-accent-indigo-text font-semibold"
                   : "text-text-secondary",
               )}
             >

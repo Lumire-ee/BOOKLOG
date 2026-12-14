@@ -315,7 +315,7 @@ export default function DiscoverPage() {
                           className={cn(
                             "typo-caption absolute -top-2 -left-2 inline-flex min-w-6 items-center justify-center rounded-full px-1.5 py-0.5 font-semibold",
                             isTopRank
-                              ? "bg-accent-indigo text-white"
+                              ? "bg-[#4f46c5] text-white"
                               : "bg-bg-elevated text-text-primary border-border-default border",
                           )}
                         >
@@ -365,6 +365,7 @@ export default function DiscoverPage() {
                     >
                       <BookPlus className="size-4" aria-hidden="true" />
                       {isAdding ? "추가 중..." : "서재에 추가"}
+                      <span className="sr-only"> ({book.title})</span>
                     </Button>
                   </li>
                 );

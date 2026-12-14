@@ -93,9 +93,14 @@ function App() {
         <BrowserRouter>
           <PwaThemeColorSync />
           <AuthProvider>
+            <a
+              href="#main-content"
+              className="focus:bg-bg-elevated focus:text-text-primary focus:ring-ring sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-lg focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:shadow-lg focus:ring-2 focus:outline-none"
+            >
+              본문으로 건너뛰기
+            </a>
             <Toaster position="top-center" />
             <BookDetailModalGate />
-            <MobileBottomNav />
             <div className="bg-bg-base min-h-dvh w-full">
               <div className="flex min-h-dvh w-full min-w-0 flex-col">
                 <div className="flex w-full min-w-0 flex-1 items-center justify-center">
@@ -103,6 +108,7 @@ function App() {
                 </div>
               </div>
             </div>
+            <MobileBottomNav />
           </AuthProvider>
         </BrowserRouter>
       </ThemeProvider>

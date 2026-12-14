@@ -1,5 +1,5 @@
-import { Suspense, lazy } from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Suspense, lazy, useEffect } from "react";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import AuthGuard from "./AuthGuard";
 import GuestGuard from "./GuestGuard";
 import LandingPage from "./pages/LandingPage";
@@ -44,6 +44,29 @@ const PrivacyPolicyPage = lazy(() => import("./pages/PrivacyPolicyPage"));
 const AdminPage = lazy(() => import("./pages/AdminPage"));
 const MobileAuthBridgePage = lazy(() => import("./pages/MobileAuthBridgePage"));
 
+const ROUTE_TITLES: Record<string, string> = {
+  "/": "BookLog — 읽는 순간, 기록은 시작됩니다",
+  "/home": "홈 | BookLog",
+  "/discover": "도서 추천 | BookLog",
+  "/stats": "독서 통계 | BookLog",
+  "/search": "도서 검색 | BookLog",
+  "/login": "로그인 | BookLog",
+  "/signup": "회원가입 | BookLog",
+  "/forgot-password": "비밀번호 찾기 | BookLog",
+  "/reset-password": "비밀번호 재설정 | BookLog",
+  "/privacy-policy": "개인정보 처리방침 | BookLog",
+  "/onboarding": "시작하기 | BookLog",
+  "/admin": "관리자 | BookLog",
+};
+
+function RouteTitleSync() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    document.title = ROUTE_TITLES[pathname] ?? "BookLog";
+  }, [pathname]);
+  return null;
+}
+
 function RouteFallback() {
   return <div className="min-h-dvh w-full" />;
 }
@@ -51,6 +74,7 @@ function RouteFallback() {
 export default function AppRouter() {
   return (
     <Suspense fallback={<RouteFallback />}>
+      <RouteTitleSync />
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route

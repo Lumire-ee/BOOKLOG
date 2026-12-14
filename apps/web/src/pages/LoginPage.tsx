@@ -98,7 +98,7 @@ export default function LoginPage() {
           <div className="mt-2 flex items-center justify-center">
             <Link
               to="/privacy-policy"
-              className="typo-label-sm text-text-primary underline-offset-4 transition-colors hover:bg-transparent hover:underline"
+              className="typo-label-sm text-text-primary inline-flex min-h-7 items-center py-1 underline-offset-4 transition-colors hover:bg-transparent hover:underline"
             >
               개인정보 처리방침
             </Link>

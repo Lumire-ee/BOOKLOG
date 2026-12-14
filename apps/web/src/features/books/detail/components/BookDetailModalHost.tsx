@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -31,7 +31,7 @@ import BookDetailMobileHeader from "./BookDetailMobileHeader";
 import BookDetailModalContent from "./BookDetailModalContent";
 
 const HEADER_ACTION_BUTTON_CLASS =
-  "text-text-secondary hover:bg-bg-surface-hover inline-flex size-8 cursor-pointer items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-40";
+  "text-text-secondary hover:bg-bg-surface-hover inline-flex size-9 cursor-pointer items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-40";
 
 function shouldKeepSidePeekOpen(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false;
@@ -57,9 +57,44 @@ export default function BookDetailModalHost() {
   const [isExpanded, setIsExpanded] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [skipCloseAnimation, setSkipCloseAnimation] = useState(false);
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== "undefined" && typeof window.matchMedia === "function"
+      ? window.matchMedia("(max-width: 639px)").matches
+      : false,
+  );
+  const lastOutsideFocusRef = useRef<HTMLElement | null>(null);
+  const dismissedByOutsideRef = useRef(false);
   const [lastRenderedBookId, setLastRenderedBookId] = useState<string | null>(
     selectedUserBookId,
   );
+
+  useEffect(() => {
+    if (
+      typeof window === "undefined" ||
+      typeof window.matchMedia !== "function"
+    ) {
+      return;
+    }
+    const mq = window.matchMedia("(max-width: 639px)");
+    const handleChange = () => setIsMobileViewport(mq.matches);
+    handleChange();
+    mq.addEventListener("change", handleChange);
+    return () => mq.removeEventListener("change", handleChange);
+  }, []);
+
+  useEffect(() => {
+    const handleFocusIn = (event: FocusEvent) => {
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        !target.closest('[data-slot="dialog-content"]')
+      ) {
+        lastOutsideFocusRef.current = target;
+      }
+    };
+    document.addEventListener("focusin", handleFocusIn, true);
+    return () => document.removeEventListener("focusin", handleFocusIn, true);
+  }, []);
 
   if (selectedUserBookId && selectedUserBookId !== lastRenderedBookId) {
     setLastRenderedBookId(selectedUserBookId);
@@ -91,7 +126,8 @@ export default function BookDetailModalHost() {
   const canDelete = Boolean(isOpen && selectedUserBookId && bookDetail);
   const bookTitle = bookDetail?.book.title ?? "";
 
-  const handleClose = () => {
+  const handleClose = (byOutside = false) => {
+    dismissedByOutsideRef.current = byOutside;
     setIsDeleteDialogOpen(false);
     closeBook();
   };
@@ -131,11 +167,13 @@ export default function BookDetailModalHost() {
     <>
       <Dialog
         open={isOpen}
-        modal={false}
+        modal={isMobileViewport}
         onOpenChange={(nextOpen) => {
           if (!nextOpen) {
             if (isDeleting || isDeleteDialogOpen) return;
-            handleClose();
+            handleClose(dismissedByOutsideRef.current);
+          } else {
+            dismissedByOutsideRef.current = false;
           }
         }}
       >
@@ -150,7 +188,9 @@ export default function BookDetailModalHost() {
                   shouldKeepSidePeekOpen(event.target)
                 ) {
                   event.preventDefault();
+                  return;
                 }
+                dismissedByOutsideRef.current = true;
               }}
               onInteractOutside={(event) => {
                 if (
@@ -159,15 +199,30 @@ export default function BookDetailModalHost() {
                   shouldKeepSidePeekOpen(event.target)
                 ) {
                   event.preventDefault();
+                  return;
                 }
+                dismissedByOutsideRef.current = true;
               }}
               onEscapeKeyDown={(event) => {
                 if (isDeleting || isDeleteDialogOpen) {
                   event.preventDefault();
+                  return;
                 }
+                dismissedByOutsideRef.current = false;
               }}
               onCloseAutoFocus={(event) => {
                 event.preventDefault();
+                if (!dismissedByOutsideRef.current) {
+                  const trigger = lastOutsideFocusRef.current;
+                  if (trigger && trigger.isConnected) {
+                    requestAnimationFrame(() => {
+                      if (trigger.isConnected) {
+                        trigger.focus({ preventScroll: true });
+                      }
+                    });
+                  }
+                }
+                dismissedByOutsideRef.current = false;
               }}
               className={cn(
                 "bg-bg-elevated border-border-default fixed inset-y-0 right-0 left-0 z-50 flex h-dvh flex-col overflow-hidden outline-none sm:left-auto",

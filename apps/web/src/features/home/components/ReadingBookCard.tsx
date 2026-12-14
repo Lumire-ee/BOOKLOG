@@ -50,7 +50,7 @@ export default function ReadingBookCard({
 
   return (
     <article className="group border-border-default bg-bg-surface hover:border-border-hover hover:bg-bg-surface-hover has-[button[data-card-trigger='true']:focus-visible]:ring-ring relative flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-xl border p-0 text-left whitespace-normal transition-[background-color,border-color,opacity] duration-150 active:opacity-80 has-[button[data-card-trigger='true']:focus-visible]:ring-2 has-[button[data-card-trigger='true']:focus-visible]:ring-offset-2 sm:h-100">
-      <div className="border-border-default bg-accent-indigo/10 text-accent-indigo flex shrink-0 items-center justify-between border-b px-3 py-1 text-[10px] font-semibold tracking-wider">
+      <div className="border-border-default bg-accent-indigo/10 text-accent-indigo-text flex shrink-0 items-center justify-between border-b px-3 py-1 text-[10px] font-semibold tracking-wider">
         <span>BOARDING</span>
         <span>{seasonGate}</span>
       </div>
@@ -98,6 +98,7 @@ export default function ReadingBookCard({
           {showQuickActions ? (
             <div className="relative z-20 shrink-0 sm:h-8">
               <ReadingQuickActions
+                bookTitle={item.book.title}
                 disabled={isUpdatingStatus && pendingUserBookId === item.id}
                 onComplete={() => onComplete(item.id)}
                 onQuit={() => onQuit(item.id)}
@@ -119,6 +120,7 @@ export default function ReadingBookCard({
               </div>
               <div className="relative flex items-center py-1">
                 <Progress
+                  aria-label={`${item.book.title} 독서 진행도`}
                   value={progressValue}
                   className="bg-bg-surface-subtitle h-1.5 sm:h-2"
                 />

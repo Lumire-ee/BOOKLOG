@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { MouseEvent, ReactNode } from "react";
+import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
 import {
   AnimatePresence,
   motion,
@@ -515,6 +515,25 @@ export default function PassportSwipeStack<T>({
     );
   }
 
+  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (items.length <= 1) return;
+    if (
+      event.key === "ArrowRight" ||
+      (axisMode === "both" && event.key === "ArrowDown")
+    ) {
+      if (!canNext) return;
+      event.preventDefault();
+      handleSwipe("next", "x");
+    } else if (
+      event.key === "ArrowLeft" ||
+      (axisMode === "both" && event.key === "ArrowUp")
+    ) {
+      if (!canPrev) return;
+      event.preventDefault();
+      handleSwipe("prev", "x");
+    }
+  }
+
   const containerOverflowClass =
     axisMode === "both"
       ? "relative isolate overflow-hidden pb-4"
@@ -523,12 +542,20 @@ export default function PassportSwipeStack<T>({
   return (
     <div
       ref={containerRef}
+      role="region"
+      aria-roledescription="carousel"
+      aria-label="카드 스택 (좌우 방향키로 이동 가능)"
+      tabIndex={items.length > 1 ? 0 : undefined}
+      onKeyDown={handleKeyDown}
       className={
         className
-          ? `${containerOverflowClass} ${className}`
-          : containerOverflowClass
+          ? `focus-visible:ring-ring/50 rounded-xl outline-none focus-visible:ring-2 ${containerOverflowClass} ${className}`
+          : `focus-visible:ring-ring/50 rounded-xl outline-none focus-visible:ring-2 ${containerOverflowClass}`
       }
     >
+      <span className="sr-only" aria-live="polite" aria-atomic="true">
+        {items.length > 1 ? `${safeIndex + 1} / ${items.length}` : ""}
+      </span>
       {back2Index !== null && !hideBack2 ? (
         <motion.div
           key={`back-2-${back2Key}`}

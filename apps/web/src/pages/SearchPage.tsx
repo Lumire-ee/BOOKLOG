@@ -324,7 +324,12 @@ export default function SearchPage() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-3xl min-w-0 flex-1 px-4 pt-4 pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(1.5rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] sm:px-6 sm:pr-[max(1.5rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))]">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-3xl min-w-0 flex-1 px-4 pt-4 pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(1.5rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] focus:outline-none sm:px-6 sm:pr-[max(1.5rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))]"
+      >
+        <h1 className="sr-only">도서 검색</h1>
         {!activeQuery ? (
           recentQueries.length > 0 ? (
             <section aria-label="최근 검색어" className="min-w-0 space-y-2.5">
@@ -430,7 +435,12 @@ export default function SearchPage() {
               isPlaceholderData ? "opacity-70" : ""
             }`}
           >
-            <p className="typo-caption text-text-tertiary px-1">
+            <p
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+              className="typo-caption text-text-tertiary px-1"
+            >
               검색 결과 {resultBooks.length}건
             </p>
 
@@ -451,7 +461,8 @@ export default function SearchPage() {
                       <div className="flex min-w-0 flex-1 items-center gap-3">
                         <button
                           type="button"
-                          aria-label={`${book.title} 책 소개 ${isDescriptionExpanded ? "접기" : "보기"}`}
+                          tabIndex={-1}
+                          aria-hidden="true"
                           onClick={() => handleToggleDescription(key)}
                           className="shrink-0 cursor-pointer focus-visible:outline-none"
                         >
@@ -493,11 +504,15 @@ export default function SearchPage() {
                               type="button"
                               aria-expanded={isDescriptionExpanded}
                               onClick={() => handleToggleDescription(key)}
-                              className="typo-caption text-text-tertiary hover:text-text-primary inline-flex cursor-pointer items-center gap-0.5 transition-colors focus-visible:outline-none"
+                              className="typo-caption text-text-tertiary hover:text-text-primary focus-visible:ring-ring/50 inline-flex cursor-pointer items-center gap-0.5 rounded px-1 py-0.5 transition-colors outline-none focus-visible:ring-2"
                             >
                               {isDescriptionExpanded ? (
                                 <>
                                   책 소개 접기
+                                  <span className="sr-only">
+                                    {" "}
+                                    ({book.title})
+                                  </span>
                                   <ChevronUp
                                     className="size-3.5"
                                     aria-hidden="true"
@@ -506,6 +521,10 @@ export default function SearchPage() {
                               ) : (
                                 <>
                                   책 소개 보기
+                                  <span className="sr-only">
+                                    {" "}
+                                    ({book.title})
+                                  </span>
                                   <ChevronDown
                                     className="size-3.5"
                                     aria-hidden="true"
@@ -519,7 +538,7 @@ export default function SearchPage() {
                                 type="button"
                                 aria-expanded={isLibraryExpanded}
                                 onClick={() => handleToggleLibrary(key)}
-                                className="typo-caption text-accent-indigo inline-flex cursor-pointer items-center gap-0.5 font-medium transition-opacity hover:opacity-80 focus-visible:outline-none"
+                                className="typo-caption text-accent-indigo-text focus-visible:ring-ring/50 inline-flex cursor-pointer items-center gap-0.5 rounded px-1 py-0.5 font-medium transition-opacity outline-none hover:opacity-80 focus-visible:ring-2"
                               >
                                 <MapPin
                                   className="size-3 shrink-0"

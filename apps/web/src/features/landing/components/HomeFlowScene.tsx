@@ -52,6 +52,7 @@ function ReadingBookCard({
 
         <div className="mt-2 shrink-0">
           <ReadingQuickActions
+            bookTitle={selectedBook.title}
             disabled={false}
             onComplete={() => {}}
             onQuit={() => {}}

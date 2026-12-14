@@ -158,7 +158,7 @@ export default function HomeBookSection({
                   <div
                     role="tablist"
                     aria-label="읽고 있는 도서 페이지 이동"
-                    className="mt-2.5 flex items-center justify-center gap-1.5 sm:hidden"
+                    className="mt-2 flex items-center justify-center gap-0.5 sm:hidden"
                   >
                     {items.map((item, index) => {
                       const isActive = index === clampedActiveIndex;
@@ -170,12 +170,17 @@ export default function HomeBookSection({
                           aria-selected={isActive}
                           aria-label={`${index + 1}번째 도서(${item.book.title})로 이동`}
                           onClick={() => handleSelectCarouselCard(index)}
-                          className={`h-1.5 cursor-pointer rounded-full transition-[width,background-color] duration-250 ease-out ${
-                            isActive
-                              ? "bg-accent-indigo w-4.5"
-                              : "bg-border-hover w-1.5"
-                          }`}
-                        />
+                          className="focus-visible:ring-ring/50 inline-flex min-h-6 min-w-6 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`h-1.5 rounded-full transition-[width,background-color] duration-250 ease-out ${
+                              isActive
+                                ? "bg-accent-indigo w-4.5"
+                                : "bg-border-hover w-1.5"
+                            }`}
+                          />
+                        </button>
                       );
                     })}
                   </div>

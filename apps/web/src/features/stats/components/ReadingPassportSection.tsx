@@ -260,7 +260,7 @@ export default function ReadingPassportSection({
             {book.title}
           </p>
           {book.progressPercent !== null ? (
-            <span className="bg-accent-indigo/12 text-accent-indigo typo-caption shrink-0 rounded-full px-2 py-0.5 font-semibold tabular-nums">
+            <span className="bg-accent-indigo/12 text-accent-indigo-text typo-caption shrink-0 rounded-full px-2 py-0.5 font-semibold tabular-nums">
               {book.progressPercent}%
             </span>
           ) : null}
@@ -427,7 +427,7 @@ export default function ReadingPassportSection({
         key={visa.id}
         type="button"
         onClick={onClick}
-        aria-pressed={selected}
+        aria-expanded={selected}
         className={`relative flex cursor-pointer flex-col justify-between gap-2.5 overflow-hidden rounded-xl border py-3.5 pr-3.5 pl-4 text-left transition-all before:absolute before:inset-y-0 before:left-0 before:w-1 ${tierStyle.cardClass} ${
           selected ? "ring-accent-indigo ring-2" : ""
         }`}
@@ -498,7 +498,7 @@ export default function ReadingPassportSection({
             >
               <DetailIcon className="size-4" />
             </span>
-            <h3 className="typo-heading-sm text-text-primary">{visa.name}</h3>
+            <h2 className="typo-heading-sm text-text-primary">{visa.name}</h2>
             <span
               className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${style.badgeClass}`}
             >
@@ -591,7 +591,7 @@ export default function ReadingPassportSection({
               ? `PAGE ${String(pageNumber).padStart(2, "0")}`
               : `ENTRY STAMPS PAGE ${String(pageNumber).padStart(2, "0")}`}
           </span>
-          <span className="bg-accent-indigo/12 text-accent-indigo rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums">
+          <span className="bg-accent-indigo/12 text-accent-indigo-text rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums">
             {startNum}~{endNum}번 도장
           </span>
         </div>
@@ -708,11 +708,14 @@ export default function ReadingPassportSection({
         </div>
 
         <div className="inline-flex items-center gap-2 rounded-full border border-[#c89412]/40 bg-[#c89412]/12 px-3 py-1 dark:border-[#f0c040]/40 dark:bg-[#f0c040]/15">
-          <Award className="size-3.5 shrink-0 text-[#a37608] dark:text-[#f0c040]" />
-          <span className="typo-label-sm font-semibold text-[#a37608] dark:text-[#f0c040]">
+          <Award
+            className="size-3.5 shrink-0 text-[#855f04] dark:text-[#f0c040]"
+            aria-hidden="true"
+          />
+          <span className="typo-label-sm font-semibold text-[#855f04] dark:text-[#f0c040]">
             {passport.tier.name}
           </span>
-          <span className="typo-caption text-[#a37608]/85 tabular-nums dark:text-[#f0c040]/85">
+          <span className="typo-caption text-[#855f04] tabular-nums dark:text-[#f0c040]">
             뱃지 {passport.unlockedVisaCount}/8
           </span>
         </div>
@@ -773,8 +776,8 @@ export default function ReadingPassportSection({
                   <span
                     className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold tracking-[0.12em] uppercase ${
                       isGuest
-                        ? "border-accent-orange/40 bg-accent-orange/10 text-accent-orange"
-                        : "border-accent-indigo/40 bg-accent-indigo/10 text-accent-indigo"
+                        ? "border-accent-orange/40 bg-accent-orange/10 text-[#b45309] dark:text-[#fdba74]"
+                        : "border-accent-indigo/40 bg-accent-indigo/10 text-accent-indigo-text"
                     }`}
                   >
                     {isGuest
@@ -970,7 +973,7 @@ export default function ReadingPassportSection({
                   </h3>
                   <Link
                     to="/home"
-                    className="bg-accent-indigo/12 text-accent-indigo hover:bg-accent-indigo/20 typo-caption shrink-0 rounded-md px-2.5 py-1 font-semibold transition-colors"
+                    className="bg-accent-indigo/12 text-accent-indigo-text hover:bg-accent-indigo/20 typo-caption inline-flex min-h-7 shrink-0 items-center rounded-md px-2.5 py-1 font-semibold transition-colors"
                   >
                     홈에서 이어 읽기 →
                   </Link>
@@ -999,7 +1002,7 @@ export default function ReadingPassportSection({
 
                     <div
                       aria-label="비행 중인 도서 순서"
-                      className="flex shrink-0 flex-col items-center justify-center gap-1.5 pb-4"
+                      className="flex shrink-0 flex-col items-center justify-center gap-0.5 pb-4"
                     >
                       {passport.inFlightBooks.map((book, idx) => {
                         const isCurrent = idx === safeInFlightIndex;
@@ -1010,12 +1013,17 @@ export default function ReadingPassportSection({
                             aria-label={`${idx + 1}번째 비행 도서 보기`}
                             aria-current={isCurrent ? "true" : undefined}
                             onClick={() => setInFlightIndex(idx)}
-                            className={`w-1.5 cursor-pointer rounded-full transition-all ${
-                              isCurrent
-                                ? "bg-accent-indigo h-4"
-                                : "bg-border-hover hover:bg-text-tertiary h-1.5"
-                            }`}
-                          />
+                            className="focus-visible:ring-ring/50 inline-flex min-h-6 min-w-6 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2"
+                          >
+                            <span
+                              aria-hidden="true"
+                              className={`w-1.5 rounded-full transition-all ${
+                                isCurrent
+                                  ? "bg-accent-indigo h-4"
+                                  : "bg-border-hover hover:bg-text-tertiary h-1.5"
+                              }`}
+                            />
+                          </button>
                         );
                       })}
                     </div>
@@ -1034,7 +1042,7 @@ export default function ReadingPassportSection({
                     <button
                       type="button"
                       onClick={() => setSubTab("stamps")}
-                      className="typo-caption text-text-secondary hover:text-text-primary cursor-pointer transition-colors"
+                      className="typo-caption text-text-secondary hover:text-text-primary inline-flex min-h-7 cursor-pointer items-center px-1.5 py-1 transition-colors"
                     >
                       전체 보기
                     </button>
@@ -1055,6 +1063,7 @@ export default function ReadingPassportSection({
                         className="border-border-default bg-bg-base/70 hover:border-border-hover flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border p-2.5 transition-colors"
                       >
                         <span
+                          aria-hidden="true"
                           style={{
                             transform: `rotate(${stamp.rotationDeg}deg)`,
                           }}
@@ -1064,6 +1073,7 @@ export default function ReadingPassportSection({
                         <span className="typo-caption text-text-primary w-full truncate text-center">
                           {stamp.title}
                         </span>
+                        <span className="sr-only"> 스탬프 상세 보기</span>
                       </button>
                     ))}
                   </div>
@@ -1135,7 +1145,7 @@ export default function ReadingPassportSection({
             <div className="text-right">
               <Link
                 to="/login"
-                className="typo-label-sm text-accent-indigo hover:underline"
+                className="typo-label-sm text-accent-indigo-text inline-flex min-h-7 items-center py-1 hover:underline"
               >
                 로그인하고 영구 여권 발급받기
               </Link>
@@ -1169,7 +1179,7 @@ export default function ReadingPassportSection({
               {totalSinglePages > 1 ? (
                 <div className="flex items-center justify-center">
                   {totalSinglePages <= 8 ? (
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-0.5">
                       {Array.from({ length: totalSinglePages }, (_, idx) => (
                         <button
                           key={idx}
@@ -1179,12 +1189,17 @@ export default function ReadingPassportSection({
                             idx === currentSinglePage ? "true" : undefined
                           }
                           onClick={() => setStampSinglePage(idx)}
-                          className={`h-1.5 cursor-pointer rounded-full transition-all ${
-                            idx === currentSinglePage
-                              ? "bg-accent-indigo w-4"
-                              : "bg-border-hover hover:bg-text-tertiary w-1.5"
-                          }`}
-                        />
+                          className="focus-visible:ring-ring/50 inline-flex min-h-6 min-w-6 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`h-1.5 rounded-full transition-all ${
+                              idx === currentSinglePage
+                                ? "bg-accent-indigo w-4"
+                                : "bg-border-hover hover:bg-text-tertiary w-1.5"
+                            }`}
+                          />
+                        </button>
                       ))}
                     </div>
                   ) : (
@@ -1260,14 +1275,14 @@ export default function ReadingPassportSection({
               <article className="border-border-default bg-bg-surface flex flex-col gap-2.5 rounded-2xl border p-5 shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                    <h3 className="typo-heading-sm text-text-primary">
+                    <h2 className="typo-heading-sm text-text-primary">
                       {selectedStamp.title}
-                    </h3>
+                    </h2>
                     <span className="typo-body-sm text-text-secondary">
                       {selectedStamp.author}
                     </span>
                   </div>
-                  <span className="bg-accent-indigo/12 text-accent-indigo typo-caption inline-flex flex-wrap items-center gap-x-2 rounded-full px-3 py-1 font-semibold tabular-nums">
+                  <span className="bg-accent-indigo/12 text-accent-indigo-text typo-caption inline-flex flex-wrap items-center gap-x-2 rounded-full px-3 py-1 font-semibold tabular-nums">
                     {selectedStamp.completedDate ? (
                       <span>{selectedStamp.completedDate}</span>
                     ) : null}

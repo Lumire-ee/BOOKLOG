@@ -34,8 +34,9 @@ export default function LandingPage() {
     <div className="min-h-dvh w-full overflow-x-clip">
       <div className="mx-auto flex min-h-dvh w-full max-w-6xl min-w-0 flex-col gap-3 px-4 py-4 md:gap-6 md:px-6 md:py-6">
         <header className="bg-bg-base/80 sticky top-0 z-20 flex items-center justify-between border-b border-transparent px-3 py-2.5 backdrop-blur md:px-5 md:py-3">
-          <Link to="/" aria-label="BookLog" className="flex items-center gap-3">
+          <Link to="/" className="flex items-center gap-3">
             <BookLogLogo className="h-7 sm:h-8" />
+            <span className="sr-only">BookLog</span>
           </Link>
 
           <div className="flex items-center gap-2">
@@ -46,7 +47,11 @@ export default function LandingPage() {
           </div>
         </header>
 
-        <main className="flex min-w-0 flex-1 items-center justify-center">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="flex min-w-0 flex-1 items-center justify-center focus:outline-none"
+        >
           <section className="relative h-[90%] w-full min-w-0 self-center overflow-hidden p-2 md:p-4 lg:p-6">
             <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-8">
               <div className="order-1 min-w-0 space-y-8 text-center lg:text-left">
