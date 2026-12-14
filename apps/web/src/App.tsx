@@ -5,6 +5,8 @@ import { BrowserRouter, useSearchParams } from "react-router-dom";
 import { AuthProvider } from "./features/auth/provider/AuthProvider";
 import { fetchUserBooks } from "./features/books/detail/api/userBookApi";
 import { writeCachedUserBooks } from "./features/books/detail/lib/userBooksCache";
+import { getProfileNickname } from "./features/profile/api/profileApi";
+import { writeCachedProfileNickname } from "./features/profile/lib/profileNicknameCache";
 import AppRouter from "./router";
 import { Toaster } from "./components/ui/sonner";
 import MobileBottomNav from "./features/home/components/MobileBottomNav";
@@ -63,6 +65,16 @@ function prefetchStoredUserBooks() {
             return books;
           },
           staleTime: 30_000,
+        });
+        void queryClient.prefetchQuery({
+          queryKey: ["profileNickname", userId],
+          queryFn: async () => {
+            const { nickname, error } = await getProfileNickname(userId);
+            if (error) throw error;
+            writeCachedProfileNickname(userId, nickname);
+            return nickname;
+          },
+          staleTime: 5 * 60 * 1000,
         });
         return;
       }

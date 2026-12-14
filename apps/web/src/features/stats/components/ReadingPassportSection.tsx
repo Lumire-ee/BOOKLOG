@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Award,
   BookMarked,
@@ -21,6 +21,7 @@ import {
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import PassportStampSvg from "@/features/stats/components/PassportStampSvg";
+import PassportSwipeStack from "@/features/stats/components/PassportSwipeStack";
 import {
   PASSPORT_GENRE_STAMPS,
   PASSPORT_SEASONS,
@@ -163,6 +164,7 @@ type ReadingPassportSectionProps = {
   userId: string | null;
   userCreatedAt?: string;
   displayNickname: string;
+  isNicknameLoading?: boolean;
   isGuest: boolean;
   initialStampId?: string | null;
 };
@@ -192,6 +194,7 @@ export default function ReadingPassportSection({
   userId,
   userCreatedAt,
   displayNickname,
+  isNicknameLoading = false,
   isGuest,
   initialStampId = null,
 }: ReadingPassportSectionProps) {
@@ -214,22 +217,7 @@ export default function ReadingPassportSection({
     setEquippedState({ userId, visaId: getEquippedVisaTitleId(userId) });
   }
   const equippedVisaId = equippedState.visaId;
-  const [stampDragX, setStampDragX] = useState(0);
-  const [isDraggingStampPage, setIsDraggingStampPage] = useState(false);
-  const stampDragRef = useRef<{
-    x: number;
-    y: number;
-    axis: "x" | "y" | null;
-  } | null>(null);
-  const didSwipeStampRef = useRef(false);
   const [inFlightIndex, setInFlightIndex] = useState(0);
-  const [dragOffset, setDragOffset] = useState<{ x: number; y: number }>({
-    x: 0,
-    y: 0,
-  });
-  const [isDraggingCard, setIsDraggingCard] = useState(false);
-  const dragStartRef = useRef<{ x: number; y: number } | null>(null);
-  const didSwipeRef = useRef(false);
 
   const passport = useMemo(
     () => computePassportData(userBooks, yearFilter),
@@ -250,65 +238,19 @@ export default function ReadingPassportSection({
     [userId, userCreatedAt],
   );
 
-  const [mrzLine1, mrzLine2] = useMemo(
-    () => buildMrzLines(passportNumber, displayNickname),
-    [passportNumber, displayNickname],
-  );
+  const [mrzLine1, mrzLine2] = useMemo(() => {
+    const [line1, line2] = buildMrzLines(passportNumber, displayNickname);
+    return [
+      isNicknameLoading ? "P<BLG<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<" : line1,
+      line2,
+    ];
+  }, [passportNumber, displayNickname, isNicknameLoading]);
 
   const avatarInitial = displayNickname.trim().charAt(0).toUpperCase() || "B";
 
   const inFlightTotal = passport.inFlightBooks.length;
   const safeInFlightIndex =
     inFlightTotal > 0 ? inFlightIndex % inFlightTotal : 0;
-
-  function handleInFlightPointerDown(e: React.PointerEvent<HTMLDivElement>) {
-    if (inFlightTotal <= 1) return;
-    dragStartRef.current = { x: e.clientX, y: e.clientY };
-    didSwipeRef.current = false;
-    setIsDraggingCard(true);
-    e.currentTarget.setPointerCapture(e.pointerId);
-  }
-
-  function handleInFlightPointerMove(e: React.PointerEvent<HTMLDivElement>) {
-    if (!dragStartRef.current) return;
-    const dx = e.clientX - dragStartRef.current.x;
-    const dy = e.clientY - dragStartRef.current.y;
-    if (Math.hypot(dx, dy) > 8) {
-      didSwipeRef.current = true;
-    }
-    setDragOffset({
-      x: Math.max(-140, Math.min(140, dx)),
-      y: Math.max(-40, Math.min(110, dy)),
-    });
-  }
-
-  function handleInFlightPointerEnd(e: React.PointerEvent<HTMLDivElement>) {
-    if (!dragStartRef.current) return;
-    const dx = e.clientX - dragStartRef.current.x;
-    const dy = e.clientY - dragStartRef.current.y;
-
-    if (inFlightTotal > 1) {
-      if (dy > 44 || dx < -48) {
-        setInFlightIndex((prev) => (prev + 1) % inFlightTotal);
-      } else if (dx > 48 || dy < -44) {
-        setInFlightIndex((prev) => (prev - 1 + inFlightTotal) % inFlightTotal);
-      }
-    }
-
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId);
-    }
-    dragStartRef.current = null;
-    setIsDraggingCard(false);
-    setDragOffset({ x: 0, y: 0 });
-  }
-
-  function handleInFlightClickCapture(e: React.MouseEvent<HTMLDivElement>) {
-    if (!didSwipeRef.current) return;
-    e.preventDefault();
-    e.stopPropagation();
-    didSwipeRef.current = false;
-  }
 
   function renderInFlightCard(book: InFlightBook, isBackground = false) {
     const content = (
@@ -658,7 +600,10 @@ export default function ReadingPassportSection({
           {stamps.map((stamp) => {
             const selected = stamp.userBookId === resolvedStampId;
             const stampImage = (
-              <span style={{ transform: `rotate(${stamp.rotationDeg}deg)` }}>
+              <span
+                className="inline-flex size-[92px] items-center justify-center"
+                style={{ transform: `rotate(${stamp.rotationDeg}deg)` }}
+              >
                 <PassportStampSvg stamp={stamp} size={92} />
               </span>
             );
@@ -686,10 +631,10 @@ export default function ReadingPassportSection({
           {Array.from({ length: emptyCount }, (_, idx) => (
             <div
               key={`empty-${pageIdx}-${idx}`}
-              className="flex items-center justify-center p-2"
+              className="flex items-center justify-center rounded-xl border-2 border-transparent p-2"
             >
-              <div className="border-border-hover/70 text-text-tertiary flex size-[86px] items-center justify-center rounded-full border border-dashed text-center text-[10.5px] opacity-55">
-                빈 사증
+              <div className="border-border-hover/70 text-text-tertiary flex size-[92px] items-center justify-center rounded-full border border-dashed text-center text-[11px] opacity-60">
+                다음 여정
               </div>
             </div>
           ))}
@@ -713,63 +658,6 @@ export default function ReadingPassportSection({
         </div>
       </section>
     );
-  }
-
-  function handleStampPointerDown(e: React.PointerEvent<HTMLDivElement>) {
-    if (totalSinglePages <= 1) return;
-    stampDragRef.current = { x: e.clientX, y: e.clientY, axis: null };
-    didSwipeStampRef.current = false;
-  }
-
-  function handleStampPointerMove(e: React.PointerEvent<HTMLDivElement>) {
-    const start = stampDragRef.current;
-    if (!start) return;
-    const dx = e.clientX - start.x;
-    const dy = e.clientY - start.y;
-    if (start.axis === null) {
-      if (Math.hypot(dx, dy) <= 10) return;
-      if (Math.abs(dx) > Math.abs(dy)) {
-        start.axis = "x";
-        didSwipeStampRef.current = true;
-        setIsDraggingStampPage(true);
-        e.currentTarget.setPointerCapture(e.pointerId);
-      } else {
-        start.axis = "y";
-        return;
-      }
-    }
-    if (start.axis !== "x") return;
-    const outOfBounds =
-      (dx > 0 && currentSinglePage <= 0) ||
-      (dx < 0 && currentSinglePage >= totalSinglePages - 1);
-    const resisted = outOfBounds ? dx * 0.25 : dx;
-    setStampDragX(Math.max(-150, Math.min(150, resisted)));
-  }
-
-  function handleStampPointerEnd(e: React.PointerEvent<HTMLDivElement>) {
-    const start = stampDragRef.current;
-    if (!start) return;
-    const dx = e.clientX - start.x;
-    if (start.axis === "x" && Math.abs(dx) > 48) {
-      if (dx < 0 && currentSinglePage < totalSinglePages - 1) {
-        setStampSinglePage(currentSinglePage + 1);
-      } else if (dx > 0 && currentSinglePage > 0) {
-        setStampSinglePage(currentSinglePage - 1);
-      }
-    }
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId);
-    }
-    stampDragRef.current = null;
-    setIsDraggingStampPage(false);
-    setStampDragX(0);
-  }
-
-  function handleStampClickCapture(e: React.MouseEvent<HTMLDivElement>) {
-    if (!didSwipeStampRef.current) return;
-    e.preventDefault();
-    e.stopPropagation();
-    didSwipeStampRef.current = false;
   }
 
   const passportSurfaceStyle = {
@@ -897,17 +785,31 @@ export default function ReadingPassportSection({
 
                 {/* 아바타 + 소지자 정보 */}
                 <div className="flex items-center gap-4">
-                  <div
-                    aria-hidden="true"
-                    className="border-border-hover bg-bg-surface-subtitle text-text-primary flex size-16 shrink-0 items-center justify-center rounded-xl border text-2xl font-semibold"
-                  >
-                    {avatarInitial}
-                  </div>
+                  {isNicknameLoading ? (
+                    <div
+                      aria-hidden="true"
+                      className="bg-bg-surface-subtitle border-border-hover size-16 shrink-0 animate-pulse rounded-xl border"
+                    />
+                  ) : (
+                    <div
+                      aria-hidden="true"
+                      className="border-border-hover bg-bg-surface-subtitle text-text-primary flex size-16 shrink-0 items-center justify-center rounded-xl border text-2xl font-semibold"
+                    >
+                      {avatarInitial}
+                    </div>
+                  )}
                   <dl className="grid min-w-0 flex-1 grid-cols-2 gap-x-4 gap-y-2.5">
                     <div className="min-w-0">
                       <dt className="text-text-tertiary text-[11px]">소지자</dt>
                       <dd className="typo-label-md text-text-primary truncate">
-                        {displayNickname}
+                        {isNicknameLoading ? (
+                          <span
+                            aria-label="소지자 정보 불러오는 중"
+                            className="bg-bg-surface-subtitle inline-block h-4 w-16 animate-pulse rounded align-middle"
+                          />
+                        ) : (
+                          displayNickname
+                        )}
                       </dd>
                     </div>
                     <div className="min-w-0">
@@ -1082,47 +984,18 @@ export default function ReadingPassportSection({
                   renderInFlightCard(passport.inFlightBooks[0])
                 ) : (
                   <div className="flex items-center gap-3">
-                    <div className="relative min-w-0 flex-1 pb-4">
-                      {inFlightTotal >= 3 ? (
-                        <div className="pointer-events-none absolute inset-x-0 top-0 z-10 translate-y-3.5 scale-[0.92] opacity-55 transition-transform duration-200">
-                          {renderInFlightCard(
-                            passport.inFlightBooks[
-                              (safeInFlightIndex + 2) % inFlightTotal
-                            ],
-                            true,
-                          )}
-                        </div>
-                      ) : null}
-
-                      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 translate-y-2 scale-[0.96] opacity-80 transition-transform duration-200">
-                        {renderInFlightCard(
-                          passport.inFlightBooks[
-                            (safeInFlightIndex + 1) % inFlightTotal
-                          ],
-                          true,
-                        )}
-                      </div>
-
-                      <div
-                        onPointerDown={handleInFlightPointerDown}
-                        onPointerMove={handleInFlightPointerMove}
-                        onPointerUp={handleInFlightPointerEnd}
-                        onPointerCancel={handleInFlightPointerEnd}
-                        onClickCapture={handleInFlightClickCapture}
-                        style={{
-                          transform: `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0) rotate(${dragOffset.x * 0.03}deg)`,
-                        }}
-                        className={`relative z-30 touch-none select-none ${
-                          isDraggingCard
-                            ? ""
-                            : "transition-transform duration-200 ease-out"
-                        }`}
-                      >
-                        {renderInFlightCard(
-                          passport.inFlightBooks[safeInFlightIndex],
-                        )}
-                      </div>
-                    </div>
+                    <PassportSwipeStack
+                      items={passport.inFlightBooks}
+                      activeIndex={safeInFlightIndex}
+                      onChangeIndex={setInFlightIndex}
+                      getItemKey={(book) => book.userBookId}
+                      renderCard={(book, { isBackground }) =>
+                        renderInFlightCard(book, isBackground)
+                      }
+                      axisMode="both"
+                      loop
+                      className="min-w-0 flex-1"
+                    />
 
                     <div
                       aria-label="비행 중인 도서 순서"
@@ -1274,62 +1147,27 @@ export default function ReadingPassportSection({
       {/* 2. 스탬프 탭 */}
       {subTab === "stamps" ? (
         passport.stamps.length === 0 ? (
-          <div className="border-border-default bg-bg-surface typo-body-sm text-text-secondary rounded-2xl border px-6 py-14 text-center">
+          <div className="border-border-default bg-bg-surface typo-body-sm text-text-secondary flex min-h-[496px] items-center justify-center rounded-2xl border px-6 py-14 text-center lg:min-h-[372px]">
             완독한 책이 없습니다
           </div>
         ) : (
           <div className="space-y-4">
             {/* 모바일: 1페이지 카드 스택 + 좌우 스와이프 */}
             <div className="space-y-3 lg:hidden">
-              <div className="relative pb-4">
-                {currentSinglePage + 2 < totalSinglePages ? (
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 top-0 z-10 translate-y-3.5 scale-[0.94] opacity-45"
-                  >
-                    {renderStampMobileCard(currentSinglePage + 2, false)}
-                  </div>
-                ) : null}
-                {currentSinglePage + 1 < totalSinglePages ? (
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 top-0 z-20 translate-y-2 scale-[0.97] opacity-75"
-                  >
-                    {renderStampMobileCard(currentSinglePage + 1, false)}
-                  </div>
-                ) : null}
-                <div
-                  onPointerDown={handleStampPointerDown}
-                  onPointerMove={handleStampPointerMove}
-                  onPointerUp={handleStampPointerEnd}
-                  onPointerCancel={handleStampPointerEnd}
-                  onClickCapture={handleStampClickCapture}
-                  style={{
-                    transform: `translate3d(${stampDragX}px, 0, 0) rotate(${stampDragX * 0.02}deg)`,
-                  }}
-                  className={`relative z-30 touch-pan-y select-none ${
-                    isDraggingStampPage
-                      ? ""
-                      : "transition-transform duration-200 ease-out"
-                  }`}
-                >
-                  {renderStampMobileCard(currentSinglePage, true)}
-                </div>
-              </div>
+              <PassportSwipeStack
+                items={Array.from({ length: totalSinglePages }, (_, i) => i)}
+                activeIndex={currentSinglePage}
+                onChangeIndex={setStampSinglePage}
+                getItemKey={(pageIdx) => `stamp-page-${yearFilter}-${pageIdx}`}
+                renderCard={(pageIdx, { isBackground }) =>
+                  renderStampMobileCard(pageIdx, !isBackground)
+                }
+                axisMode="x"
+                loop={false}
+              />
 
               {totalSinglePages > 1 ? (
-                <div className="flex items-center justify-center gap-3">
-                  <button
-                    type="button"
-                    aria-label="이전 페이지"
-                    disabled={currentSinglePage <= 0}
-                    onClick={() =>
-                      setStampSinglePage(Math.max(0, currentSinglePage - 1))
-                    }
-                    className="text-text-secondary hover:text-text-primary cursor-pointer disabled:cursor-default disabled:opacity-30"
-                  >
-                    <ChevronLeft className="size-8" />
-                  </button>
+                <div className="flex items-center justify-center">
                   {totalSinglePages <= 8 ? (
                     <div className="flex items-center gap-1.5">
                       {Array.from({ length: totalSinglePages }, (_, idx) => (
@@ -1354,19 +1192,6 @@ export default function ReadingPassportSection({
                       {currentSinglePage + 1} / {totalSinglePages}
                     </span>
                   )}
-                  <button
-                    type="button"
-                    aria-label="다음 페이지"
-                    disabled={currentSinglePage >= totalSinglePages - 1}
-                    onClick={() =>
-                      setStampSinglePage(
-                        Math.min(totalSinglePages - 1, currentSinglePage + 1),
-                      )
-                    }
-                    className="text-text-secondary hover:text-text-primary cursor-pointer disabled:cursor-default disabled:opacity-30"
-                  >
-                    <ChevronRight className="size-8" />
-                  </button>
                 </div>
               ) : null}
             </div>

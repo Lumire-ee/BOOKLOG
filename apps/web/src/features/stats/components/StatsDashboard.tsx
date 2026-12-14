@@ -34,6 +34,7 @@ type StatsDashboardProps = {
   userId?: string | null;
   userCreatedAt?: string;
   displayNickname?: string;
+  isNicknameLoading?: boolean;
 };
 
 export default function StatsDashboard({
@@ -47,6 +48,7 @@ export default function StatsDashboard({
   userId = null,
   userCreatedAt,
   displayNickname = "사용자",
+  isNicknameLoading = false,
 }: StatsDashboardProps) {
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -126,6 +128,7 @@ export default function StatsDashboard({
           userId={userId}
           userCreatedAt={userCreatedAt}
           displayNickname={displayNickname}
+          isNicknameLoading={isNicknameLoading}
           isGuest={isGuest}
           initialStampId={initialStampId}
         />

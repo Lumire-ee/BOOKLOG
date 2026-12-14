@@ -20,11 +20,14 @@ export default function StatsPage() {
     onRetryFetch,
   } = useStatsPageController();
 
-  const { data: profileNickname } = useProfileNickname(user?.id ?? null);
+  const { data: profileNickname, isPending: isProfileNicknamePending } =
+    useProfileNickname(user?.id ?? null);
 
   if (authLoading) return null;
 
   const isGuest = !user;
+  const isNicknameLoading =
+    Boolean(user) && profileNickname === undefined && isProfileNicknamePending;
   const displayNickname = resolveDisplayNickname(user, profileNickname ?? null);
 
   return (
@@ -49,6 +52,7 @@ export default function StatsPage() {
         userId={user?.id ?? null}
         userCreatedAt={user?.created_at}
         displayNickname={displayNickname}
+        isNicknameLoading={isNicknameLoading}
       />
     </HomeLayout>
   );

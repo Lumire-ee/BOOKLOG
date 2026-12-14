@@ -7,6 +7,10 @@ import {
   clearUserBooksCache,
   pruneOtherUserBooksCache,
 } from "@/features/books/detail/lib/userBooksCache";
+import {
+  clearProfileNicknameCache,
+  pruneOtherProfileNicknameCache,
+} from "@/features/profile/lib/profileNicknameCache";
 import { hasGuestData } from "@/features/guest/lib/guestStorage";
 import { migrateGuestDataToAccount } from "@/features/guest/lib/migrateGuestData";
 import { AuthContext, type AuthState } from "./AuthContext";
@@ -64,6 +68,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (!mounted) return;
 
         clearUserBooksCache();
+        clearProfileNicknameCache();
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: ["userBooks"] }),
           queryClient.invalidateQueries({ queryKey: ["libraryFolders"] }),
@@ -93,10 +98,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const prevUserId = lastUserIdRef.current;
       if (prevUserId && nextUserId && prevUserId !== nextUserId) {
         clearUserBooksCache();
+        clearProfileNicknameCache();
         queryClient.clear();
       }
       if (nextUserId) {
         pruneOtherUserBooksCache(nextUserId);
+        pruneOtherProfileNicknameCache(nextUserId);
       }
       lastUserIdRef.current = nextUserId;
     };
@@ -120,6 +127,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         applyActiveUser(restored?.user?.id ?? null);
         if (!restored) {
           clearUserBooksCache();
+          clearProfileNicknameCache();
         } else {
           runGuestMigrationIfNeeded();
         }
@@ -149,6 +157,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         } else if (event === "SIGNED_OUT" || !nextSession) {
           setIsPasswordRecovery(false);
           clearUserBooksCache();
+          clearProfileNicknameCache();
           if (event === "SIGNED_OUT") {
             void clearSessionCookie();
           }
