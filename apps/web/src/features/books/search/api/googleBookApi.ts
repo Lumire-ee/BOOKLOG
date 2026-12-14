@@ -1,6 +1,10 @@
 import type { SearchBook } from "../lib/types";
 import { fetchJson } from "@/shared/utils/fetchJson";
-import { normalizeCompactText, normalizeText } from "../lib/normalize";
+import {
+  cleanDescriptionText,
+  normalizeCompactText,
+  normalizeText,
+} from "../lib/normalize";
 import { extractIsbn } from "../lib/isbn";
 
 interface GoogleBookItem {
@@ -63,7 +67,8 @@ export async function searchGoogleBooks(
         author: item.volumeInfo.authors?.join(", ") || "",
         image: item.volumeInfo.imageLinks?.thumbnail || "",
         publisher: item.volumeInfo.publisher || "",
-        description: item.volumeInfo.description || undefined,
+        description:
+          cleanDescriptionText(item.volumeInfo.description) || undefined,
         isbn: extractIsbn(item.volumeInfo.industryIdentifiers),
         source: "google",
         pageCount: item.volumeInfo.pageCount || undefined,

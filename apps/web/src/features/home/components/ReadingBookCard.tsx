@@ -49,7 +49,7 @@ export default function ReadingBookCard({
   const seasonGate = getCurrentSeasonGate();
 
   return (
-    <article className="group border-border-default bg-bg-surface hover:border-border-hover hover:bg-bg-surface-hover has-[button[data-card-trigger='true']:focus-visible]:ring-ring relative flex w-full cursor-pointer flex-col overflow-hidden rounded-xl border p-0 text-left whitespace-normal transition-[background-color,border-color,opacity] duration-150 active:opacity-80 has-[button[data-card-trigger='true']:focus-visible]:ring-2 has-[button[data-card-trigger='true']:focus-visible]:ring-offset-2 sm:h-100">
+    <article className="group border-border-default bg-bg-surface hover:border-border-hover hover:bg-bg-surface-hover has-[button[data-card-trigger='true']:focus-visible]:ring-ring relative flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-xl border p-0 text-left whitespace-normal transition-[background-color,border-color,opacity] duration-150 active:opacity-80 has-[button[data-card-trigger='true']:focus-visible]:ring-2 has-[button[data-card-trigger='true']:focus-visible]:ring-offset-2 sm:h-100">
       <div className="border-border-default bg-accent-indigo/10 text-accent-indigo flex shrink-0 items-center justify-between border-b px-3 py-1 text-[10px] font-semibold tracking-wider">
         <span>BOARDING</span>
         <span>{seasonGate}</span>
@@ -86,12 +86,12 @@ export default function ReadingBookCard({
               type="button"
               data-card-trigger="true"
               onClick={() => onOpenBook(item.id)}
-              className="typo-label-md text-text-primary line-clamp-1 w-full cursor-pointer text-left outline-none after:absolute after:inset-0 after:z-10 after:content-[''] sm:line-clamp-2"
+              className="typo-label-md text-text-primary line-clamp-1 min-h-5 w-full cursor-pointer text-left outline-none after:absolute after:inset-0 after:z-10 after:content-[''] sm:line-clamp-2"
             >
               {item.book.title}
             </button>
-            <p className="typo-label-sm text-text-secondary mt-0.5 truncate">
-              {formatAuthor(item.book.author)}
+            <p className="typo-label-sm text-text-secondary mt-0.5 min-h-4 truncate">
+              {formatAuthor(item.book.author) || "\u00A0"}
             </p>
           </div>
 

@@ -76,8 +76,8 @@ export default function BookDetailModalHost() {
         setSkipCloseAnimation(true);
       }
     };
-    window.addEventListener("popstate", handlePopState);
-    return () => window.removeEventListener("popstate", handlePopState);
+    window.addEventListener("popstate", handlePopState, true);
+    return () => window.removeEventListener("popstate", handlePopState, true);
   }, []);
 
   const displayBookId = selectedUserBookId ?? lastRenderedBookId;
@@ -140,149 +140,149 @@ export default function BookDetailModalHost() {
         }}
       >
         <DialogPrimitive.Portal data-slot="dialog-portal">
-          <DialogPrimitive.Content
-            data-slot="dialog-content"
-            onPointerDownOutside={(event) => {
-              if (
-                isDeleting ||
-                isDeleteDialogOpen ||
-                shouldKeepSidePeekOpen(event.target)
-              ) {
+          {isOpen || !skipCloseAnimation ? (
+            <DialogPrimitive.Content
+              data-slot="dialog-content"
+              onPointerDownOutside={(event) => {
+                if (
+                  isDeleting ||
+                  isDeleteDialogOpen ||
+                  shouldKeepSidePeekOpen(event.target)
+                ) {
+                  event.preventDefault();
+                }
+              }}
+              onInteractOutside={(event) => {
+                if (
+                  isDeleting ||
+                  isDeleteDialogOpen ||
+                  shouldKeepSidePeekOpen(event.target)
+                ) {
+                  event.preventDefault();
+                }
+              }}
+              onEscapeKeyDown={(event) => {
+                if (isDeleting || isDeleteDialogOpen) {
+                  event.preventDefault();
+                }
+              }}
+              onCloseAutoFocus={(event) => {
                 event.preventDefault();
-              }
-            }}
-            onInteractOutside={(event) => {
-              if (
-                isDeleting ||
-                isDeleteDialogOpen ||
-                shouldKeepSidePeekOpen(event.target)
-              ) {
-                event.preventDefault();
-              }
-            }}
-            onEscapeKeyDown={(event) => {
-              if (isDeleting || isDeleteDialogOpen) {
-                event.preventDefault();
-              }
-            }}
-            onCloseAutoFocus={(event) => {
-              event.preventDefault();
-            }}
-            className={cn(
-              "bg-bg-elevated border-border-default fixed inset-y-0 right-0 left-0 z-50 flex h-dvh flex-col overflow-hidden outline-none sm:left-auto",
-              skipCloseAnimation
-                ? "data-[state=closed]:animate-none data-[state=open]:animate-[side-peek-in_300ms_cubic-bezier(0.32,0.72,0,1)_both]"
-                : "data-[state=closed]:animate-[side-peek-out_220ms_cubic-bezier(0.32,0.72,0,1)_both] data-[state=open]:animate-[side-peek-in_300ms_cubic-bezier(0.32,0.72,0,1)_both]",
-              "transition-[width] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]",
-              isExpanded
-                ? "w-full sm:w-full sm:border-l-0"
-                : "sm:elevation-float w-full sm:w-[500px] sm:border-l md:w-[580px] lg:w-[640px] xl:w-[680px]",
-            )}
-          >
-            <DialogTitle className="sr-only">책 상세 정보</DialogTitle>
-            <DialogDescription className="sr-only">
-              선택한 책의 상태와 메모를 확인하거나 수정합니다.
-            </DialogDescription>
+              }}
+              className={cn(
+                "bg-bg-elevated border-border-default fixed inset-y-0 right-0 left-0 z-50 flex h-dvh flex-col overflow-hidden outline-none sm:left-auto",
+                "data-[state=closed]:animate-[side-peek-out_220ms_cubic-bezier(0.32,0.72,0,1)_both] data-[state=open]:animate-[side-peek-in_300ms_cubic-bezier(0.32,0.72,0,1)_both]",
+                "transition-[width] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]",
+                isExpanded
+                  ? "w-full sm:w-full sm:border-l-0"
+                  : "sm:elevation-float w-full sm:w-[500px] sm:border-l md:w-[580px] lg:w-[640px] xl:w-[680px]",
+              )}
+            >
+              <DialogTitle className="sr-only">책 상세 정보</DialogTitle>
+              <DialogDescription className="sr-only">
+                선택한 책의 상태와 메모를 확인하거나 수정합니다.
+              </DialogDescription>
 
-            {/* PC 상단 고정 액션 바 */}
-            <div className="border-divider hidden h-12 shrink-0 items-center justify-between gap-2 border-b px-4 sm:flex">
-              <button
-                type="button"
-                data-slot="dialog-collapse"
-                onClick={() => {
-                  if (!isDeleting) handleClose();
-                }}
-                disabled={isDeleting}
-                aria-label="사이드바 닫기"
-                title="사이드바 닫기"
-                className={cn(
-                  HEADER_ACTION_BUTTON_CLASS,
-                  "hover:text-text-primary",
-                )}
-              >
-                <ChevronsRight className="size-4" aria-hidden="true" />
-              </button>
-
-              <div className="flex items-center gap-1">
+              {/* PC 상단 고정 액션 바 */}
+              <div className="border-divider hidden h-12 shrink-0 items-center justify-between gap-2 border-b px-4 sm:flex">
                 <button
                   type="button"
-                  data-slot="dialog-delete"
-                  onClick={handleOpenDeleteDialog}
-                  disabled={!canDelete || isDeleting}
-                  aria-label="도서 삭제"
-                  title="도서 삭제"
-                  className={cn(
-                    HEADER_ACTION_BUTTON_CLASS,
-                    "hover:text-accent-red",
-                  )}
-                >
-                  <Trash2 className="size-4" aria-hidden="true" />
-                </button>
-
-                <button
-                  type="button"
-                  data-slot="dialog-expand"
-                  onClick={() => setIsExpanded((prev) => !prev)}
-                  aria-label={
-                    isExpanded ? "사이드바로 보기" : "전체화면으로 보기"
-                  }
-                  title={isExpanded ? "사이드바로 보기" : "전체화면으로 보기"}
-                  className={cn(
-                    HEADER_ACTION_BUTTON_CLASS,
-                    "hover:text-text-primary",
-                  )}
-                >
-                  {isExpanded ? (
-                    <Minimize2 className="size-4" aria-hidden="true" />
-                  ) : (
-                    <Maximize2 className="size-4" aria-hidden="true" />
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  data-slot="dialog-close"
+                  data-slot="dialog-collapse"
                   onClick={() => {
                     if (!isDeleting) handleClose();
                   }}
                   disabled={isDeleting}
-                  aria-label="닫기"
-                  title="닫기"
+                  aria-label="사이드바 닫기"
+                  title="사이드바 닫기"
                   className={cn(
                     HEADER_ACTION_BUTTON_CLASS,
                     "hover:text-text-primary",
                   )}
                 >
-                  <X className="size-4" aria-hidden="true" />
+                  <ChevronsRight className="size-4" aria-hidden="true" />
                 </button>
+
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    data-slot="dialog-delete"
+                    onClick={handleOpenDeleteDialog}
+                    disabled={!canDelete || isDeleting}
+                    aria-label="도서 삭제"
+                    title="도서 삭제"
+                    className={cn(
+                      HEADER_ACTION_BUTTON_CLASS,
+                      "hover:text-accent-red",
+                    )}
+                  >
+                    <Trash2 className="size-4" aria-hidden="true" />
+                  </button>
+
+                  <button
+                    type="button"
+                    data-slot="dialog-expand"
+                    onClick={() => setIsExpanded((prev) => !prev)}
+                    aria-label={
+                      isExpanded ? "사이드바로 보기" : "전체화면으로 보기"
+                    }
+                    title={isExpanded ? "사이드바로 보기" : "전체화면으로 보기"}
+                    className={cn(
+                      HEADER_ACTION_BUTTON_CLASS,
+                      "hover:text-text-primary",
+                    )}
+                  >
+                    {isExpanded ? (
+                      <Minimize2 className="size-4" aria-hidden="true" />
+                    ) : (
+                      <Maximize2 className="size-4" aria-hidden="true" />
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    data-slot="dialog-close"
+                    onClick={() => {
+                      if (!isDeleting) handleClose();
+                    }}
+                    disabled={isDeleting}
+                    aria-label="닫기"
+                    title="닫기"
+                    className={cn(
+                      HEADER_ACTION_BUTTON_CLASS,
+                      "hover:text-text-primary",
+                    )}
+                  >
+                    <X className="size-4" aria-hidden="true" />
+                  </button>
+                </div>
               </div>
-            </div>
 
-            <BookDetailMobileHeader
-              onBack={() => {
-                if (!isDeleting) handleClose();
-              }}
-              onDelete={canDelete ? handleOpenDeleteDialog : undefined}
-              isDeleting={isDeleting}
-              className="sm:hidden"
-            />
+              <BookDetailMobileHeader
+                onBack={() => {
+                  if (!isDeleting) handleClose();
+                }}
+                onDelete={canDelete ? handleOpenDeleteDialog : undefined}
+                isDeleting={isDeleting}
+                className="sm:hidden"
+              />
 
-            <div
-              className={cn(
-                "mx-auto flex w-full max-w-lg min-w-0 flex-1 [scrollbar-width:none] flex-col overflow-x-hidden overflow-y-auto overscroll-contain pt-4 pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(1.25rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] sm:px-6 sm:py-5 [&::-webkit-scrollbar]:hidden",
-                isExpanded
-                  ? "sm:mx-auto sm:max-w-3xl sm:px-8 sm:py-8"
-                  : "sm:mx-0 sm:max-w-none",
-              )}
-            >
-              {displayBookId ? (
-                <BookDetailModalContent
-                  userBookId={displayBookId}
-                  isExpanded={isExpanded}
-                />
-              ) : null}
-            </div>
-          </DialogPrimitive.Content>
+              <div
+                className={cn(
+                  "mx-auto flex w-full max-w-lg min-w-0 flex-1 [scrollbar-width:none] flex-col overflow-x-hidden overflow-y-auto overscroll-contain pt-4 pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(1.25rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] sm:px-6 sm:py-5 [&::-webkit-scrollbar]:hidden",
+                  isExpanded
+                    ? "sm:mx-auto sm:max-w-3xl sm:px-8 sm:py-8"
+                    : "sm:mx-0 sm:max-w-none",
+                )}
+              >
+                {displayBookId ? (
+                  <BookDetailModalContent
+                    userBookId={displayBookId}
+                    isExpanded={isExpanded}
+                  />
+                ) : null}
+              </div>
+            </DialogPrimitive.Content>
+          ) : null}
         </DialogPrimitive.Portal>
       </Dialog>
 

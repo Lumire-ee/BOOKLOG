@@ -86,6 +86,7 @@ export default function SearchPage() {
     urlQuery || null,
   );
   const queryRef = useRef(urlQuery);
+  const lastWrittenUrlQueryRef = useRef<string | null>(null);
   const isComposingRef = useRef(false);
   const [includeVariants, setIncludeVariants] = useState(false);
   const [expandedDescriptionKey, setExpandedDescriptionKey] = useState<
@@ -113,8 +114,27 @@ export default function SearchPage() {
 
   useEffect(() => {
     if (manualQuery !== null || !autoQuery || autoQuery === urlQuery) return;
-    setSearchParams({ q: autoQuery }, { replace: true });
-  }, [autoQuery, manualQuery, setSearchParams, urlQuery]);
+    const next = new URLSearchParams(searchParams);
+    next.set("q", autoQuery);
+    lastWrittenUrlQueryRef.current = autoQuery;
+    setSearchParams(next, { replace: true });
+  }, [autoQuery, manualQuery, searchParams, setSearchParams, urlQuery]);
+
+  // 뒤로가기 등 URL이 외부에서 바뀌면 입력/검색 상태를 URL에 맞춘다.
+  const prevUrlQueryRef = useRef(urlQuery);
+  useEffect(() => {
+    if (prevUrlQueryRef.current === urlQuery) return;
+    prevUrlQueryRef.current = urlQuery;
+    if (urlQuery === lastWrittenUrlQueryRef.current) {
+      lastWrittenUrlQueryRef.current = null;
+      return;
+    }
+    if (urlQuery === queryRef.current.trim()) return;
+    queryRef.current = urlQuery;
+    setQuery(urlQuery);
+    setSettledQuery(urlQuery);
+    setManualQuery(urlQuery || null);
+  }, [urlQuery]);
 
   const {
     data: books = [],
@@ -189,7 +209,10 @@ export default function SearchPage() {
       setSettledQuery(nextTrimmed);
     }
     if (!nextTrimmed && urlQuery) {
-      setSearchParams({}, { replace: true });
+      const next = new URLSearchParams(searchParams);
+      next.delete("q");
+      lastWrittenUrlQueryRef.current = "";
+      setSearchParams(next, { replace: true });
     }
   }
 
@@ -214,7 +237,10 @@ export default function SearchPage() {
     recordRecentQuery(trimmed);
     setExpandedDescriptionKey(null);
     setExpandedLibraryKey(null);
-    setSearchParams({ q: trimmed }, { replace: Boolean(urlQuery) });
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.set("q", trimmed);
+    lastWrittenUrlQueryRef.current = trimmed;
+    setSearchParams(nextParams, { replace: true });
 
     if (isSameErrorRetry) {
       void refetch();
@@ -277,7 +303,7 @@ export default function SearchPage() {
                 onFocus={() => {}}
                 onCompositionStart={handleCompositionStart}
                 onCompositionEnd={handleCompositionEnd}
-                autoFocus
+                autoFocus={!searchParams.get("bookId")}
               />
             </div>
           </div>

@@ -2,6 +2,7 @@ import { supabase } from "@/lib/supabaseClient";
 import type { PostgrestError } from "@supabase/supabase-js";
 import { API_BASE_URL } from "@/shared/constants/apiBaseUrl";
 import { ApiError, fetchJson } from "@/shared/utils/fetchJson";
+import { writeCachedProfileNickname } from "@/features/profile/lib/profileNicknameCache";
 
 export async function getProfileNickname(
   userId: string,
@@ -24,6 +25,10 @@ export async function upsertProfileNickname(
   const { error } = await supabase
     .from("profiles")
     .upsert({ user_id: userId, nickname }, { onConflict: "user_id" });
+
+  if (!error) {
+    writeCachedProfileNickname(userId, nickname);
+  }
 
   return { error };
 }
