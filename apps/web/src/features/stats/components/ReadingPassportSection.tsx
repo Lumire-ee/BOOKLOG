@@ -573,11 +573,7 @@ export default function ReadingPassportSection({
     );
   }
 
-  function renderStampPageBody(
-    pageIdx: number,
-    isRightPage: boolean,
-    interactive: boolean,
-  ) {
+  function renderStampPageBody(pageIdx: number, interactive: boolean) {
     const pageNumber = pageIdx + 1;
     const startNum = pageIdx * STAMPS_PER_PAGE + 1;
     const endNum = startNum + STAMPS_PER_PAGE - 1;
@@ -586,10 +582,8 @@ export default function ReadingPassportSection({
     return (
       <>
         <div className="border-border-default flex items-center justify-between border-b pb-2">
-          <span className="text-text-tertiary text-[11px] font-semibold tracking-wider uppercase">
-            {isRightPage
-              ? `PAGE ${String(pageNumber).padStart(2, "0")}`
-              : `ENTRY STAMPS PAGE ${String(pageNumber).padStart(2, "0")}`}
+          <span className="text-text-tertiary text-[11px] font-semibold tracking-wider uppercase tabular-nums">
+            {`PAGE ${pageNumber}`}
           </span>
           <span className="bg-accent-indigo/12 text-accent-indigo-text rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums">
             {startNum}~{endNum}번 도장
@@ -654,7 +648,7 @@ export default function ReadingPassportSection({
         className="border-border-hover bg-bg-surface elevation-float relative overflow-hidden rounded-2xl border"
       >
         <div className="flex flex-col justify-between gap-4 p-5 sm:p-6">
-          {renderStampPageBody(pageIdx, pageIdx % 2 === 1, interactive)}
+          {renderStampPageBody(pageIdx, interactive)}
         </div>
       </section>
     );
@@ -1233,7 +1227,7 @@ export default function ReadingPassportSection({
                       isRightPage ? "border-border-default border-l" : ""
                     }`}
                   >
-                    {renderStampPageBody(pageIdx, isRightPage, true)}
+                    {renderStampPageBody(pageIdx, true)}
                   </div>
                 );
               })}
