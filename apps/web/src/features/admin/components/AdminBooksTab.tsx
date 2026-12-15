@@ -7,6 +7,7 @@ import {
   CloudUpload,
   RefreshCw,
   Save,
+  Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -23,6 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  backfillAdminBookPageCounts,
   fetchAdminBooks,
   isAdminForbiddenError,
   syncAdminBookThumbnail,
@@ -286,6 +288,33 @@ export default function AdminBooksTab() {
     void queryClient.invalidateQueries({ queryKey: ["admin", "logs"] });
   }
 
+  const backfillMutation = useMutation({
+    mutationFn: () => backfillAdminBookPageCounts(20),
+    onSuccess: (data) => {
+      if (data.processed === 0) {
+        toast.info("총 페이지가 비어 있는 도서가 없습니다.");
+        return;
+      }
+      if (data.updated > 0) {
+        toast.success(
+          `${data.processed}권 중 ${data.updated}권의 총 페이지를 채웠습니다.`,
+        );
+      } else {
+        toast.info(
+          `${data.processed}권을 조회했으나 외부에서 페이지 정보를 찾지 못했습니다.`,
+        );
+      }
+      handleBookUpdated();
+    },
+    onError: (error) => {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "누락 페이지 자동 채우기에 실패했습니다.",
+      );
+    },
+  });
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -311,16 +340,31 @@ export default function AdminBooksTab() {
           })}
         </div>
 
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => void booksQuery.refetch()}
-          disabled={booksQuery.isFetching}
-        >
-          <RefreshCw className={"size-3.5"} />
-          새로고침
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => backfillMutation.mutate()}
+            disabled={backfillMutation.isPending}
+          >
+            <Sparkles className="size-3.5" />
+            {backfillMutation.isPending
+              ? "페이지 채우는 중..."
+              : "누락 페이지 자동 채우기"}
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void booksQuery.refetch()}
+            disabled={booksQuery.isFetching}
+          >
+            <RefreshCw className={"size-3.5"} />
+            새로고침
+          </Button>
+        </div>
       </div>
 
       {booksQuery.data && !booksQuery.data.hasExtendedColumns && (

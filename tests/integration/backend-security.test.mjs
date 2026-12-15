@@ -17,6 +17,12 @@ import {
   decryptRefreshToken,
   encryptRefreshToken,
 } from "../../apps/backend/authCookieRoute.js";
+import { adminRoute } from "../../apps/backend/adminRoute.js";
+import {
+  clearDiscoverCache,
+  discoverRoute,
+} from "../../apps/backend/discoverRoute.js";
+import { clearPageCountCache } from "../../apps/backend/pageCountLookup.js";
 
 test("requireAdmin middleware", async (t) => {
   let currentUser = null;
@@ -339,6 +345,359 @@ test("authCookieRoute HttpOnly 세션 쿠키 보안 및 복원", async (t) => {
       assert.match(setCookie, /booklog_rt=;/);
       assert.match(setCookie, /Max-Age=0/);
       assert.match(setCookie, /HttpOnly/);
+    },
+  );
+});
+
+test("discoverRoute POST /api/books/enrich page_count 자동 보강", async (t) => {
+  const server = await createRouteTestServer((app) => {
+    app.use("/api", discoverRoute);
+  });
+
+  t.after(async () => {
+    clearDiscoverCache();
+    clearPageCountCache();
+    await server.close();
+  });
+
+  await t.test(
+    "books.page_count가 null이면 외부 API로 쪽수를 조회해 채운다",
+    async () => {
+      clearDiscoverCache();
+      clearPageCountCache();
+      let patchedBody = null;
+      let externalLookupCount = 0;
+
+      await withEnv(
+        {
+          SUPABASE_URL: "https://mock-supabase.supabase.co",
+          SUPABASE_SERVICE_ROLE_KEY: "mock-service-role-key",
+          NL_SEOJI_API_KEY: "test-nl-key",
+        },
+        async () => {
+          await withMockedFetch(
+            async (url, init) => {
+              if (url.includes("/auth/v1/user")) {
+                return new Response(
+                  JSON.stringify({
+                    id: "user-enrich-1",
+                    email: "reader@booklog.dev",
+                    app_metadata: {},
+                  }),
+                  {
+                    status: 200,
+                    headers: { "content-type": "application/json" },
+                  },
+                );
+              }
+              if (url.includes("/rest/v1/user_books")) {
+                return new Response(
+                  JSON.stringify({
+                    book_id: "book-null-page",
+                    book: {
+                      id: "book-null-page",
+                      isbn: "9788937460777",
+                      page_count: null,
+                    },
+                  }),
+                  {
+                    status: 200,
+                    headers: { "content-type": "application/json" },
+                  },
+                );
+              }
+              if (
+                url.includes("/rest/v1/books") &&
+                init?.method?.toUpperCase() === "PATCH"
+              ) {
+                patchedBody = JSON.parse(String(init.body ?? "{}"));
+                assert.match(url, /page_count=is\.null/);
+                return new Response(null, { status: 204 });
+              }
+              if (url.includes("nl.go.kr/seoji/SearchApi.do")) {
+                externalLookupCount += 1;
+                return new Response(
+                  JSON.stringify({ docs: [{ PAGE: "344 p." }] }),
+                  {
+                    status: 200,
+                    headers: { "content-type": "application/json" },
+                  },
+                );
+              }
+              return new Response(JSON.stringify({}), { status: 404 });
+            },
+            async () => {
+              const res = await server.request("/api/books/enrich", {
+                method: "POST",
+                headers: {
+                  Authorization: "Bearer enrich-null-token",
+                },
+                body: {
+                  userBookId: "ub-null-1",
+                  isbn: "9788937460777",
+                },
+              });
+
+              assert.equal(res.status, 200);
+              assert.equal(res.json?.ok, true);
+              assert.equal(res.json?.updated, true);
+              assert.equal(res.json?.pageCount, 344);
+              assert.equal(res.json?.pageCountSource, "nl_seoji");
+              assert.deepEqual(patchedBody, { page_count: 344 });
+              assert.equal(externalLookupCount, 1);
+            },
+          );
+        },
+      );
+    },
+  );
+
+  await t.test(
+    "books.page_count가 이미 있으면 외부 API를 호출하지 않고 덮어쓰지 않는다",
+    async () => {
+      clearDiscoverCache();
+      clearPageCountCache();
+      let patchCalled = false;
+      let externalCalled = false;
+
+      await withEnv(
+        {
+          SUPABASE_URL: "https://mock-supabase.supabase.co",
+          SUPABASE_SERVICE_ROLE_KEY: "mock-service-role-key",
+          NL_SEOJI_API_KEY: "test-nl-key",
+        },
+        async () => {
+          await withMockedFetch(
+            async (url, init) => {
+              if (url.includes("/auth/v1/user")) {
+                return new Response(
+                  JSON.stringify({
+                    id: "user-enrich-2",
+                    email: "reader2@booklog.dev",
+                    app_metadata: {},
+                  }),
+                  {
+                    status: 200,
+                    headers: { "content-type": "application/json" },
+                  },
+                );
+              }
+              if (url.includes("/rest/v1/user_books")) {
+                return new Response(
+                  JSON.stringify({
+                    book_id: "book-existing-page",
+                    book: {
+                      id: "book-existing-page",
+                      isbn: "9788937460777",
+                      page_count: 320,
+                    },
+                  }),
+                  {
+                    status: 200,
+                    headers: { "content-type": "application/json" },
+                  },
+                );
+              }
+              if (
+                url.includes("/rest/v1/books") &&
+                init?.method?.toUpperCase() === "PATCH"
+              ) {
+                patchCalled = true;
+                return new Response(null, { status: 204 });
+              }
+              if (
+                url.includes("nl.go.kr") ||
+                url.includes("googleapis.com") ||
+                url.includes("openlibrary.org")
+              ) {
+                externalCalled = true;
+              }
+              return new Response(JSON.stringify({}), { status: 404 });
+            },
+            async () => {
+              const res = await server.request("/api/books/enrich", {
+                method: "POST",
+                headers: {
+                  Authorization: "Bearer enrich-existing-token",
+                },
+                body: {
+                  userBookId: "ub-existing-1",
+                  isbn: "9788937460777",
+                },
+              });
+
+              assert.equal(res.status, 200);
+              assert.equal(res.json?.ok, true);
+              assert.equal(res.json?.updated, false);
+              assert.equal(res.json?.pageCount, 320);
+              assert.equal(patchCalled, false);
+              assert.equal(externalCalled, false);
+            },
+          );
+        },
+      );
+    },
+  );
+});
+
+test("adminRoute POST /api/admin/books/backfill-page-count 권한 및 배치 보강", async (t) => {
+  const server = await createRouteTestServer((app) => {
+    app.use("/api", adminRoute);
+  });
+
+  t.after(async () => {
+    clearPageCountCache();
+    await server.close();
+  });
+
+  await t.test("일반 유저 호출 시 403 admin_required를 반환한다", async () => {
+    await withEnv(
+      {
+        SUPABASE_URL: "https://mock-supabase.supabase.co",
+        SUPABASE_SERVICE_ROLE_KEY: "mock-service-role-key",
+        ADMIN_EMAILS: "owner@booklog.dev",
+      },
+      async () => {
+        await withMockedFetch(
+          async (url) => {
+            if (url.includes("/auth/v1/user")) {
+              return new Response(
+                JSON.stringify({
+                  id: "regular-user",
+                  email: "reader@booklog.dev",
+                  app_metadata: {},
+                }),
+                {
+                  status: 200,
+                  headers: { "content-type": "application/json" },
+                },
+              );
+            }
+            return new Response(JSON.stringify({}), { status: 404 });
+          },
+          async () => {
+            const res = await server.request(
+              "/api/admin/books/backfill-page-count",
+              {
+                method: "POST",
+                headers: {
+                  Authorization: "Bearer user-backfill-token",
+                },
+                body: { limit: 10 },
+              },
+            );
+            assert.equal(res.status, 403);
+            assert.equal(res.json?.code, "admin_required");
+          },
+        );
+      },
+    );
+  });
+
+  await t.test(
+    "관리자 호출 시 page_count가 null인 도서들을 배치 조회·업데이트한다",
+    async () => {
+      clearPageCountCache();
+      const updatedBooks = [];
+
+      await withEnv(
+        {
+          SUPABASE_URL: "https://mock-supabase.supabase.co",
+          SUPABASE_SERVICE_ROLE_KEY: "mock-service-role-key",
+          ADMIN_EMAILS: "owner@booklog.dev",
+          NL_SEOJI_API_KEY: "test-nl-key",
+        },
+        async () => {
+          await withMockedFetch(
+            async (url, init) => {
+              if (url.includes("/auth/v1/user")) {
+                return new Response(
+                  JSON.stringify({
+                    id: "admin-user",
+                    email: "owner@booklog.dev",
+                    app_metadata: { role: "admin" },
+                  }),
+                  {
+                    status: 200,
+                    headers: { "content-type": "application/json" },
+                  },
+                );
+              }
+              if (
+                url.includes("/rest/v1/books") &&
+                (!init?.method || init.method.toUpperCase() === "GET")
+              ) {
+                return new Response(
+                  JSON.stringify([
+                    {
+                      id: "book-1",
+                      isbn: "9788937460777",
+                      title: "동물농장",
+                      page_count: null,
+                    },
+                    {
+                      id: "book-2",
+                      isbn: "9780000000000",
+                      title: "미확인 도서",
+                      page_count: null,
+                    },
+                  ]),
+                  {
+                    status: 200,
+                    headers: { "content-type": "application/json" },
+                  },
+                );
+              }
+              if (
+                url.includes("/rest/v1/books") &&
+                init?.method?.toUpperCase() === "PATCH"
+              ) {
+                updatedBooks.push({
+                  url,
+                  body: JSON.parse(String(init.body ?? "{}")),
+                });
+                return new Response(null, { status: 204 });
+              }
+              if (url.includes("nl.go.kr/seoji/SearchApi.do")) {
+                if (url.includes("isbn=9788937460777")) {
+                  return new Response(
+                    JSON.stringify({ docs: [{ PAGE: "184쪽" }] }),
+                    {
+                      status: 200,
+                      headers: { "content-type": "application/json" },
+                    },
+                  );
+                }
+                return new Response(JSON.stringify({ docs: [] }), {
+                  status: 200,
+                  headers: { "content-type": "application/json" },
+                });
+              }
+              return new Response(JSON.stringify({}), { status: 404 });
+            },
+            async () => {
+              const res = await server.request(
+                "/api/admin/books/backfill-page-count",
+                {
+                  method: "POST",
+                  headers: {
+                    Authorization: "Bearer admin-backfill-token",
+                  },
+                  body: { limit: 10 },
+                },
+              );
+
+              assert.equal(res.status, 200);
+              assert.equal(res.json?.ok, true);
+              assert.equal(res.json?.processed, 2);
+              assert.equal(res.json?.updated, 1);
+              assert.equal(res.json?.skipped, 1);
+              assert.equal(updatedBooks.length, 1);
+              assert.deepEqual(updatedBooks[0]?.body, { page_count: 184 });
+            },
+          );
+        },
+      );
     },
   );
 });

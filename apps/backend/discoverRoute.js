@@ -6,6 +6,10 @@ import {
 } from "./discoverCacheStore.js";
 import { getSupabaseAdmin } from "./supabaseAdmin.js";
 import { requireAuth } from "./middleware/requireAuth.js";
+import {
+  clearPageCountCache,
+  lookupPageCountByIsbn,
+} from "./pageCountLookup.js";
 
 export const discoverRoute = express.Router();
 
@@ -51,7 +55,11 @@ export function getDiscoverCacheStats() {
 }
 
 export function clearDiscoverCache() {
-  const cleared = listCache.size + genreCache.size + descriptionCache.size;
+  const cleared =
+    listCache.size +
+    genreCache.size +
+    descriptionCache.size +
+    clearPageCountCache();
   listCache.clear();
   genreCache.clear();
   descriptionCache.clear();
@@ -1107,6 +1115,9 @@ discoverRoute.post("/books/enrich", requireAuth, async (req, res) => {
   const userBookId =
     typeof body.userBookId === "string" ? body.userBookId.trim() : "";
   const isbn = typeof body.isbn === "string" ? extractIsbn13(body.isbn) : "";
+  const altIsbns = Array.isArray(body.altIsbns)
+    ? body.altIsbns.filter((v) => typeof v === "string" && v.trim()).slice(0, 5)
+    : [];
 
   if (!userBookId && !isbn) {
     return res.status(400).json({
@@ -1129,18 +1140,15 @@ discoverRoute.post("/books/enrich", requireAuth, async (req, res) => {
   if (kdcCode) updatePayload.kdc_code = kdcCode;
   if (genre) updatePayload.genre = genre;
 
-  if (Object.keys(updatePayload).length === 0) {
-    return res.status(200).json({ ok: true, updated: false });
-  }
-
   try {
     const supabaseAdmin = getSupabaseAdmin();
     let bookId = null;
+    let bookRow = null;
 
     if (userBookId) {
       const { data: userBook, error: lookupError } = await supabaseAdmin
         .from("user_books")
-        .select("book_id")
+        .select("book_id, book:books(id, isbn, page_count)")
         .eq("id", userBookId)
         .eq("user_id", req.user.id)
         .single();
@@ -1163,10 +1171,13 @@ discoverRoute.post("/books/enrich", requireAuth, async (req, res) => {
       }
 
       bookId = userBook?.book_id ?? null;
+      bookRow = Array.isArray(userBook?.book)
+        ? (userBook.book[0] ?? null)
+        : (userBook?.book ?? null);
     } else if (isbn) {
       const { data: userBooks, error: lookupError } = await supabaseAdmin
         .from("user_books")
-        .select("book_id, book:books!inner(id, isbn)")
+        .select("book_id, book:books!inner(id, isbn, page_count)")
         .eq("user_id", req.user.id)
         .ilike("book.isbn", `%${isbn}%`)
         .limit(1);
@@ -1182,7 +1193,11 @@ discoverRoute.post("/books/enrich", requireAuth, async (req, res) => {
         });
       }
 
-      bookId = userBooks?.[0]?.book_id ?? null;
+      const matched = userBooks?.[0] ?? null;
+      bookId = matched?.book_id ?? null;
+      bookRow = Array.isArray(matched?.book)
+        ? (matched.book[0] ?? null)
+        : (matched?.book ?? null);
       if (!bookId) {
         return res.status(404).json({
           code: "not_found",
@@ -1198,13 +1213,67 @@ discoverRoute.post("/books/enrich", requireAuth, async (req, res) => {
       });
     }
 
-    const { error: updateError } = await supabaseAdmin
+    const existingPageCount =
+      typeof bookRow?.page_count === "number" ? bookRow.page_count : null;
+    let pageCountSource = null;
+
+    if (existingPageCount === null || existingPageCount <= 0) {
+      const targetIsbn =
+        isbn || (typeof bookRow?.isbn === "string" ? bookRow.isbn : "");
+      if (targetIsbn || altIsbns.length > 0) {
+        const lookupResult = await lookupPageCountByIsbn(targetIsbn, {
+          altIsbns,
+        });
+        if (lookupResult?.pageCount) {
+          updatePayload.page_count = lookupResult.pageCount;
+          pageCountSource = lookupResult.source;
+        }
+      }
+    }
+
+    if (Object.keys(updatePayload).length === 0) {
+      return res.status(200).json({
+        ok: true,
+        updated: false,
+        bookId,
+        pageCount: existingPageCount,
+      });
+    }
+
+    const hasOnlyPageCount =
+      Object.keys(updatePayload).length === 1 &&
+      Object.prototype.hasOwnProperty.call(updatePayload, "page_count");
+
+    let updateQuery = supabaseAdmin
       .from("books")
       .update(updatePayload)
       .eq("id", bookId);
 
+    if (hasOnlyPageCount) {
+      updateQuery = updateQuery.is("page_count", null);
+    }
+
+    const { error: updateError } = await updateQuery;
+
     if (updateError) {
       if (isMissingColumnError(updateError)) {
+        if (updatePayload.page_count !== undefined) {
+          const { error: pageOnlyError } = await supabaseAdmin
+            .from("books")
+            .update({ page_count: updatePayload.page_count })
+            .eq("id", bookId)
+            .is("page_count", null);
+
+          if (!pageOnlyError) {
+            return res.status(200).json({
+              ok: true,
+              updated: true,
+              bookId,
+              pageCount: updatePayload.page_count,
+              ...(pageCountSource ? { pageCountSource } : {}),
+            });
+          }
+        }
         console.warn(
           "[discoverRoute] POST /books/enrich skipped (columns not ready):",
           updateError.code,
@@ -1229,6 +1298,8 @@ discoverRoute.post("/books/enrich", requireAuth, async (req, res) => {
       ok: true,
       updated: true,
       bookId,
+      pageCount: updatePayload.page_count ?? existingPageCount,
+      ...(pageCountSource ? { pageCountSource } : {}),
     });
   } catch (err) {
     console.error("[discoverRoute] POST /books/enrich unexpected error:", err);

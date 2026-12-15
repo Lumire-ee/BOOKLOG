@@ -1,12 +1,9 @@
 import { createClient } from "@supabase/supabase-js";
 
 let adminClient = null;
+let adminClientKey = "";
 
 export function getSupabaseAdmin() {
-  if (adminClient) {
-    return adminClient;
-  }
-
   const supabaseUrl = process.env.SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
@@ -16,6 +13,12 @@ export function getSupabaseAdmin() {
     );
   }
 
+  const nextKey = `${supabaseUrl}::${serviceKey}`;
+  if (adminClient && adminClientKey === nextKey) {
+    return adminClient;
+  }
+
+  adminClientKey = nextKey;
   adminClient = createClient(supabaseUrl, serviceKey, {
     auth: {
       persistSession: false,

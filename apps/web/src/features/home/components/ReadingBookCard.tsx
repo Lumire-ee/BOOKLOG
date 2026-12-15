@@ -60,6 +60,8 @@ export default function ReadingBookCard({
   const currentPage = item.current_page ?? 0;
   const hasPageInfo =
     item.current_page !== null && totalPageCount !== null && totalPageCount > 0;
+  const hasCurrentPageOnly =
+    !hasPageInfo && item.current_page !== null && item.current_page > 0;
   const progressValue = calculateProgressValue(
     item.current_page,
     totalPageCount,
@@ -176,6 +178,13 @@ export default function ReadingBookCard({
                     />
                   </svg>
                 </span>
+              </div>
+            </div>
+          ) : hasCurrentPageOnly ? (
+            <div className="border-border-hover shrink-0 border-t border-dashed pt-2 sm:mt-auto">
+              <div className="typo-label-sm text-text-secondary flex items-center justify-between gap-2 tabular-nums">
+                <span>{currentPage}p 읽음</span>
+                <span className="text-text-tertiary">총 페이지 미입력</span>
               </div>
             </div>
           ) : null}
