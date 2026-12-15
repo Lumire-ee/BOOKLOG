@@ -10,6 +10,7 @@ import {
 import { clearSearchCache, getSearchCacheStats } from "./bookSearchRoute.js";
 import { clearDiscoverCache, getDiscoverCacheStats } from "./discoverRoute.js";
 import { clearNearbyCache, getNearbyCacheStats } from "./nearbyLibraryRoute.js";
+import { lookupPageCountByIsbn } from "./pageCountLookup.js";
 
 export const adminRoute = express.Router();
 
@@ -826,4 +827,123 @@ adminRoute.get("/admin/logs", (req, res) => {
 adminRoute.get("/admin/metrics", (req, res) => {
   const windowMinutes = parseLimit(req.query.windowMinutes, 30, 60);
   return res.json(getApiMetricsSnapshot(windowMinutes));
+});
+
+// 10. POST /api/admin/books/backfill-page-count
+adminRoute.post("/admin/books/backfill-page-count", async (req, res) => {
+  const limit = parseLimit(req.body?.limit, 20, 30);
+
+  try {
+    const supabaseAdmin = getSupabaseAdmin();
+    const { data: candidates, error: fetchError } = await supabaseAdmin
+      .from("books")
+      .select("id, isbn, title, page_count")
+      .is("page_count", null)
+      .not("isbn", "is", null)
+      .order("created_at", { ascending: false })
+      .limit(limit);
+
+    if (fetchError) {
+      console.error(
+        "[adminRoute] backfill-page-count fetch error:",
+        fetchError,
+      );
+      return res.status(502).json({
+        code: "backfill_fetch_failed",
+        error: "페이지가 누락된 도서 목록을 불러오지 못했습니다.",
+      });
+    }
+
+    const books = Array.isArray(candidates) ? candidates : [];
+    let updated = 0;
+    let skipped = 0;
+    const details = [];
+
+    for (const book of books) {
+      const rawIsbn = typeof book.isbn === "string" ? book.isbn.trim() : "";
+      if (!rawIsbn) {
+        skipped += 1;
+        details.push({
+          bookId: book.id,
+          title: book.title ?? "",
+          isbn: book.isbn ?? null,
+          pageCount: null,
+          source: null,
+        });
+        continue;
+      }
+
+      const found = await lookupPageCountByIsbn(rawIsbn);
+      if (!found?.pageCount) {
+        skipped += 1;
+        details.push({
+          bookId: book.id,
+          title: book.title ?? "",
+          isbn: rawIsbn,
+          pageCount: null,
+          source: null,
+        });
+        continue;
+      }
+
+      const { error: updateError } = await supabaseAdmin
+        .from("books")
+        .update({ page_count: found.pageCount })
+        .eq("id", book.id)
+        .is("page_count", null);
+
+      if (updateError) {
+        console.warn(
+          `[adminRoute] backfill-page-count update failed for ${book.id}:`,
+          updateError,
+        );
+        skipped += 1;
+        details.push({
+          bookId: book.id,
+          title: book.title ?? "",
+          isbn: rawIsbn,
+          pageCount: null,
+          source: null,
+        });
+        continue;
+      }
+
+      updated += 1;
+      details.push({
+        bookId: book.id,
+        title: book.title ?? "",
+        isbn: rawIsbn,
+        pageCount: found.pageCount,
+        source: found.source,
+      });
+    }
+
+    recordAuditLog({
+      actorEmail: req.user?.email,
+      action: "book_backfill_page_count",
+      target: "books",
+      detail: {
+        processed: books.length,
+        updated,
+        skipped,
+      },
+    });
+
+    return res.json({
+      ok: true,
+      processed: books.length,
+      updated,
+      skipped,
+      details,
+    });
+  } catch (err) {
+    console.error(
+      "[adminRoute] POST /admin/books/backfill-page-count unexpected error:",
+      err,
+    );
+    return res.status(500).json({
+      code: "backfill_error",
+      error: "누락 페이지 자동 채우기 중 오류가 발생했습니다.",
+    });
+  }
 });

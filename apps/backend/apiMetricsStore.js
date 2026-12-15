@@ -38,6 +38,18 @@ const PROVIDER_META = {
     label: "표지 이미지 CDN",
     dailyLimitHint: null,
   },
+  nl_seoji: {
+    label: "국립중앙도서관 ISBN",
+    dailyLimitHint: null,
+  },
+  google_books: {
+    label: "Google Books",
+    dailyLimitHint: 1000,
+  },
+  open_library: {
+    label: "Open Library",
+    dailyLimitHint: null,
+  },
 };
 
 /** @type {Map<string, {

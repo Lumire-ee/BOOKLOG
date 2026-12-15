@@ -20,7 +20,16 @@ export function useToast() {
     const { duration = 4000, onOpenDetail } = options;
 
     try {
-      const { userBookId, isNew } = await registerBook(book);
+      const { userBookId, isNew } = await registerBook(book, {
+        onMetadataEnriched: (enriched) => {
+          if (enriched.updated) {
+            void queryClient.invalidateQueries({ queryKey: ["userBooks"] });
+            void queryClient.invalidateQueries({
+              queryKey: ["userBookDetail", userBookId],
+            });
+          }
+        },
+      });
 
       if (isNew) {
         await Promise.all([

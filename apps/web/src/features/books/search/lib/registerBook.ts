@@ -8,22 +8,35 @@ export type AddBookToUserResult = {
   isNew: boolean;
 };
 
+export type BookEnrichResult = {
+  updated: boolean;
+  pageCount?: number | null;
+};
+
+export type RegisterBookOptions = {
+  onMetadataEnriched?: (result: BookEnrichResult) => void;
+};
+
 async function enrichBookMetadataInBackground(
   userBookId: string,
   book: SearchBook,
+  onMetadataEnriched?: (result: BookEnrichResult) => void,
 ): Promise<void> {
   const description = book.description?.trim() || undefined;
   const kdcCode = book.kdcCode?.trim() || undefined;
   const genre = book.genre?.trim() || undefined;
+  const needsPageCount =
+    !(book.pageCount && book.pageCount > 0) &&
+    Boolean(book.isbn?.trim() || book.altIsbns?.length);
 
-  if (!description && !kdcCode && !genre) return;
+  if (!description && !kdcCode && !genre && !needsPageCount) return;
 
   try {
     const { data: sessionData } = await supabase.auth.getSession();
     const accessToken = sessionData.session?.access_token;
     if (!accessToken) return;
 
-    await fetch(`${API_BASE_URL}/api/books/enrich`, {
+    const response = await fetch(`${API_BASE_URL}/api/books/enrich`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -32,11 +45,29 @@ async function enrichBookMetadataInBackground(
       body: JSON.stringify({
         userBookId,
         isbn: book.isbn,
+        altIsbns: book.altIsbns,
         description,
         kdcCode,
         genre,
       }),
     });
+
+    if (!response.ok) return;
+
+    const payload = (await response.json().catch(() => null)) as {
+      updated?: unknown;
+      pageCount?: unknown;
+    } | null;
+
+    const pageCount =
+      typeof payload?.pageCount === "number" ? payload.pageCount : null;
+
+    if (payload?.updated === true || pageCount !== null) {
+      onMetadataEnriched?.({
+        updated: Boolean(payload?.updated),
+        pageCount,
+      });
+    }
   } catch {
     // 메타데이터 보강 실패는 책 등록 흐름에 영향을 주지 않도록 무시
   }
@@ -44,6 +75,7 @@ async function enrichBookMetadataInBackground(
 
 export async function registerBookForAuthenticatedUser(
   book: SearchBook,
+  options?: RegisterBookOptions,
 ): Promise<AddBookToUserResult> {
   const { data: userData, error: userError } = await supabase.auth.getUser();
   if (userError || !userData.user) {
@@ -71,18 +103,23 @@ export async function registerBookForAuthenticatedUser(
     throw new Error("userBookId가 없습니다.");
   }
 
-  void enrichBookMetadataInBackground(result.userBookId, book);
+  void enrichBookMetadataInBackground(
+    result.userBookId,
+    book,
+    options?.onMetadataEnriched,
+  );
 
   return result;
 }
 
 export async function registerBook(
   book: SearchBook,
+  options?: RegisterBookOptions,
 ): Promise<AddBookToUserResult> {
   const { data: sessionData } = await supabase.auth.getSession();
   if (!sessionData.session?.user) {
     return addGuestBook(book);
   }
 
-  return registerBookForAuthenticatedUser(book);
+  return registerBookForAuthenticatedUser(book, options);
 }

@@ -117,6 +117,20 @@ export type AdminSyncThumbResponse = {
   thumbnail: string | null;
 };
 
+export type AdminBackfillPageCountResponse = {
+  ok: boolean;
+  processed: number;
+  updated: number;
+  skipped: number;
+  details: Array<{
+    bookId: string;
+    title: string;
+    isbn: string | null;
+    pageCount: number | null;
+    source: string | null;
+  }>;
+};
+
 export type AdminUserItem = {
   id: string;
   email: string | null;
@@ -342,6 +356,22 @@ export function syncAdminBookThumbnail(
     `/api/admin/books/${encodeURIComponent(bookId)}/sync-thumb`,
     { method: "POST" },
     "Sync admin book thumbnail",
+  );
+}
+
+export function backfillAdminBookPageCounts(
+  limit = 20,
+): Promise<AdminBackfillPageCountResponse> {
+  return adminFetchJson<AdminBackfillPageCountResponse>(
+    "/api/admin/books/backfill-page-count",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ limit }),
+    },
+    "Backfill admin book page counts",
   );
 }
 

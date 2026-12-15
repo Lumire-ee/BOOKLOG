@@ -28,6 +28,8 @@ export default function BookDetailPageSection({
   onPageCountTextChange,
   onPageCountBlur,
 }: Props) {
+  const showPageCountHint = pageCountText.trim() === "" && !pageCountError;
+
   return (
     <>
       <BookDetailFormRow>
@@ -76,7 +78,13 @@ export default function BookDetailPageSection({
             value={pageCountText}
             placeholder="비어 있음"
             aria-invalid={Boolean(pageCountError)}
-            aria-describedby={pageCountError ? "page-count-error" : undefined}
+            aria-describedby={
+              pageCountError
+                ? "page-count-error"
+                : showPageCountHint
+                  ? "page-count-hint"
+                  : undefined
+            }
             onChange={(e) => onPageCountTextChange(e.target.value)}
             onBlur={(e) => onPageCountBlur(e.target.value)}
           />
@@ -91,6 +99,16 @@ export default function BookDetailPageSection({
             className="typo-label-sm text-status-danger px-1"
           >
             {pageCountError}
+          </p>
+        </BookDetailFormRow>
+      ) : showPageCountHint ? (
+        <BookDetailFormRow className="mt-1">
+          <div aria-hidden />
+          <p
+            id="page-count-hint"
+            className="typo-caption text-text-tertiary px-1"
+          >
+            총 페이지 정보가 비어 있습니다. 직접 입력하면 진행률이 계산됩니다.
           </p>
         </BookDetailFormRow>
       ) : null}

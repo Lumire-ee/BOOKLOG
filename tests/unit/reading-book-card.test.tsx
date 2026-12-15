@@ -74,4 +74,24 @@ describe("ReadingBookCard 상단 탑승 스트립", () => {
     const stripRight = screen.getByText("BOARDING").nextElementSibling;
     expect(stripRight?.querySelector("svg")).not.toBeNull();
   });
+
+  it("총 페이지가 비어 있고 읽은 페이지가 있으면 경량 진행 문구만 표시한다", () => {
+    const baseItem = makeReadingItem("2026-12-15");
+    const itemWithoutTotal: UserBookWithInfo = {
+      ...baseItem,
+      page_count_override: null,
+      book: {
+        ...baseItem.book,
+        page_count: null,
+      },
+    };
+
+    render(<ReadingBookCard item={itemWithoutTotal} {...BASE_PROPS} />);
+
+    expect(screen.getByText("120p 읽음")).toBeInTheDocument();
+    expect(screen.getByText("총 페이지 미입력")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("progressbar", { name: /독서 진행도/ }),
+    ).toBeNull();
+  });
 });
