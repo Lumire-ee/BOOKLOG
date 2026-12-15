@@ -145,7 +145,7 @@ function BookListRowContent({
       {right ? (
         <div
           className={cn(
-            "ml-auto flex shrink-0 flex-col items-end",
+            "relative z-20 ml-auto flex shrink-0 flex-col items-end",
             hasTopRight
               ? "mr-9 transition-[margin] duration-150 ease-out [@media(hover:hover)]:mr-0 [@media(hover:hover)]:group-focus-within:mr-10 [@media(hover:hover)]:group-hover:mr-10"
               : "",

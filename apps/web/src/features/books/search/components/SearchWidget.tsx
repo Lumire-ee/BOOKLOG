@@ -254,6 +254,9 @@ export default function SearchWidget({
             <SearchDropdownSkeleton rows={PAGE_SIZE} />
           ) : hasResults ? (
             <>
+              <span className="sr-only" role="status" aria-live="polite">
+                검색 결과 {books.length}건
+              </span>
               {/* Left / List, Pagination */}
               <div
                 className={`flex w-full min-w-0 flex-col transition-opacity md:w-[55%] ${

@@ -107,6 +107,7 @@ export default function HomePage() {
         />
       }
     >
+      <h1 className="sr-only">나의 독서 및 서재</h1>
       <section className="hidden w-full items-center justify-center sm:flex">
         <SearchWidget onRegister={handleRegister} />
       </section>

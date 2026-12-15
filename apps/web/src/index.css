@@ -26,6 +26,29 @@
     text-rendering: optimizeLegibility;
   }
 
+  @media (max-width: 639px) {
+    html {
+      scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+    }
+  }
+
+  @media (forced-colors: active) {
+    :where(
+      a,
+      button,
+      input,
+      select,
+      textarea,
+      [role="button"],
+      [role="tab"],
+      [role="switch"],
+      [tabindex]
+    ):focus-visible {
+      outline: 2px solid CanvasText !important;
+      outline-offset: 2px !important;
+    }
+  }
+
   button,
   a,
   [role="button"],
@@ -129,7 +152,7 @@
   --color-label-primary: #1c1c1c;
   --color-label-primary-hover: #2f2e2c;
   --color-label-secondary: #5f5f5d;
-  --color-label-tertiary: rgba(28, 28, 28, 0.56);
+  --color-label-tertiary: rgba(28, 28, 28, 0.68);
   --color-label-quaternary: rgba(28, 28, 28, 0.1);
 
   /* Accent Colors (Light) */
@@ -139,6 +162,7 @@
   --color-accent-yellow: #ffcc00;
   --color-accent-green: #34c759;
   --color-accent-indigo: #8880ea;
+  --color-accent-indigo-text: #4f46c5;
 
   --color-bg-base: var(--color-cream);
   --color-bg-surface: var(--color-off-white);
@@ -207,7 +231,7 @@
   --color-label-primary: #f2efe8;
   --color-label-primary-hover: #fcfbf8;
   --color-label-secondary: #a9a59d;
-  --color-label-tertiary: #85827b;
+  --color-label-tertiary: #9b978f;
   --color-label-quaternary: rgba(247, 244, 237, 0.12);
 
   /* Accent Colors (Dark) */
@@ -217,6 +241,7 @@
   --color-accent-yellow: #ffd600;
   --color-accent-green: #35d158;
   --color-accent-indigo: #606ac0;
+  --color-accent-indigo-text: #a5abff;
 
   --color-bg-base: #1a1917;
   --color-bg-surface: #22211f;

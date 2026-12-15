@@ -77,10 +77,10 @@ export default function HomeHeader({
         <div className="flex items-center">
           <Link
             to="/home"
-            aria-label="BookLog 홈"
             className="focus-visible:ring-ring/50 inline-flex shrink-0 items-center rounded-md outline-none focus-visible:ring-2"
           >
             <BookLogLogo className="h-6 sm:h-7" />
+            <span className="sr-only">BookLog 홈</span>
           </Link>
 
           <nav

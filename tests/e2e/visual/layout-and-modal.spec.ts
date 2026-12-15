@@ -50,8 +50,12 @@ test.describe("시각적 회귀 테스트 — 빈 초기 화면 스냅샷 · 모
 
       // 초기 빈 홈 화면
       await page.goto("/home");
-      await expect(page.getByText("나의 독서")).toBeVisible();
-      await expect(page.getByText("나의 서재")).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: "나의 독서", exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: "나의 서재", exact: true }),
+      ).toBeVisible();
       await expect(page.getByText("읽고 있는 책이 없습니다.")).toBeVisible();
       await expect(
         page.getByText("읽을 책 / 다 읽은 책이 없습니다."),

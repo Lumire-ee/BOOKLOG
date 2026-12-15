@@ -60,6 +60,7 @@ export default function MobileBottomNav() {
     <div
       data-slot="mobile-bottom-nav"
       aria-hidden={isHiddenByEditMode || undefined}
+      inert={isHiddenByEditMode ? true : undefined}
       className={cn(
         "pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))] transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:hidden",
         isHiddenByEditMode && "translate-y-24 opacity-0",
@@ -105,7 +106,7 @@ export default function MobileBottomNav() {
                 className={cn(
                   "focus-visible:ring-ring/50 relative z-10 flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-full px-2 py-1.5 text-[11px] font-semibold transition-colors duration-200 outline-none focus-visible:ring-2",
                   isActiveVisual
-                    ? "text-accent-indigo"
+                    ? "text-accent-indigo-text"
                     : "text-text-tertiary hover:text-text-primary",
                 )}
               >

@@ -38,7 +38,9 @@ export default function UserLayout({
         </header>
 
         {/* Form/Card */}
-        <main>{children}</main>
+        <main id="main-content" tabIndex={-1} className="focus:outline-none">
+          {children}
+        </main>
 
         {/* Footer */}
         {footer && <footer className="w-full max-w-sm">{footer}</footer>}

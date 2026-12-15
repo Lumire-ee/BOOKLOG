@@ -43,7 +43,7 @@ export default function BookDetailRatingSection({
               type="button"
               variant="iconGhost"
               size="icon-sm"
-              className="size-9 sm:size-8"
+              className="size-10 sm:size-9"
               aria-label={`${value}점`}
               aria-pressed={rating === value}
               onClick={() => onRatingToggle(value)}

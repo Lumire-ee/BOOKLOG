@@ -2,12 +2,14 @@ import { Button } from "@/components/ui/button";
 import { Check, Slash } from "lucide-react";
 
 type ReadingQuickActionsProps = {
+  bookTitle: string;
   disabled: boolean;
   onComplete: () => void;
   onQuit: () => void;
 };
 
 export default function ReadingQuickActions({
+  bookTitle,
   disabled,
   onComplete,
   onQuit,
@@ -26,8 +28,9 @@ export default function ReadingQuickActions({
           onComplete();
         }}
       >
-        <Check className="size-3.5" />
+        <Check className="size-3.5" aria-hidden="true" />
         완독
+        <span className="sr-only"> ({bookTitle})</span>
       </Button>
 
       <Button
@@ -42,8 +45,9 @@ export default function ReadingQuickActions({
           onQuit();
         }}
       >
-        <Slash className="size-3.5" />
+        <Slash className="size-3.5" aria-hidden="true" />
         중단
+        <span className="sr-only"> ({bookTitle})</span>
       </Button>
     </div>
   );

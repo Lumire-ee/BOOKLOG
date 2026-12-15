@@ -8,13 +8,13 @@ export default function AppFooter() {
         <div className="typo-body-sm flex gap-6">
           <Link
             to="/privacy-policy"
-            className="hover:text-text-primary underline-offset-4 transition-colors hover:underline"
+            className="hover:text-text-primary inline-flex min-h-7 items-center py-1 underline-offset-4 transition-colors hover:underline"
           >
             개인정보 처리방침
           </Link>
           <a
             href={`mailto:${CONTACT_EMAIL}`}
-            className="hover:text-text-primary underline-offset-4 transition-colors hover:underline"
+            className="hover:text-text-primary inline-flex min-h-7 items-center py-1 underline-offset-4 transition-colors hover:underline"
           >
             문의하기
           </a>

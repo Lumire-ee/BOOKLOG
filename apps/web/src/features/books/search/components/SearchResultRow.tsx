@@ -29,6 +29,7 @@ export default function SearchResultRow({
         book.publisher ? `${book.author} · ${book.publisher}` : book.author
       }
       onHover={onHover}
+      onClick={onHover}
       className={
         isActive
           ? "bg-bg-surface-active ring-accent-indigo/35 rounded-lg ring-1"
@@ -40,7 +41,10 @@ export default function SearchResultRow({
           variant="iconGhost"
           size="sm"
           aria-label={`${book.title} 추가`}
-          onClick={onSelect}
+          onClick={(event) => {
+            event.stopPropagation();
+            onSelect();
+          }}
         >
           {/* TODO(Optional): Row에 이벤트 추가 시, 이벤트 버블링 방지 필요 */}
           {/* TODO: shadcn tooltip 추가, border 추가 */}

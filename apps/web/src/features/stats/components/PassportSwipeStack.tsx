@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import type { MouseEvent, ReactNode } from "react";
+import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
 import {
+  animate,
   AnimatePresence,
   motion,
   useIsPresent,
@@ -34,6 +35,7 @@ type TransitionState = {
   pendingTarget: number | null;
   pendingMeta: TransitionMeta | null;
   exitingKey: string | null;
+  recentlyExitedKey: string | null;
 };
 
 export type PassportSwipeStackProps<T> = {
@@ -77,21 +79,48 @@ function SwipeFrontCard({
   const localX = useMotionValue(0);
   const localY = useMotionValue(0);
   const didDragRef = useRef(false);
+  const lastDragEndAtRef = useRef(0);
+  const swipingOutRef = useRef(false);
+  const snapBackControlsRef = useRef<Array<ReturnType<typeof animate>>>([]);
+
+  function stopSnapBack() {
+    for (const control of snapBackControlsRef.current) {
+      control.stop();
+    }
+    snapBackControlsRef.current = [];
+  }
+
+  useEffect(() => {
+    return () => {
+      stopSnapBack();
+    };
+  }, []);
 
   useMotionValueEvent(localX, "change", (latest) => {
-    if (isPresent) {
+    if (isPresent && !swipingOutRef.current) {
       dragX.set(latest);
     }
   });
 
   useMotionValueEvent(localY, "change", (latest) => {
-    if (isPresent) {
+    if (isPresent && !swipingOutRef.current) {
       dragY.set(latest);
     }
   });
 
   function handleDragStart() {
-    didDragRef.current = true;
+    stopSnapBack();
+    swipingOutRef.current = false;
+    didDragRef.current = false;
+  }
+
+  function handleDrag(
+    _event: globalThis.MouseEvent | TouchEvent | PointerEvent,
+    info: PanInfo,
+  ) {
+    if (!didDragRef.current && Math.hypot(info.offset.x, info.offset.y) > 6) {
+      didDragRef.current = true;
+    }
   }
 
   function handleDragEnd(
@@ -99,17 +128,26 @@ function SwipeFrontCard({
     info: PanInfo,
   ) {
     const { offset, velocity } = info;
+    if (didDragRef.current || Math.hypot(offset.x, offset.y) > 6) {
+      lastDragEndAtRef.current = performance.now();
+    }
+
+    let triggeredSwipe = false;
 
     if (axisMode === "x") {
       if (
         canNext &&
         (offset.x < -48 || (velocity.x < -320 && offset.x < -16))
       ) {
+        triggeredSwipe = true;
+        swipingOutRef.current = true;
         onSwipe("next", "x");
       } else if (
         canPrev &&
         (offset.x > 48 || (velocity.x > 320 && offset.x > 16))
       ) {
+        triggeredSwipe = true;
+        swipingOutRef.current = true;
         onSwipe("prev", "x");
       }
     } else if (Math.abs(offset.x) >= Math.abs(offset.y)) {
@@ -117,23 +155,47 @@ function SwipeFrontCard({
         canNext &&
         (offset.x < -48 || (velocity.x < -320 && offset.x < -16))
       ) {
+        triggeredSwipe = true;
+        swipingOutRef.current = true;
         onSwipe("next", "x");
       } else if (
         canPrev &&
         (offset.x > 48 || (velocity.x > 320 && offset.x > 16))
       ) {
+        triggeredSwipe = true;
+        swipingOutRef.current = true;
         onSwipe("prev", "x");
       }
     } else if (
       canNext &&
-      (offset.y > 44 || (velocity.y > 300 && offset.y > 16))
+      (offset.y < -44 || (velocity.y < -300 && offset.y < -16))
     ) {
+      triggeredSwipe = true;
+      swipingOutRef.current = true;
       onSwipe("next", "y");
     } else if (
       canPrev &&
-      (offset.y < -44 || (velocity.y < -300 && offset.y < -16))
+      (offset.y > 44 || (velocity.y > 300 && offset.y > 16))
     ) {
+      triggeredSwipe = true;
+      swipingOutRef.current = true;
       onSwipe("prev", "y");
+    }
+
+    if (!triggeredSwipe) {
+      stopSnapBack();
+      const spring = {
+        type: "spring" as const,
+        stiffness: 420,
+        damping: 42,
+      };
+      const controls: Array<ReturnType<typeof animate>> = [
+        animate(localX, 0, spring),
+      ];
+      if (axisMode === "both" || localY.get() !== 0) {
+        controls.push(animate(localY, 0, spring));
+      }
+      snapBackControlsRef.current = controls;
     }
 
     requestAnimationFrame(() => {
@@ -142,11 +204,29 @@ function SwipeFrontCard({
   }
 
   function handleClickCapture(event: MouseEvent<HTMLDivElement>) {
-    if (!didDragRef.current) return;
+    if (
+      !didDragRef.current &&
+      performance.now() - lastDragEndAtRef.current >= 250
+    ) {
+      return;
+    }
     event.preventDefault();
     event.stopPropagation();
     didDragRef.current = false;
   }
+
+  const dragConstraints =
+    axisMode === "x"
+      ? {
+          ...(canNext ? {} : { left: 0 }),
+          ...(canPrev ? {} : { right: 0 }),
+          top: 0,
+          bottom: 0,
+        }
+      : {
+          ...(canNext ? {} : { left: 0, top: 0 }),
+          ...(canPrev ? {} : { right: 0, bottom: 0 }),
+        };
 
   return (
     <motion.div
@@ -157,12 +237,12 @@ function SwipeFrontCard({
       exit="exit"
       drag={isPresent ? (axisMode === "x" ? "x" : true) : false}
       dragDirectionLock={axisMode === "both"}
-      dragConstraints={{ left: 0, right: 0, top: 0, bottom: 0 }}
+      dragConstraints={dragConstraints}
       dragElastic={
         axisMode === "x"
           ? {
-              left: canNext ? 0.85 : 0.18,
-              right: canPrev ? 0.85 : 0.18,
+              left: canNext ? 0.9 : 0.18,
+              right: canPrev ? 0.9 : 0.18,
               top: 0,
               bottom: 0,
             }
@@ -170,6 +250,7 @@ function SwipeFrontCard({
       }
       dragMomentum={false}
       onDragStart={handleDragStart}
+      onDrag={handleDrag}
       onDragEnd={handleDragEnd}
       onClickCapture={handleClickCapture}
       style={{ x: localX, y: localY }}
@@ -210,6 +291,7 @@ export default function PassportSwipeStack<T>({
       pendingTarget: null,
       pendingMeta: null,
       exitingKey: null,
+      recentlyExitedKey: null,
     }),
   );
 
@@ -234,6 +316,7 @@ export default function PassportSwipeStack<T>({
       pendingTarget: null,
       pendingMeta: null,
       exitingKey: activeExitingKey,
+      recentlyExitedKey: null,
     });
   }
 
@@ -245,14 +328,14 @@ export default function PassportSwipeStack<T>({
   const dragNextProgress = useTransform([dragX, dragY], (values: number[]) => {
     const x = values[0] ?? 0;
     const y = values[1] ?? 0;
-    const raw = axisMode === "x" ? Math.max(0, -x) : Math.max(0, -x, y);
+    const raw = axisMode === "x" ? Math.max(0, -x) : Math.max(0, -x, -y);
     return Math.min(1, raw / 120);
   });
 
   const dragPrevProgress = useTransform([dragX, dragY], (values: number[]) => {
     const x = values[0] ?? 0;
     const y = values[1] ?? 0;
-    const raw = axisMode === "x" ? Math.max(0, x) : Math.max(0, x, -y);
+    const raw = axisMode === "x" ? Math.max(0, x) : Math.max(0, x, y);
     return Math.min(1, raw / 120);
   });
 
@@ -354,6 +437,16 @@ export default function PassportSwipeStack<T>({
   const hideBack1 = back1Key !== null && back1Key === activeExitingKey;
   const hideBack2 = back2Key !== null && back2Key === activeExitingKey;
   const hidePrevPreview = prevKey !== null && prevKey === activeExitingKey;
+  const revealBack1FromExit =
+    !prefersReducedMotion &&
+    !hideBack1 &&
+    back1Key !== null &&
+    back1Key === transitionState.recentlyExitedKey;
+  const revealBack2FromExit =
+    !prefersReducedMotion &&
+    !hideBack2 &&
+    back2Key !== null &&
+    back2Key === transitionState.recentlyExitedKey;
 
   const cardVariants: Variants = {
     enter: (meta: TransitionMeta) => {
@@ -401,19 +494,21 @@ export default function PassportSwipeStack<T>({
               opacity: 0,
               zIndex: 40,
               transition: {
-                duration: 0.22,
-                ease: [0.32, 0.72, 0, 1],
+                duration: 0.18,
+                ease: [0.22, 1, 0.36, 1],
+                opacity: { duration: 0.16, ease: "easeOut" },
                 zIndex: { duration: 0 },
               },
             }
           : {
               x: 0,
-              y: meta.exitDistance,
+              y: -meta.exitDistance,
               opacity: 0,
               zIndex: 40,
               transition: {
-                duration: 0.22,
-                ease: [0.32, 0.72, 0, 1],
+                duration: 0.18,
+                ease: [0.22, 1, 0.36, 1],
+                opacity: { duration: 0.16, ease: "easeOut" },
                 zIndex: { duration: 0 },
               },
             };
@@ -426,19 +521,21 @@ export default function PassportSwipeStack<T>({
               opacity: 0,
               zIndex: 40,
               transition: {
-                duration: 0.22,
-                ease: [0.32, 0.72, 0, 1],
+                duration: 0.18,
+                ease: [0.22, 1, 0.36, 1],
+                opacity: { duration: 0.16, ease: "easeOut" },
                 zIndex: { duration: 0 },
               },
             }
           : {
               x: 0,
-              y: -meta.exitDistance,
+              y: meta.exitDistance,
               opacity: 0,
               zIndex: 40,
               transition: {
-                duration: 0.22,
-                ease: [0.32, 0.72, 0, 1],
+                duration: 0.18,
+                ease: [0.22, 1, 0.36, 1],
+                opacity: { duration: 0.16, ease: "easeOut" },
                 zIndex: { duration: 0 },
               },
             };
@@ -505,14 +602,38 @@ export default function PassportSwipeStack<T>({
       pendingTarget: nextIndex,
       pendingMeta: meta,
       exitingKey,
+      recentlyExitedKey: null,
     }));
     onChangeIndex(nextIndex);
   }
 
   function handleExitComplete() {
     setTransitionState((prev) =>
-      prev.exitingKey !== null ? { ...prev, exitingKey: null } : prev,
+      prev.exitingKey !== null
+        ? { ...prev, exitingKey: null, recentlyExitedKey: prev.exitingKey }
+        : prev,
     );
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (items.length <= 1) return;
+    if (event.key === "ArrowRight") {
+      if (!canNext) return;
+      event.preventDefault();
+      handleSwipe("next", "x");
+    } else if (axisMode === "both" && event.key === "ArrowDown") {
+      if (!canNext) return;
+      event.preventDefault();
+      handleSwipe("next", "y");
+    } else if (event.key === "ArrowLeft") {
+      if (!canPrev) return;
+      event.preventDefault();
+      handleSwipe("prev", "x");
+    } else if (axisMode === "both" && event.key === "ArrowUp") {
+      if (!canPrev) return;
+      event.preventDefault();
+      handleSwipe("prev", "y");
+    }
   }
 
   const containerOverflowClass =
@@ -523,12 +644,20 @@ export default function PassportSwipeStack<T>({
   return (
     <div
       ref={containerRef}
+      role="region"
+      aria-roledescription="carousel"
+      aria-label="카드 스택 (좌우 방향키로 이동 가능)"
+      tabIndex={items.length > 1 ? 0 : undefined}
+      onKeyDown={handleKeyDown}
       className={
         className
-          ? `${containerOverflowClass} ${className}`
-          : containerOverflowClass
+          ? `focus-visible:ring-ring/50 rounded-xl outline-none focus-visible:ring-2 ${containerOverflowClass} ${className}`
+          : `focus-visible:ring-ring/50 rounded-xl outline-none focus-visible:ring-2 ${containerOverflowClass}`
       }
     >
+      <span className="sr-only" aria-live="polite" aria-atomic="true">
+        {items.length > 1 ? `${safeIndex + 1} / ${items.length}` : ""}
+      </span>
       {back2Index !== null && !hideBack2 ? (
         <motion.div
           key={`back-2-${back2Key}`}
@@ -540,10 +669,18 @@ export default function PassportSwipeStack<T>({
           }
           className="pointer-events-none absolute inset-x-0 top-0 z-10"
         >
-          {renderCard(items[back2Index], {
-            isBackground: true,
-            index: back2Index,
-          })}
+          <motion.div
+            initial={
+              revealBack2FromExit ? { opacity: 0, scale: 0.96, y: 4 } : false
+            }
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ duration: 0.18, ease: "easeOut" }}
+          >
+            {renderCard(items[back2Index], {
+              isBackground: true,
+              index: back2Index,
+            })}
+          </motion.div>
         </motion.div>
       ) : null}
 
@@ -564,10 +701,18 @@ export default function PassportSwipeStack<T>({
           }
           className="pointer-events-none absolute inset-x-0 top-0 z-20"
         >
-          {renderCard(items[back1Index], {
-            isBackground: true,
-            index: back1Index,
-          })}
+          <motion.div
+            initial={
+              revealBack1FromExit ? { opacity: 0, scale: 0.96, y: 4 } : false
+            }
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ duration: 0.18, ease: "easeOut" }}
+          >
+            {renderCard(items[back1Index], {
+              isBackground: true,
+              index: back1Index,
+            })}
+          </motion.div>
         </motion.div>
       ) : null}
 

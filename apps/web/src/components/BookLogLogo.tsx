@@ -13,13 +13,13 @@ export default function BookLogLogo({ className }: BookLogLogoProps) {
       viewBox="0 0 198 46"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      role="img"
-      aria-label="BookLog"
+      aria-hidden="true"
       className={cn("h-7 w-auto shrink-0 select-none", className)}
     >
       <text
         x="2"
         y="36"
+        aria-hidden="true"
         className="fill-accent-indigo"
         fontSize="34"
         fontWeight="800"
@@ -61,6 +61,7 @@ export default function BookLogLogo({ className }: BookLogLogoProps) {
       <text
         x="75"
         y="36"
+        aria-hidden="true"
         className="fill-accent-indigo"
         fontSize="34"
         fontWeight="800"
@@ -71,6 +72,7 @@ export default function BookLogLogo({ className }: BookLogLogoProps) {
       <text
         x="98"
         y="36"
+        aria-hidden="true"
         className="fill-accent-indigo"
         fontSize="34"
         fontWeight="800"

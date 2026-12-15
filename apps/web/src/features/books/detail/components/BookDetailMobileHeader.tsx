@@ -34,7 +34,7 @@ export default function BookDetailMobileHeader({
           size="icon-lg"
           onClick={onBack}
           aria-label="뒤로 가기"
-          className="size-10 rounded-full"
+          className="size-11 rounded-full"
         >
           <ChevronLeft
             className="text-text-primary size-6"
@@ -56,7 +56,7 @@ export default function BookDetailMobileHeader({
           aria-label="도서 삭제"
           title="도서 삭제"
           data-slot="dialog-delete-mobile"
-          className="text-text-secondary hover:bg-bg-surface-hover hover:text-accent-red size-10 rounded-full transition-colors"
+          className="text-text-secondary hover:bg-bg-surface-hover hover:text-accent-red size-11 rounded-full transition-colors"
         >
           <Trash2 className="size-4" aria-hidden="true" />
         </Button>

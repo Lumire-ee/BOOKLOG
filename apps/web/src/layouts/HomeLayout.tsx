@@ -25,7 +25,11 @@ export default function HomeLayout({ header, children }: HomeLayoutProps) {
       >
         <div className="flex min-w-0 flex-1 flex-col gap-6 sm:gap-10">
           {header}
-          <main className="min-w-0 flex-1 space-y-6 sm:space-y-12">
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className="min-w-0 flex-1 space-y-6 focus:outline-none sm:space-y-12"
+          >
             {children}
           </main>
         </div>
