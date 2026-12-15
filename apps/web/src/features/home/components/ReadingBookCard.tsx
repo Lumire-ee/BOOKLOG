@@ -1,3 +1,4 @@
+import { Flower2, Leaf, Snowflake, Sun } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { calculateProgressValue } from "@/features/books/detail/lib/bookDetailFormRules";
 import { toProxiedThumbnailSrc } from "@/features/books/lib/thumbnailProxy";
@@ -5,12 +6,33 @@ import type { UserBookWithInfo } from "@/shared/types/db";
 import { formatAuthor } from "@/shared/utils/formatAuthor";
 import ReadingQuickActions from "./ReadingQuickActions";
 
-function getCurrentSeasonGate(): string {
-  const month = new Date().getMonth() + 1;
-  if (month >= 3 && month <= 5) return "SPRING";
-  if (month >= 6 && month <= 8) return "SUMMER";
-  if (month >= 9 && month <= 11) return "AUTUMN";
-  return "WINTER";
+const DATE_ONLY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})/;
+
+function parseDateParts(dateStr: string | null) {
+  if (!dateStr) return null;
+  const match = DATE_ONLY_PATTERN.exec(dateStr.trim());
+  if (!match) return null;
+  return {
+    year: match[1],
+    month: match[2],
+    monthNum: Number(match[2]),
+    day: match[3],
+  };
+}
+
+function formatShortStartDate(startDate: string | null): string | null {
+  const parts = parseDateParts(startDate);
+  if (!parts) return null;
+  return `${parts.year.slice(-2)}.${parts.month}.${parts.day}`;
+}
+
+function getSeasonInfo(startDate: string | null) {
+  const parts = parseDateParts(startDate);
+  const month = parts ? parts.monthNum : new Date().getMonth() + 1;
+  if (month >= 3 && month <= 5) return { label: "봄", Icon: Flower2 };
+  if (month >= 6 && month <= 8) return { label: "여름", Icon: Sun };
+  if (month >= 9 && month <= 11) return { label: "가을", Icon: Leaf };
+  return { label: "겨울", Icon: Snowflake };
 }
 
 type ReadingBookCardProps = {
@@ -46,13 +68,25 @@ export default function ReadingBookCard({
     ? Math.max(0, totalPageCount - currentPage)
     : 0;
   const thumbnailSrc = toProxiedThumbnailSrc(item.book.thumbnail);
-  const seasonGate = getCurrentSeasonGate();
+  const season = getSeasonInfo(item.start_date);
+  const SeasonIcon = season.Icon;
+  const shortStartDate = formatShortStartDate(item.start_date);
 
   return (
     <article className="group border-border-default bg-bg-surface hover:border-border-hover hover:bg-bg-surface-hover has-[button[data-card-trigger='true']:focus-visible]:ring-ring relative flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-xl border p-0 text-left whitespace-normal transition-[background-color,border-color,opacity] duration-150 active:opacity-80 has-[button[data-card-trigger='true']:focus-visible]:ring-2 has-[button[data-card-trigger='true']:focus-visible]:ring-offset-2 sm:h-100">
       <div className="border-border-default bg-accent-indigo/10 text-accent-indigo-text flex shrink-0 items-center justify-between border-b px-3 py-1 text-[10px] font-semibold tracking-wider">
         <span>BOARDING</span>
-        <span>{seasonGate}</span>
+        <span
+          title={
+            shortStartDate
+              ? `${season.label} · ${shortStartDate} 시작`
+              : season.label
+          }
+          className="inline-flex items-center gap-1 tabular-nums"
+        >
+          <SeasonIcon aria-hidden="true" className="size-3 shrink-0" />
+          {shortStartDate ? <span>{shortStartDate}</span> : null}
+        </span>
       </div>
 
       <div className="flex min-h-0 flex-1 flex-row gap-3 p-3 sm:flex-col sm:gap-0 sm:p-0">
