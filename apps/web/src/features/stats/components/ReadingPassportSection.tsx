@@ -986,7 +986,7 @@ export default function ReadingPassportSection({
                 ) : inFlightTotal === 1 ? (
                   renderInFlightCard(passport.inFlightBooks[0])
                 ) : (
-                  <div className="flex items-center gap-3">
+                  <div className="space-y-1.5">
                     <PassportSwipeStack
                       items={passport.inFlightBooks}
                       activeIndex={safeInFlightIndex}
@@ -995,37 +995,44 @@ export default function ReadingPassportSection({
                       renderCard={(book, { isBackground }) =>
                         renderInFlightCard(book, isBackground)
                       }
-                      axisMode="both"
+                      axisMode="x"
                       loop
-                      className="min-w-0 flex-1"
                     />
 
                     <div
                       aria-label="비행 중인 도서 순서"
-                      className="flex shrink-0 flex-col items-center justify-center gap-0.5 pb-4"
+                      className="flex items-center justify-center"
                     >
-                      {passport.inFlightBooks.map((book, idx) => {
-                        const isCurrent = idx === safeInFlightIndex;
-                        return (
-                          <button
-                            key={book.userBookId}
-                            type="button"
-                            aria-label={`${idx + 1}번째 비행 도서 보기`}
-                            aria-current={isCurrent ? "true" : undefined}
-                            onClick={() => setInFlightIndex(idx)}
-                            className="focus-visible:ring-ring/50 inline-flex min-h-6 min-w-6 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2"
-                          >
-                            <span
-                              aria-hidden="true"
-                              className={`w-1.5 rounded-full transition-all ${
-                                isCurrent
-                                  ? "bg-accent-indigo h-4"
-                                  : "bg-border-hover hover:bg-text-tertiary h-1.5"
-                              }`}
-                            />
-                          </button>
-                        );
-                      })}
+                      {inFlightTotal <= 8 ? (
+                        <div className="flex items-center gap-0.5">
+                          {passport.inFlightBooks.map((book, idx) => {
+                            const isCurrent = idx === safeInFlightIndex;
+                            return (
+                              <button
+                                key={book.userBookId}
+                                type="button"
+                                aria-label={`${idx + 1}번째 비행 도서 보기`}
+                                aria-current={isCurrent ? "true" : undefined}
+                                onClick={() => setInFlightIndex(idx)}
+                                className="focus-visible:ring-ring/50 inline-flex min-h-6 min-w-6 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2"
+                              >
+                                <span
+                                  aria-hidden="true"
+                                  className={`h-1.5 rounded-full transition-all ${
+                                    isCurrent
+                                      ? "bg-accent-indigo w-4"
+                                      : "bg-border-hover hover:bg-text-tertiary w-1.5"
+                                  }`}
+                                />
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <span className="typo-caption text-text-secondary tabular-nums">
+                          {safeInFlightIndex + 1} / {inFlightTotal}
+                        </span>
+                      )}
                     </div>
                   </div>
                 )}
