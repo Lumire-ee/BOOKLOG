@@ -462,9 +462,6 @@ export default function SeasonalRecapSection({
               );
             })}
           </div>
-          <p className="typo-caption text-text-tertiary pb-1 text-center">
-            책을 눌러 계절 리캡 기록을 확인해보세요
-          </p>
         </div>
       ) : (
         <SeasonalRecapShelf

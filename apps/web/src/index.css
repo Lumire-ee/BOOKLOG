@@ -15,6 +15,36 @@
     --elevation-focus: rgba(0, 0, 0, 0.1) 0px 4px 12px;
     --elevation-float:
       rgba(28, 28, 28, 0.08) 0px 4px 12px, rgba(28, 28, 28, 0.04) 0px 1px 2px;
+
+    --scrollbar-thumb: #858179;
+    --scrollbar-track: transparent;
+  }
+
+  :root,
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+
+  @supports not (scrollbar-color: auto) {
+    :root,
+    * {
+      scrollbar-width: auto;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--scrollbar-track);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--scrollbar-thumb);
+      border-radius: 9999px;
+    }
   }
 
   html {
@@ -293,6 +323,21 @@
   --elevation-focus: rgba(0, 0, 0, 0.4) 0px 4px 12px;
   --elevation-float:
     rgba(0, 0, 0, 0.4) 0px 8px 24px, rgba(0, 0, 0, 0.2) 0px 1px 2px;
+
+  --scrollbar-thumb: #76736c;
+  --scrollbar-track: transparent;
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --scrollbar-thumb: #1c1c1c;
+    --scrollbar-track: #fcfbf8;
+  }
+
+  .dark {
+    --scrollbar-thumb: #f2efe8;
+    --scrollbar-track: #1a1917;
+  }
 }
 
 @layer utilities {

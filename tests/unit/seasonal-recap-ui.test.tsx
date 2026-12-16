@@ -120,8 +120,16 @@ describe("SeasonalRecap UI", () => {
 
     await user.click(screen.getByRole("button", { name: /여름/ }));
     expect(
-      screen.getByText("책을 눌러 계절 리캡 기록을 확인해보세요"),
+      screen.getByRole("button", { name: /여름의 빌라/ }),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", {
+        name: "계절 완독 3D 책장 (좌우 방향키로 이동 가능)",
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("책을 눌러 계절 리캡 기록을 확인해보세요"),
+    ).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /봄/ }));
     expect(screen.getByText(/잠시 숨을 고른 계절이에요/)).toBeInTheDocument();
