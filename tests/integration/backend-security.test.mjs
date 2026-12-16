@@ -6,7 +6,10 @@ import {
   withMockedFetch,
 } from "../helpers/backendHarness.mjs";
 import { requireAdmin } from "../../apps/backend/middleware/requireAdmin.js";
-import { thumbRoute } from "../../apps/backend/thumbRoute.js";
+import {
+  clearHiresThumbCache,
+  thumbRoute,
+} from "../../apps/backend/thumbRoute.js";
 import {
   clearNearbyCache,
   nearbyLibraryRoute,
@@ -128,6 +131,76 @@ test("thumbRoute security & backward compatibility", async (t) => {
         );
         assert.equal(res.status, 302);
         assert.equal(res.headers.get("location"), storagePublicUrl);
+      });
+    },
+  );
+
+  await t.test(
+    "GET /api/thumb/hires는 잘못된 ISBN에 400 invalid_isbn을 반환한다",
+    async () => {
+      const res = await server.request("/api/thumb/hires?isbn=1234");
+      assert.equal(res.status, 400);
+      assert.equal(res.json?.code, "invalid_isbn");
+    },
+  );
+
+  await t.test(
+    "GET /api/thumb/hires는 KAKAO_REST_API_KEY 미설정 시 { image: null }을 반환한다",
+    async () => {
+      clearHiresThumbCache();
+      await withEnv({ KAKAO_REST_API_KEY: undefined }, async () => {
+        const res = await server.request("/api/thumb/hires?isbn=9788934972464");
+        assert.equal(res.status, 200);
+        assert.deepEqual(res.json, { image: null });
+      });
+    },
+  );
+
+  await t.test(
+    "GET /api/thumb/hires는 Kakao API 썸네일을 R480x720.q90으로 업그레이드하고 캐시한다",
+    async () => {
+      clearHiresThumbCache();
+      let fetchCalls = 0;
+
+      await withEnv({ KAKAO_REST_API_KEY: "test-kakao-key" }, async () => {
+        await withMockedFetch(
+          async (url, init) => {
+            fetchCalls += 1;
+            assert.match(url, /dapi\.kakao\.com\/v3\/search\/book/);
+            assert.ok(init?.signal, "AbortSignal.timeout must be provided");
+            return new Response(
+              JSON.stringify({
+                documents: [
+                  {
+                    thumbnail:
+                      "https://search1.kakaocdn.net/thumb/R120x174.q85/?fname=http%3A%2F%2Ft1.daumcdn.net%2Flbook%2Fimage%2F999",
+                  },
+                ],
+              }),
+              {
+                status: 200,
+                headers: { "content-type": "application/json" },
+              },
+            );
+          },
+          async () => {
+            const first = await server.request(
+              "/api/thumb/hires?isbn=9788934972464",
+            );
+            assert.equal(first.status, 200);
+            assert.equal(
+              first.json?.image,
+              "https://search1.kakaocdn.net/thumb/R480x720.q90/?fname=http%3A%2F%2Ft1.daumcdn.net%2Flbook%2Fimage%2F999",
+            );
+
+            const second = await server.request(
+              "/api/thumb/hires?isbn=9788934972464",
+            );
+            assert.equal(second.status, 200);
+            assert.equal(second.json?.image, first.json?.image);
+            assert.equal(fetchCalls, 1);
+          },
+        );
       });
     },
   );

@@ -21,6 +21,7 @@ import { useUserBooks } from "@/hooks/useUserBooks";
 import HomeBookSection from "@/features/home/components/HomeBookSection";
 import HomeLibrarySection from "@/features/home/components/HomeLibrarySection";
 import GuestModeBanner from "@/features/guest/components/GuestModeBanner";
+import SeasonalRecapBanner from "@/features/home/components/SeasonalRecapBanner";
 
 export default function HomePage() {
   const queryClient = useQueryClient();
@@ -113,6 +114,10 @@ export default function HomePage() {
       </section>
 
       {!user ? <GuestModeBanner bookCount={userBooks.length} /> : null}
+
+      {!booksLoading && !booksError ? (
+        <SeasonalRecapBanner userBooks={userBooks} />
+      ) : null}
 
       <section className="border-border-default bg-bg-surface rounded-xl border p-4 sm:p-6">
         <HomeBookSection
