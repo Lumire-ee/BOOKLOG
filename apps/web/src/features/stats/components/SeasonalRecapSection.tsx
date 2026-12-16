@@ -193,7 +193,7 @@ export default function SeasonalRecapSection({
       </div>
 
       {/* 요약 스트립 */}
-      <div className="text-text-secondary flex flex-wrap items-center gap-x-3 gap-y-1.5 py-3 text-[13px]">
+      <div className="text-text-tertiary flex flex-wrap items-center gap-x-4 gap-y-1.5 py-3 text-[13px] sm:gap-x-5">
         {activeBucket.books.length === 0 ? (
           <span>
             완독 기록{" "}
@@ -209,16 +209,10 @@ export default function SeasonalRecapSection({
               </strong>{" "}
               완독
             </span>
-            <span aria-hidden="true" className="text-border-hover">
-              ·
-            </span>
             <span>
               <strong className="text-text-primary font-semibold tabular-nums">
                 {activeBucket.totalPages.toLocaleString()}p
               </strong>
-            </span>
-            <span aria-hidden="true" className="text-border-hover">
-              ·
             </span>
             <span>
               평균{" "}
@@ -230,17 +224,12 @@ export default function SeasonalRecapSection({
               </strong>
             </span>
             {activeBucket.topGenre ? (
-              <>
-                <span aria-hidden="true" className="text-border-hover">
-                  ·
-                </span>
-                <span>
-                  최다 장르{" "}
-                  <strong className="text-text-primary font-semibold">
-                    {activeBucket.topGenre}
-                  </strong>
-                </span>
-              </>
+              <span>
+                최다 장르{" "}
+                <strong className="text-text-primary font-semibold">
+                  {activeBucket.topGenre}
+                </strong>
+              </span>
             ) : null}
           </>
         )}
@@ -320,14 +309,20 @@ export default function SeasonalRecapSection({
                     </div>
                   </div>
 
-                  <div className="w-full space-y-0.5">
+                  <div className="w-full space-y-1">
                     <div className="typo-label-md text-text-primary line-clamp-2 break-keep">
                       {book.userBook.book.title}
                     </div>
-                    <div className="typo-caption text-text-secondary truncate tabular-nums">
-                      {book.userBook.book.author || "저자 미상"} ·{" "}
-                      {book.pages.toLocaleString()}p ·{" "}
-                      {formatStars(book.userBook.rating)}
+                    <div className="text-text-secondary truncate text-xs">
+                      {book.userBook.book.author || "저자 미상"}
+                    </div>
+                    <div className="flex items-center justify-center gap-2.5 text-[11px] tabular-nums">
+                      <span className="text-text-tertiary">
+                        {book.pages.toLocaleString()}p
+                      </span>
+                      <span className="text-text-secondary">
+                        {formatStars(book.userBook.rating)}
+                      </span>
                     </div>
                   </div>
                 </button>

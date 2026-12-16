@@ -329,7 +329,7 @@ export default function SeasonalRecapDetailSheet({
                       key={badge.short}
                       className="bg-accent-indigo/15 text-accent-indigo-text rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
                     >
-                      {badge.short} · {badge.label}
+                      {badge.label}
                     </span>
                   ))}
                 </div>
@@ -338,10 +338,20 @@ export default function SeasonalRecapDetailSheet({
                   <DialogTitle className="text-text-primary text-2xl! leading-[1.15]! font-semibold tracking-[-0.025em]! break-keep sm:text-4xl! lg:text-[42px]!">
                     {bookInfo.title}
                   </DialogTitle>
-                  <DialogDescription className="typo-body-sm text-text-secondary">
-                    {bookInfo.author || "저자 미상"}
-                    {bookInfo.publisher ? ` · ${bookInfo.publisher}` : ""}
-                    {book.pages > 0 ? ` · ${book.pages.toLocaleString()}p` : ""}
+                  <DialogDescription className="typo-body-sm flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                    <span className="text-text-primary/85 font-medium">
+                      {bookInfo.author || "저자 미상"}
+                    </span>
+                    {bookInfo.publisher ? (
+                      <span className="text-text-tertiary">
+                        {bookInfo.publisher}
+                      </span>
+                    ) : null}
+                    {book.pages > 0 ? (
+                      <span className="text-text-tertiary tabular-nums">
+                        {book.pages.toLocaleString()}p
+                      </span>
+                    ) : null}
                   </DialogDescription>
                 </DialogHeader>
               </div>
@@ -356,8 +366,13 @@ export default function SeasonalRecapDetailSheet({
                 <p className="typo-label-md text-text-primary break-keep">
                   {journeySentence}
                 </p>
-                <p className="typo-caption text-text-secondary tabular-nums">
-                  {dateRangeText} · {formatStars(book.userBook.rating)}
+                <p className="typo-caption flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                  <span className="text-text-secondary tabular-nums">
+                    {dateRangeText}
+                  </span>
+                  <span className="text-text-primary/85 tracking-tight">
+                    {formatStars(book.userBook.rating)}
+                  </span>
                 </p>
               </div>
             </div>

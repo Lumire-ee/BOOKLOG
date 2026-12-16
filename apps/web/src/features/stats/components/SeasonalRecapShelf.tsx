@@ -869,12 +869,16 @@ export default function SeasonalRecapShelf({
                     >
                       {book.userBook.book.title}
                     </span>
-                    <span
-                      className="max-w-full truncate text-[9px] font-medium opacity-85"
-                      aria-hidden={book.spineWidthPx < 44}
-                    >
-                      {book.spineWidthPx >= 44 ? authorShort || "·" : "·"}
-                    </span>
+                    {book.spineWidthPx >= 44 && authorShort ? (
+                      <span className="max-w-full truncate text-[9px] font-medium opacity-85">
+                        {authorShort}
+                      </span>
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className="h-px w-3 bg-current opacity-30"
+                      />
+                    )}
                     <div
                       ref={(el) => {
                         spineShadeRefs.current[idx] = el;
@@ -948,35 +952,31 @@ export default function SeasonalRecapShelf({
             <ArrowLeft className="size-4" />
           </Button>
 
-          <div aria-live="polite" className="min-w-0 space-y-0.5">
+          <div aria-live="polite" className="min-w-0 space-y-1">
             <h3 className="typo-heading-sm text-text-primary truncate sm:text-lg">
               {activeBook.userBook.book.title}
             </h3>
-            <p className="typo-body-sm text-text-secondary truncate">
-              {activeBook.userBook.book.author || "저자 미상"} ·{" "}
-              {activeBook.genreLabel} · {activeBook.pages.toLocaleString()}p
+            <p className="typo-body-sm flex flex-wrap items-center justify-center gap-x-2.5 gap-y-0.5">
+              <span className="text-text-secondary font-medium">
+                {activeBook.userBook.book.author || "저자 미상"}
+              </span>
+              <span className="text-text-tertiary">
+                {activeBook.genreLabel}
+              </span>
+              <span className="text-text-tertiary tabular-nums">
+                {activeBook.pages.toLocaleString()}p
+              </span>
             </p>
-            <p className="typo-caption text-text-tertiary flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 tabular-nums">
-              <span className="inline-flex items-center gap-1.5">
-                <span>
-                  {formatShortDate(activeBook.userBook.end_date)} 완독
+            <p className="typo-caption text-text-tertiary flex flex-wrap items-center justify-center gap-x-3 gap-y-1 tabular-nums">
+              <span>{formatShortDate(activeBook.userBook.end_date)} 완독</span>
+              <span>{formatStars(activeBook.userBook.rating)}</span>
+              {activeBadgeLabel ? (
+                <span className="bg-accent-indigo/12 text-accent-indigo-text rounded-full px-2 py-0.5 text-[11px] font-medium">
+                  {activeBadgeLabel}
                 </span>
-                <span aria-hidden="true">·</span>
-                <span>{formatStars(activeBook.userBook.rating)}</span>
-              </span>
-              <span aria-hidden="true" className="hidden sm:inline">
-                ·
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                {activeBadgeLabel ? (
-                  <>
-                    <span>{activeBadgeLabel}</span>
-                    <span aria-hidden="true">·</span>
-                  </>
-                ) : null}
-                <span>
-                  {activeIndex + 1} / {books.length}
-                </span>
+              ) : null}
+              <span>
+                {activeIndex + 1} / {books.length}
               </span>
             </p>
           </div>

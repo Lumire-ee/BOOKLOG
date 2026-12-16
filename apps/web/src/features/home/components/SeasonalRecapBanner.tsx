@@ -52,14 +52,6 @@ export default function SeasonalRecapBanner({
     setDismissedKey(info.seasonKey);
   };
 
-  const metaParts = [
-    `${info.bookCount}권 완독`,
-    `${info.totalPages.toLocaleString()}p`,
-  ];
-  if (info.averageRating !== null) {
-    metaParts.push(`평균 ★${info.averageRating.toFixed(1)}`);
-  }
-
   return (
     <section
       aria-label="계절 독서 리캡 안내"
@@ -80,8 +72,24 @@ export default function SeasonalRecapBanner({
           <p className="typo-label-sm text-text-primary font-semibold break-keep">
             {info.label} 독서 리캡이 도착했어요
           </p>
-          <p className="typo-caption text-text-secondary tabular-nums">
-            {metaParts.join(" · ")}
+          <p className="typo-caption text-text-secondary flex flex-wrap items-center gap-x-3 gap-y-0.5">
+            <span>
+              <strong className="text-text-primary font-medium tabular-nums">
+                {info.bookCount}권
+              </strong>{" "}
+              <span className="text-text-secondary">완독</span>
+            </span>
+            <span className="text-text-primary font-medium tabular-nums">
+              {info.totalPages.toLocaleString()}p
+            </span>
+            {info.averageRating !== null ? (
+              <span>
+                <span className="text-text-secondary">평균</span>{" "}
+                <strong className="text-text-primary font-medium tabular-nums">
+                  ★{info.averageRating.toFixed(1)}
+                </strong>
+              </span>
+            ) : null}
           </p>
         </div>
       </div>
