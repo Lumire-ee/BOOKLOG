@@ -1,0 +1,784 @@
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+} from "react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  fallbackToProxiedThumbnail,
+  toDirectThumbnailSrc,
+} from "@/features/books/lib/thumbnailProxy";
+import type { PassportGenreKey } from "@/features/stats/lib/passport";
+import type { SeasonalRecapBook } from "@/features/stats/lib/seasonalRecap";
+import { cn } from "@/lib/utils";
+
+type SeasonalRecapShelfProps = {
+  books: SeasonalRecapBook[];
+  seasonColor: string;
+  onSelectBook: (book: SeasonalRecapBook) => void;
+};
+
+type SpinePalette = {
+  bg: string;
+  fg: string;
+};
+
+const SPINE_PALETTES: readonly SpinePalette[] = [
+  { bg: "#3b4d3e", fg: "#f4f1ea" },
+  { bg: "#2e465c", fg: "#f1f4f8" },
+  { bg: "#7d4a32", fg: "#faf4ed" },
+  { bg: "#4a4375", fg: "#f4f2fc" },
+  { bg: "#3d3935", fg: "#f2eee6" },
+  { bg: "#5d4352", fg: "#f9f1f5" },
+];
+
+const clamp = (x: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, x));
+const smoothstep = (x: number) => x * x * (3 - 2 * x);
+
+function formatShortDate(dateStr: string | null): string {
+  if (!dateStr) return "날짜 미상";
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr.trim());
+  if (!match) return "날짜 미상";
+  return `${match[1].slice(2)}.${match[2]}.${match[3]}`;
+}
+
+function formatStars(rating: number | null): string {
+  if (!rating || rating < 1) return "별점 없음";
+  const rounded = clamp(Math.round(rating), 1, 5);
+  return "★".repeat(rounded) + "☆".repeat(5 - rounded);
+}
+
+function renderGenreGlyph(genreKey: PassportGenreKey) {
+  switch (genreKey) {
+    case "1":
+      return (
+        <>
+          <circle cx="12" cy="12" r="7" />
+          <path d="M12 8v4l3 2" />
+        </>
+      );
+    case "3":
+      return (
+        <>
+          <line x1="12" y1="4" x2="12" y2="20" />
+          <line x1="7" y1="20" x2="17" y2="20" />
+          <line x1="5" y1="8" x2="19" y2="8" />
+        </>
+      );
+    case "4":
+      return (
+        <>
+          <ellipse
+            cx="12"
+            cy="12"
+            rx="8"
+            ry="3.5"
+            transform="rotate(35 12 12)"
+          />
+          <ellipse
+            cx="12"
+            cy="12"
+            rx="8"
+            ry="3.5"
+            transform="rotate(-35 12 12)"
+          />
+        </>
+      );
+    case "5":
+      return (
+        <>
+          <circle cx="12" cy="12" r="3.2" />
+          <circle cx="12" cy="12" r="7" />
+        </>
+      );
+    case "6":
+      return (
+        <>
+          <path d="M9 17.5V6.5l9-2v11" />
+          <circle cx="6.8" cy="17.5" r="2.2" />
+          <circle cx="15.8" cy="15.5" r="2.2" />
+        </>
+      );
+    case "9":
+      return (
+        <>
+          <circle cx="12" cy="12" r="8" />
+          <polygon points="15,9 13,13 9,15 11,11" />
+        </>
+      );
+    default:
+      return (
+        <>
+          <path d="M3 5.5A3.5 3.5 0 0 1 6.5 4H12v15a2.5 2.5 0 0 0-2.5-2.5H3V5.5Z" />
+          <path d="M21 5.5A3.5 3.5 0 0 0 17.5 4H12v15a2.5 2.5 0 0 1 2.5-2.5H21V5.5Z" />
+        </>
+      );
+  }
+}
+
+export function BookCoverArtwork({
+  book,
+  seasonColor,
+  toneIndex,
+  className,
+}: {
+  book: SeasonalRecapBook;
+  seasonColor: string;
+  toneIndex?: number;
+  className?: string;
+}) {
+  const palette = getSpinePalette(toneIndex ?? book.spineToneIndex);
+  const rawThumbnail = book.userBook.book.thumbnail;
+  const directSrc = useMemo(
+    () => toDirectThumbnailSrc(rawThumbnail),
+    [rawThumbnail],
+  );
+  const [failed, setFailed] = useState(false);
+
+  if (directSrc && !failed) {
+    return (
+      <img
+        src={directSrc}
+        alt=""
+        draggable={false}
+        loading="lazy"
+        onError={(event) => {
+          const retried = fallbackToProxiedThumbnail(
+            event.currentTarget,
+            rawThumbnail,
+          );
+          if (!retried) {
+            setFailed(true);
+          }
+        }}
+        className={cn("h-full w-full object-cover", className)}
+      />
+    );
+  }
+
+  return (
+    <div
+      className={cn(
+        "relative flex h-full w-full flex-col justify-between p-3 text-left select-none",
+        className,
+      )}
+      style={{
+        background: `linear-gradient(145deg, ${palette.bg} 0%, ${seasonColor} 100%)`,
+        color: palette.fg,
+      }}
+    >
+      <span className="text-[10px] font-semibold tracking-wider uppercase opacity-80">
+        {book.genreLabel}
+      </span>
+      <p className="line-clamp-3 text-sm leading-snug font-bold break-keep">
+        {book.userBook.book.title}
+      </p>
+      <span className="truncate text-[11px] opacity-85">
+        {book.userBook.book.author || "저자 미상"}
+      </span>
+    </div>
+  );
+}
+
+function getSpinePalette(toneIndex: number): SpinePalette {
+  const safeIndex =
+    ((Math.floor(toneIndex) % SPINE_PALETTES.length) + SPINE_PALETTES.length) %
+    SPINE_PALETTES.length;
+  return SPINE_PALETTES[safeIndex];
+}
+
+export default function SeasonalRecapShelf({
+  books,
+  seasonColor,
+  onSelectBook,
+}: SeasonalRecapShelfProps) {
+  const initialIndex = useMemo(
+    () => Math.min(Math.floor(books.length / 2), Math.max(0, books.length - 1)),
+    [books.length],
+  );
+
+  const [activeIndex, setActiveIndex] = useState(initialIndex);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const nodeRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const spineShadeRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const coverShadeRefs = useRef<(HTMLDivElement | null)[]>([]);
+
+  const stateRef = useRef({
+    s: initialIndex,
+    T: initialIndex,
+    hoverIdx: -1,
+    mx: -999,
+    my: -999,
+    tiltX: 0,
+    tiltY: 0,
+    dragging: false,
+    dragStart: null as { x: number; y: number; T0: number } | null,
+    suppressClick: false,
+    rafId: null as number | null,
+    lastTime: 0,
+    lifts: books.map(() => 0),
+    bookH: 232,
+    cvW: 153,
+    gap: 8,
+    reduceMotion: false,
+  });
+
+  const measureShelf = useCallback(() => {
+    const viewport = viewportRef.current;
+    const stage = stageRef.current;
+    if (!viewport || !stage) return;
+    const width = viewport.getBoundingClientRect().width || 800;
+    const isCompact = width < 520;
+    const bookH = isCompact ? 186 : 232;
+    const cvW = Math.round(bookH * 0.66);
+    const gap = isCompact ? 6 : 8;
+
+    stateRef.current.bookH = bookH;
+    stateRef.current.cvW = cvW;
+    stateRef.current.gap = gap;
+
+    stage.style.setProperty("--book-h", `${bookH}px`);
+    stage.style.setProperty("--cv-w", `${cvW}px`);
+  }, []);
+
+  const layoutShelf = useCallback(
+    (dt: number) => {
+      const st = stateRef.current;
+      let anyAnimating = false;
+
+      for (let i = 0; i < books.length; i++) {
+        const el = nodeRefs.current[i];
+        if (!el) continue;
+
+        const r = i - st.s;
+        if (Math.abs(r) > 4.6) {
+          el.style.visibility = "hidden";
+          continue;
+        }
+        el.style.visibility = "visible";
+
+        const targetLift = st.hoverIdx === i && Math.abs(r) > 0.5 ? 1 : 0;
+        const liftStep = st.reduceMotion ? 1 : 1 - Math.exp(-14 * dt);
+        const prevLift = st.lifts[i] ?? 0;
+        let nextLift = prevLift + (targetLift - prevLift) * liftStep;
+        if (Math.abs(targetLift - nextLift) > 0.005) {
+          anyAnimating = true;
+        } else {
+          nextLift = targetLift;
+        }
+        st.lifts[i] = nextLift;
+
+        const ws = books[i].spineWidthPx;
+        const B =
+          Math.abs(r) < 1
+            ? (r + Math.sin(Math.PI * r) / Math.PI) / 2
+            : Math.sign(r) * 0.5;
+        const x = r * (ws + st.gap) + (st.cvW - ws + 1.4 * st.gap) * B;
+
+        const o = smoothstep(Math.max(0, 1 - Math.abs(r)));
+        const ry = -90 * o + st.tiltY * o;
+        const rx = st.tiltX * o;
+        const rz = -4 * o;
+        const tz = o * 0.18 * st.bookH;
+        const ty = -o * 0.02 * st.bookH - nextLift * 0.05 * st.bookH;
+
+        el.style.transform = `translate3d(${x.toFixed(2)}px, ${ty.toFixed(2)}px, ${tz.toFixed(2)}px) rotateZ(${rz.toFixed(2)}deg) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+        el.style.zIndex = String(Math.round(100 - Math.abs(r) * 5));
+
+        const spShade = spineShadeRefs.current[i];
+        if (spShade) {
+          spShade.style.opacity = (o * 0.45).toFixed(3);
+        }
+        const cvShade = coverShadeRefs.current[i];
+        if (cvShade) {
+          cvShade.style.opacity = ((1 - o) * 0.42).toFixed(3);
+        }
+      }
+
+      return anyAnimating;
+    },
+    [books],
+  );
+
+  const wakeShelf = useCallback(() => {
+    const st = stateRef.current;
+    if (books.length < 3 || st.rafId !== null) return;
+
+    const frame = (now: number) => {
+      const dt = st.lastTime
+        ? Math.min(0.05, (now - st.lastTime) / 1000)
+        : 0.016;
+      st.lastTime = now;
+
+      const k = st.reduceMotion ? 1 : st.dragging ? 20 : 7.5;
+      const factor = st.reduceMotion ? 1 : 1 - Math.exp(-k * dt);
+      st.s += (st.T - st.s) * factor;
+      if (Math.abs(st.T - st.s) < 0.001) st.s = st.T;
+
+      const viewport = viewportRef.current;
+      let onCover = false;
+      let tyT = 0;
+      let txT = 0;
+
+      if (viewport && !st.reduceMotion) {
+        const rect = viewport.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        onCover =
+          st.mx >= rect.left &&
+          st.mx <= rect.right &&
+          st.my >= rect.top &&
+          st.my <= rect.bottom &&
+          Math.abs(st.mx - cx) < st.cvW * 0.55 &&
+          Math.abs(st.my - cy) < st.bookH * 0.52 &&
+          Math.abs(st.T - st.s) < 0.25;
+
+        if (onCover) {
+          tyT = ((st.mx - cx) / (st.cvW * 0.55)) * 8;
+          txT = -((st.my - cy) / (st.bookH * 0.52)) * 5;
+        }
+      }
+
+      const tf = st.reduceMotion ? 1 : 1 - Math.exp(-8 * dt);
+      st.tiltY += (tyT - st.tiltY) * tf;
+      st.tiltX += (txT - st.tiltX) * tf;
+      if (Math.abs(tyT - st.tiltY) < 0.02) st.tiltY = tyT;
+      if (Math.abs(txT - st.tiltX) < 0.02) st.tiltX = txT;
+
+      const nearest = clamp(Math.round(st.s), 0, books.length - 1);
+      setActiveIndex((prev) => (prev === nearest ? prev : nearest));
+
+      const liftMoving = layoutShelf(dt);
+      const settled =
+        !st.dragging &&
+        st.s === st.T &&
+        !liftMoving &&
+        st.tiltX === txT &&
+        st.tiltY === tyT &&
+        !onCover;
+
+      if (settled) {
+        st.rafId = null;
+        st.lastTime = 0;
+        return;
+      }
+
+      st.rafId = window.requestAnimationFrame(frame);
+    };
+
+    st.lastTime = 0;
+    st.rafId = window.requestAnimationFrame(frame);
+  }, [books.length, layoutShelf]);
+
+  const goBook = useCallback(
+    (delta: number) => {
+      const st = stateRef.current;
+      const nextTarget = clamp(Math.round(st.T) + delta, 0, books.length - 1);
+      st.T = nextTarget;
+      if (st.reduceMotion) {
+        st.s = nextTarget;
+        setActiveIndex(nextTarget);
+        layoutShelf(0.016);
+      } else {
+        wakeShelf();
+      }
+    },
+    [books.length, layoutShelf, wakeShelf],
+  );
+
+  const jumpToBook = useCallback(
+    (index: number) => {
+      const st = stateRef.current;
+      const nextTarget = clamp(index, 0, books.length - 1);
+      st.T = nextTarget;
+      if (st.reduceMotion) {
+        st.s = nextTarget;
+        setActiveIndex(nextTarget);
+        layoutShelf(0.016);
+      } else {
+        wakeShelf();
+      }
+    },
+    [books.length, layoutShelf, wakeShelf],
+  );
+
+  useEffect(() => {
+    const st = stateRef.current;
+    st.reduceMotion =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    st.s = initialIndex;
+    st.T = initialIndex;
+    st.hoverIdx = -1;
+    st.tiltX = 0;
+    st.tiltY = 0;
+    st.lifts = books.map(() => 0);
+
+    measureShelf();
+    layoutShelf(0.016);
+
+    const handleResize = () => {
+      measureShelf();
+      layoutShelf(0.016);
+    };
+
+    window.addEventListener("resize", handleResize);
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      if (st.rafId !== null) {
+        window.cancelAnimationFrame(st.rafId);
+        st.rafId = null;
+      }
+    };
+  }, [books, initialIndex, layoutShelf, measureShelf]);
+
+  useEffect(() => {
+    const handlePointerMove = (event: PointerEvent) => {
+      const st = stateRef.current;
+      st.mx = event.clientX;
+      st.my = event.clientY;
+
+      if (st.dragStart) {
+        const dx = event.clientX - st.dragStart.x;
+        const dy = event.clientY - st.dragStart.y;
+        if (!st.dragging && Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) {
+          st.dragging = true;
+          setIsDragging(true);
+        }
+        if (st.dragging) {
+          st.T = clamp(st.dragStart.T0 - dx / 58, 0, books.length - 1);
+          wakeShelf();
+        }
+      } else if (!st.reduceMotion && viewportRef.current) {
+        const rect = viewportRef.current.getBoundingClientRect();
+        if (
+          st.mx >= rect.left &&
+          st.mx <= rect.right &&
+          st.my >= rect.top &&
+          st.my <= rect.bottom
+        ) {
+          wakeShelf();
+        }
+      }
+    };
+
+    const handlePointerUp = () => {
+      const st = stateRef.current;
+      if (st.dragStart && st.dragging) {
+        st.T = clamp(Math.round(st.T), 0, books.length - 1);
+        st.suppressClick = true;
+        window.setTimeout(() => {
+          st.suppressClick = false;
+        }, 0);
+        wakeShelf();
+      }
+      st.dragStart = null;
+      st.dragging = false;
+      setIsDragging(false);
+    };
+
+    const handlePointerCancel = () => {
+      const st = stateRef.current;
+      st.dragStart = null;
+      st.dragging = false;
+      setIsDragging(false);
+    };
+
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", handlePointerUp);
+    window.addEventListener("pointercancel", handlePointerCancel);
+    return () => {
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", handlePointerUp);
+      window.removeEventListener("pointercancel", handlePointerCancel);
+    };
+  }, [books.length, wakeShelf]);
+
+  const activeBook = books[activeIndex] ?? books[0];
+  if (!activeBook) return null;
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      goBook(-1);
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      goBook(1);
+    } else if (
+      event.key === "Enter" &&
+      event.target === event.currentTarget &&
+      activeBook
+    ) {
+      event.preventDefault();
+      onSelectBook(activeBook);
+    }
+  };
+
+  const activeBadgeText = activeBook.badges[0]?.label
+    ? ` · ${activeBook.badges[0].label}`
+    : "";
+
+  return (
+    <div
+      role="region"
+      aria-label="계절 완독 3D 책장 (좌우 방향키로 이동 가능)"
+      tabIndex={0}
+      onKeyDown={handleKeyDown}
+      className="focus-visible:ring-ring/50 mt-2 rounded-xl outline-none focus-visible:ring-2"
+    >
+      <div
+        ref={viewportRef}
+        onPointerDown={(event) => {
+          stateRef.current.dragStart = {
+            x: event.clientX,
+            y: event.clientY,
+            T0: stateRef.current.T,
+          };
+          stateRef.current.dragging = false;
+        }}
+        className={cn(
+          "relative h-[245px] touch-pan-y overflow-hidden select-none sm:h-[310px]",
+          isDragging ? "cursor-grabbing" : "cursor-grab",
+        )}
+        style={{
+          perspective: "2200px",
+          perspectiveOrigin: "50% 48%",
+        }}
+      >
+        <div
+          aria-hidden="true"
+          className="from-border-hover/60 pointer-events-none absolute right-[6%] bottom-4 left-[6%] h-2.5 rounded-full bg-gradient-to-b to-transparent"
+        />
+
+        <div
+          ref={stageRef}
+          className="absolute top-[47%] left-1/2 h-0 w-0"
+          style={
+            {
+              transformStyle: "preserve-3d",
+              "--book-h": "232px",
+              "--cv-w": "153px",
+            } as CSSProperties
+          }
+        >
+          {books.map((book, idx) => {
+            const palette = getSpinePalette(book.spineToneIndex);
+            const authorShort = (book.userBook.book.author || "")
+              .split(" ")[0]
+              .slice(0, 4);
+
+            return (
+              <button
+                key={book.userBook.id}
+                ref={(el) => {
+                  nodeRefs.current[idx] = el;
+                }}
+                type="button"
+                aria-label={`${book.userBook.book.title}, ${book.userBook.book.author || "저자 미상"}, ${book.pages}페이지`}
+                onPointerEnter={() => {
+                  stateRef.current.hoverIdx = idx;
+                  wakeShelf();
+                }}
+                onPointerLeave={() => {
+                  if (stateRef.current.hoverIdx === idx) {
+                    stateRef.current.hoverIdx = -1;
+                    wakeShelf();
+                  }
+                }}
+                onClick={() => {
+                  if (stateRef.current.suppressClick) return;
+                  const r = idx - stateRef.current.s;
+                  if (Math.abs(r) < 0.35) {
+                    onSelectBook(book);
+                  } else {
+                    jumpToBook(idx);
+                  }
+                }}
+                className="absolute top-0 left-0 h-0 w-0 p-0 focus-visible:outline-none"
+                style={
+                  {
+                    transformStyle: "preserve-3d",
+                    willChange: "transform",
+                    "--ws": `${book.spineWidthPx}px`,
+                  } as CSSProperties
+                }
+              >
+                {/* 책등 (Spine) */}
+                <div
+                  className="absolute flex flex-col items-center justify-between overflow-hidden rounded-[3px] border border-black/15 px-1 py-2.5 shadow-[inset_4px_0_8px_rgba(255,255,255,0.14),inset_-4px_0_8px_rgba(0,0,0,0.18),0_14px_24px_-14px_rgba(0,0,0,0.35)]"
+                  style={{
+                    top: "calc(var(--book-h) / -2)",
+                    height: "var(--book-h)",
+                    width: "var(--ws)",
+                    left: "calc(var(--ws) / -2)",
+                    transform: "translateZ(calc(var(--cv-w) / 2))",
+                    backfaceVisibility: "hidden",
+                    WebkitBackfaceVisibility: "hidden",
+                    backgroundColor: palette.bg,
+                    color: palette.fg,
+                  }}
+                >
+                  <svg
+                    className="size-3.5 shrink-0 opacity-85"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    {renderGenreGlyph(book.genreKey)}
+                  </svg>
+                  <span
+                    className="overflow-hidden text-[11.5px] leading-tight font-semibold tracking-wide text-ellipsis whitespace-nowrap"
+                    style={{
+                      writingMode: "vertical-rl",
+                      textOrientation: "mixed",
+                      maxHeight: "calc(var(--book-h) - 62px)",
+                    }}
+                  >
+                    {book.userBook.book.title}
+                  </span>
+                  <span
+                    className="max-w-full truncate text-[9px] font-medium opacity-80"
+                    aria-hidden={book.spineWidthPx < 44}
+                  >
+                    {book.spineWidthPx >= 44 ? authorShort || "·" : "·"}
+                  </span>
+                  <div
+                    ref={(el) => {
+                      spineShadeRefs.current[idx] = el;
+                    }}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 rounded-[inherit] bg-black opacity-0"
+                  />
+                </div>
+
+                {/* 표지 (Cover) */}
+                <div
+                  className="bg-bg-elevated absolute overflow-hidden rounded-[3px] border border-black/15 shadow-[0_24px_44px_-18px_rgba(18,15,10,0.45)] dark:border-white/15 dark:shadow-[0_24px_48px_-16px_rgba(0,0,0,0.72)]"
+                  style={{
+                    top: "calc(var(--book-h) / -2)",
+                    height: "var(--book-h)",
+                    width: "var(--cv-w)",
+                    left: "calc(var(--cv-w) / -2)",
+                    transform: "rotateY(90deg) translateZ(calc(var(--ws) / 2))",
+                    backfaceVisibility: "hidden",
+                    WebkitBackfaceVisibility: "hidden",
+                  }}
+                >
+                  <BookCoverArtwork book={book} seasonColor={seasonColor} />
+                  <div
+                    ref={(el) => {
+                      coverShadeRefs.current[idx] = el;
+                    }}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 rounded-[inherit] bg-black opacity-0"
+                  />
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* 하단 캡션 & 네비게이션 */}
+      <div className="mt-2 flex flex-col items-center gap-2 text-center">
+        <div className="grid w-full grid-cols-[36px_minmax(0,1fr)_36px] items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            className="size-9 rounded-lg"
+            aria-label="이전 책"
+            disabled={activeIndex <= 0}
+            onClick={() => goBook(-1)}
+          >
+            <ArrowLeft className="size-4" />
+          </Button>
+
+          <div aria-live="polite" className="min-w-0 space-y-0.5">
+            <h3 className="typo-heading-sm text-text-primary truncate sm:text-lg">
+              {activeBook.userBook.book.title}
+            </h3>
+            <p className="typo-body-sm text-text-secondary truncate">
+              {activeBook.userBook.book.author || "저자 미상"} ·{" "}
+              {activeBook.genreLabel} · {activeBook.pages.toLocaleString()}p
+            </p>
+            <p className="typo-caption text-text-tertiary truncate tabular-nums">
+              {formatShortDate(activeBook.userBook.end_date)} 완독 ·{" "}
+              {formatStars(activeBook.userBook.rating)}
+              {activeBadgeText} · {activeIndex + 1} / {books.length}
+            </p>
+          </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            className="size-9 rounded-lg"
+            aria-label="다음 책"
+            disabled={activeIndex >= books.length - 1}
+            onClick={() => goBook(1)}
+          >
+            <ArrowRight className="size-4" />
+          </Button>
+        </div>
+
+        {books.length > 12 ? (
+          <p className="typo-caption text-text-secondary tabular-nums">
+            {activeIndex + 1} / {books.length}
+          </p>
+        ) : (
+          <div className="flex items-center justify-center gap-1">
+            {books.map((book, idx) => {
+              const isSelected = idx === activeIndex;
+              return (
+                <button
+                  key={book.userBook.id}
+                  type="button"
+                  aria-label={`${book.userBook.book.title} 선택`}
+                  aria-current={isSelected ? "true" : undefined}
+                  onClick={() => jumpToBook(idx)}
+                  className="focus-visible:ring-ring/50 grid min-h-6 min-w-6 cursor-pointer place-items-center rounded-full outline-none focus-visible:ring-2"
+                >
+                  <span
+                    className={cn(
+                      "h-1.5 rounded-full transition-all",
+                      isSelected ? "w-4.5" : "bg-border-hover w-1.5",
+                    )}
+                    style={
+                      isSelected ? { backgroundColor: seasonColor } : undefined
+                    }
+                  />
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        <div className="pt-1">
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => onSelectBook(activeBook)}
+          >
+            이 책의 기록 보기
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

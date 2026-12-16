@@ -1,8 +1,14 @@
+import { lazy, Suspense } from "react";
 import { AlertCircle, Lock } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import SegmentedTabs from "@/components/SegmentedTabs";
 import StateFallback from "@/components/StateFallback";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  parseSeasonRecapKey,
+  type SeasonRecapKey,
+} from "@/features/stats/lib/seasonalRecap";
 import {
   computeMonthlyCountAxisMax,
   computeRatingCountAxisMax,
@@ -16,10 +22,15 @@ import StatsDashboardSkeleton from "@/features/stats/components/StatsDashboardSk
 import SummaryCardsSection from "@/features/stats/components/SummaryCardsSection";
 import type { UserBookWithInfo } from "@/shared/types/db";
 
-type StatsTab = "passport" | "charts";
+const SeasonalRecapSection = lazy(
+  () => import("@/features/stats/components/SeasonalRecapSection"),
+);
+
+type StatsTab = "passport" | "recap" | "charts";
 
 const STATS_TABS = [
   { id: "passport", label: "독서 여권" },
+  { id: "recap", label: "계절 리캡" },
   { id: "charts", label: "상세 통계" },
 ] as const;
 
@@ -52,17 +63,33 @@ export default function StatsDashboard({
 }: StatsDashboardProps) {
   const [searchParams, setSearchParams] = useSearchParams();
 
+  const rawTab = searchParams.get("tab");
   const activeTab: StatsTab =
-    searchParams.get("tab") === "charts" ? "charts" : "passport";
+    rawTab === "charts" ? "charts" : rawTab === "recap" ? "recap" : "passport";
   const initialStampId = searchParams.get("stamp");
+  const parsedSeasonParam = parseSeasonRecapKey(searchParams.get("season"));
+  const selectedSeasonKey: SeasonRecapKey | null = parsedSeasonParam
+    ? `${parsedSeasonParam.year}-${parsedSeasonParam.season}`
+    : null;
 
   const handleSelectTab = (nextTab: StatsTab) => {
     const nextParams = new URLSearchParams(searchParams);
     if (nextTab === "charts") {
       nextParams.set("tab", "charts");
+      nextParams.delete("season");
+    } else if (nextTab === "recap") {
+      nextParams.set("tab", "recap");
     } else {
       nextParams.delete("tab");
+      nextParams.delete("season");
     }
+    setSearchParams(nextParams, { replace: true });
+  };
+
+  const handleSelectSeasonKey = (nextSeasonKey: SeasonRecapKey) => {
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.set("tab", "recap");
+    nextParams.set("season", nextSeasonKey);
     setSearchParams(nextParams, { replace: true });
   };
 
@@ -120,6 +147,7 @@ export default function StatsDashboard({
         value={activeTab}
         onChange={handleSelectTab}
         ariaLabel="통계 보기 전환"
+        className="max-w-sm"
       />
 
       {activeTab === "passport" ? (
@@ -132,6 +160,21 @@ export default function StatsDashboard({
           isGuest={isGuest}
           initialStampId={initialStampId}
         />
+      ) : activeTab === "recap" ? (
+        <Suspense
+          fallback={
+            <div className="bg-bg-surface border-border-default space-y-4 rounded-2xl border p-5">
+              <Skeleton className="h-8 w-44" />
+              <Skeleton className="h-64 w-full rounded-xl" />
+            </div>
+          }
+        >
+          <SeasonalRecapSection
+            userBooks={userBooks}
+            selectedSeasonKey={selectedSeasonKey}
+            onSelectSeasonKey={handleSelectSeasonKey}
+          />
+        </Suspense>
       ) : (
         <div className="space-y-8">
           <SummaryCardsSection summary={stats.summary} />

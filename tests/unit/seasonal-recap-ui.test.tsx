@@ -1,0 +1,161 @@
+// @vitest-environment jsdom
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "../../apps/web/node_modules/react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import SeasonalRecapSection from "@/features/stats/components/SeasonalRecapSection";
+import StatsDashboard from "@/features/stats/components/StatsDashboard";
+import type { ReadingStats } from "@/features/stats/lib/types";
+import type { UserBookWithInfo } from "@/shared/types/db";
+
+const mockOpenBook = vi.fn();
+const mockUseBookDetail = vi.fn();
+
+vi.mock("@/features/books/detail/hooks/useBookDetailNavigation", () => ({
+  useBookDetailNavigation: () => ({
+    isOpen: false,
+    selectedUserBookId: null,
+    openBook: mockOpenBook,
+    closeBook: vi.fn(),
+  }),
+}));
+
+vi.mock("@/hooks/useBookDetail", () => ({
+  useBookDetail: (id: string | null) => mockUseBookDetail(id),
+}));
+
+function makeBook(
+  id: string,
+  title: string,
+  endDate: string,
+  overrides: Partial<UserBookWithInfo> = {},
+): UserBookWithInfo {
+  return {
+    id,
+    user_id: "u1",
+    book_id: `book-${id}`,
+    status: "completed",
+    current_page: 300,
+    rating: 5,
+    start_date: endDate,
+    end_date: endDate,
+    notes_md: null,
+    created_at: `${endDate}T00:00:00Z`,
+    updated_at: `${endDate}T00:00:00Z`,
+    book: {
+      id: `book-${id}`,
+      isbn13: `9780000000${id}`,
+      title,
+      author: "작가",
+      publisher: "출판사",
+      thumbnail: null,
+      page_count: 300,
+      description: "<p>책 <b>소개</b>입니다.</p>",
+      kdc_code: "813",
+      pub_date: "2024-01-01",
+      created_at: "2024-01-01T00:00:00Z",
+    },
+    ...overrides,
+  };
+}
+
+const EMPTY_STATS: ReadingStats = {
+  summary: {
+    totalCompleted: 0,
+    totalReading: 0,
+    totalToRead: 0,
+    totalPages: 0,
+    averageRating: null,
+  },
+  ratingDistribution: [],
+  monthlyCompleted: [],
+};
+
+describe("SeasonalRecap UI", () => {
+  beforeEach(() => {
+    mockOpenBook.mockReset();
+    mockUseBookDetail.mockReturnValue({
+      data: null,
+      loading: false,
+      isNotesLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
+  });
+
+  it("0권 / 1~2권 / 3권+ 적응형 레이아웃을 전환하고 상세 시트에서 메모 남기기를 호출한다", async () => {
+    const user = userEvent.setup();
+    const books: UserBookWithInfo[] = [
+      makeBook("s1", "여름의 빌라", "2026-07-10"),
+      makeBook("s2", "물고기는 존재하지 않는다", "2026-08-15"),
+      makeBook("a1", "소년이 온다", "2026-09-10", {
+        notes_md: "오래 남는 문장",
+      }),
+      makeBook("a2", "사피엔스", "2026-10-03"),
+      makeBook("a3", "아주 작은 습관의 힘", "2026-10-20"),
+    ];
+
+    render(
+      <MemoryRouter>
+        <SeasonalRecapSection userBooks={books} />
+      </MemoryRouter>,
+    );
+
+    await user.click(screen.getByRole("button", { name: /가을/ }));
+
+    expect(
+      screen.getByRole("region", {
+        name: "계절 완독 3D 책장 (좌우 방향키로 이동 가능)",
+      }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "이 책의 기록 보기" }));
+    expect(await screen.findByText("2026 가을 리캡")).toBeInTheDocument();
+    expect(screen.getByText("책 소개 입니다.")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /메모 남기기/ }));
+    expect(mockOpenBook).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole("button", { name: /여름/ }));
+    expect(
+      screen.getByText("책을 눌러 계절 리캡 기록을 확인해보세요"),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /봄/ }));
+    expect(screen.getByText(/잠시 숨을 고른 계절이에요/)).toBeInTheDocument();
+  });
+
+  it("StatsDashboard에서 계절 리캡 탭이 게스트에게도 잠금 없이 렌더링된다", async () => {
+    const books = [makeBook("a1", "소년이 온다", "2026-09-10")];
+
+    render(
+      <MemoryRouter initialEntries={["/stats?tab=recap&season=2026-autumn"]}>
+        <StatsDashboard
+          stats={EMPTY_STATS}
+          userBooks={books}
+          hasBooks
+          loading={false}
+          isError={false}
+          onRetry={vi.fn()}
+          isGuest
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole("tab", { name: "독서 여권" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "계절 리캡" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.getByRole("tab", { name: "상세 통계" })).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("region", { name: "계절 독서 리캡" }),
+      ).toBeInTheDocument();
+    });
+    expect(
+      screen.queryByLabelText("상세 독서 분석 잠금 안내"),
+    ).not.toBeInTheDocument();
+  });
+});
