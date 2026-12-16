@@ -8,9 +8,7 @@ import {
 } from "@/components/ui/popover";
 import { useBookDetailNavigation } from "@/features/books/detail/hooks/useBookDetailNavigation";
 import SeasonalRecapDetailSheet from "@/features/stats/components/SeasonalRecapDetailSheet";
-import SeasonalRecapShelf, {
-  BookCoverArtwork,
-} from "@/features/stats/components/SeasonalRecapShelf";
+import SeasonalRecapShelf from "@/features/stats/components/SeasonalRecapShelf";
 import {
   PASSPORT_SEASONS,
   type ActiveSeason,
@@ -57,12 +55,6 @@ type SeasonalRecapSectionProps = {
   selectedSeasonKey?: SeasonRecapKey | null;
   onSelectSeasonKey?: (key: SeasonRecapKey) => void;
 };
-
-function formatStars(rating: number | null): string {
-  if (!rating || rating < 1) return "별점 없음";
-  const rounded = Math.min(5, Math.max(1, Math.round(rating)));
-  return "★".repeat(rounded) + "☆".repeat(5 - rounded);
-}
 
 export default function SeasonalRecapSection({
   userBooks,
@@ -399,69 +391,6 @@ export default function SeasonalRecapSection({
               <ChevronRight className="size-4" />
             </Button>
           ) : null}
-        </div>
-      ) : activeBucket.books.length < 3 ? (
-        <div>
-          <div
-            className="flex flex-wrap justify-center gap-7 px-3 pt-6 pb-4"
-            style={{ perspective: "1400px" }}
-          >
-            {activeBucket.books.map((book) => {
-              return (
-                <button
-                  key={book.userBook.id}
-                  type="button"
-                  onClick={() => setSelectedBook(book)}
-                  className="group focus-visible:ring-ring/50 flex w-[190px] cursor-pointer flex-col items-center gap-3 rounded-xl p-2 text-center outline-none focus-visible:ring-2"
-                >
-                  <div
-                    className="relative h-[204px] w-[136px] transition-transform duration-300 ease-out group-hover:-translate-y-1 motion-reduce:transition-none"
-                    style={{
-                      transformStyle: "preserve-3d",
-                      transform: "rotateY(16deg)",
-                    }}
-                  >
-                    <div
-                      aria-hidden="true"
-                      className="absolute top-[1px] bottom-[1px] w-[22px] rounded-l-[3px] border border-black/15 brightness-90 dark:border-white/10"
-                      style={{
-                        left: "-11px",
-                        backgroundColor: seasonMeta.color,
-                        transform: "rotateY(-90deg)",
-                      }}
-                    />
-                    <div
-                      className="absolute inset-0 overflow-hidden rounded-[4px] border border-black/15 shadow-[0_22px_36px_-16px_rgba(0,0,0,0.38)] dark:border-white/15 dark:shadow-[0_22px_36px_-14px_rgba(0,0,0,0.72)]"
-                      style={{ transform: "translateZ(11px)" }}
-                    >
-                      <BookCoverArtwork
-                        book={book}
-                        seasonColor={seasonMeta.color}
-                        highRes
-                      />
-                    </div>
-                  </div>
-
-                  <div className="w-full space-y-1">
-                    <div className="typo-label-md text-text-primary line-clamp-2 break-keep">
-                      {book.userBook.book.title}
-                    </div>
-                    <div className="text-text-secondary truncate text-xs">
-                      {book.userBook.book.author || "저자 미상"}
-                    </div>
-                    <div className="flex items-center justify-center gap-2.5 text-[11px] tabular-nums">
-                      <span className="text-text-tertiary">
-                        {book.pages.toLocaleString()}p
-                      </span>
-                      <span className="text-text-secondary">
-                        {formatStars(book.userBook.rating)}
-                      </span>
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
         </div>
       ) : (
         <SeasonalRecapShelf

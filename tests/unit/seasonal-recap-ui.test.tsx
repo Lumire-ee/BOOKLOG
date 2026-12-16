@@ -120,19 +120,37 @@ describe("SeasonalRecap UI", () => {
 
     await user.click(screen.getByRole("button", { name: /여름/ }));
     expect(
-      screen.getByRole("button", { name: /여름의 빌라/ }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("region", {
+      screen.getByRole("region", {
         name: "계절 완독 3D 책장 (좌우 방향키로 이동 가능)",
       }),
-    ).not.toBeInTheDocument();
+    ).toBeInTheDocument();
     expect(
-      screen.queryByText("책을 눌러 계절 리캡 기록을 확인해보세요"),
-    ).not.toBeInTheDocument();
+      screen.getByRole("button", { name: "여름의 빌라 선택" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "물고기는 존재하지 않는다 선택" }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "다음 책" }));
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "물고기는 존재하지 않는다 선택" }),
+      ).toHaveAttribute("aria-current", "true");
+    });
 
     await user.click(screen.getByRole("button", { name: /봄/ }));
     expect(screen.getByText(/잠시 숨을 고른 계절이에요/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "이전 계절" }));
+    expect(
+      screen.getByRole("region", {
+        name: "계절 완독 3D 책장 (좌우 방향키로 이동 가능)",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "이전 책" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "다음 책" })).toBeDisabled();
+    expect(
+      screen.queryByRole("button", { name: "겨울의 기록 선택" }),
+    ).not.toBeInTheDocument();
   });
 
   it("StatsDashboard에서 계절 리캡 탭이 게스트에게도 잠금 없이 렌더링된다", async () => {

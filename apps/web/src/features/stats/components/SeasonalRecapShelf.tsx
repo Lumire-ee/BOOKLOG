@@ -311,7 +311,10 @@ export default function SeasonalRecapShelf({
   onSelectBook,
 }: SeasonalRecapShelfProps) {
   const initialIndex = useMemo(
-    () => Math.min(Math.floor(books.length / 2), Math.max(0, books.length - 1)),
+    () =>
+      books.length <= 2
+        ? 0
+        : Math.min(Math.floor(books.length / 2), Math.max(0, books.length - 1)),
     [books.length],
   );
 
@@ -462,7 +465,7 @@ export default function SeasonalRecapShelf({
 
   const wakeShelf = useCallback(() => {
     const st = stateRef.current;
-    if (books.length < 3 || st.rafId !== null) return;
+    if (books.length === 0 || st.rafId !== null) return;
 
     const frame = (now: number) => {
       const dt = st.lastTime
@@ -659,6 +662,7 @@ export default function SeasonalRecapShelf({
     if (!viewport) return;
 
     const handleWheel = (event: WheelEvent) => {
+      if (books.length <= 1) return;
       const isHorizontalIntent =
         Math.abs(event.deltaX) > Math.abs(event.deltaY) || event.shiftKey;
       if (!isHorizontalIntent) return;
@@ -741,6 +745,7 @@ export default function SeasonalRecapShelf({
       <div
         ref={viewportRef}
         onPointerDown={(event) => {
+          if (books.length <= 1) return;
           stateRef.current.dragStart = {
             x: event.clientX,
             y: event.clientY,
@@ -750,7 +755,11 @@ export default function SeasonalRecapShelf({
         }}
         className={cn(
           "relative h-[245px] touch-pan-y overflow-hidden select-none sm:h-[310px]",
-          isDragging ? "cursor-grabbing" : "cursor-grab",
+          books.length <= 1
+            ? "cursor-default"
+            : isDragging
+              ? "cursor-grabbing"
+              : "cursor-grab",
         )}
       >
         <div
@@ -991,7 +1000,7 @@ export default function SeasonalRecapShelf({
           </Button>
         </div>
 
-        {books.length <= 12 ? (
+        {books.length > 1 && books.length <= 12 ? (
           <div className="flex items-center justify-center gap-1">
             {books.map((book, idx) => {
               const isSelected = idx === activeIndex;
