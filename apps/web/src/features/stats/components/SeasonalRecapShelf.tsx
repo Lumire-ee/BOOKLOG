@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -11,13 +12,16 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   fallbackToProxiedThumbnail,
+  getResolvedHighResThumbnail,
+  lookupHighResThumbnailByIsbn,
+  markThumbnailPreloaded,
+  preloadImageUrl,
   toDirectThumbnailSrc,
   toHighResThumbnailSrc,
 } from "@/features/books/lib/thumbnailProxy";
 import type { PassportGenreKey } from "@/features/stats/lib/passport";
 import type { SeasonalRecapBook } from "@/features/stats/lib/seasonalRecap";
 import { cn } from "@/lib/utils";
-import { API_BASE_URL } from "@/shared/constants/apiBaseUrl";
 
 type SeasonalRecapShelfProps = {
   books: SeasonalRecapBook[];
@@ -124,42 +128,13 @@ function renderGenreGlyph(genreKey: PassportGenreKey) {
   }
 }
 
-const hiresLookupCache = new Map<string, Promise<string | null>>();
-
-function lookupHighResThumbByIsbn(isbn: string): Promise<string | null> {
-  const normalized = isbn.replace(/[^0-9Xx]/g, "").toUpperCase();
-  if (!normalized) return Promise.resolve(null);
-
-  const existing = hiresLookupCache.get(normalized);
-  if (existing) return existing;
-
-  const promise = (async () => {
-    try {
-      const url = new URL("/api/thumb/hires", API_BASE_URL);
-      url.searchParams.set("isbn", normalized);
-      const res = await fetch(url.toString(), {
-        signal: AbortSignal.timeout(5000),
-      });
-      if (!res.ok) return null;
-      const data = (await res.json()) as { image?: unknown };
-      return typeof data?.image === "string" && data.image.trim()
-        ? data.image.trim()
-        : null;
-    } catch {
-      return null;
-    }
-  })();
-
-  hiresLookupCache.set(normalized, promise);
-  return promise;
-}
-
 export function BookCoverArtwork({
   book,
   seasonColor,
   toneIndex,
   className,
   highRes = false,
+  priority = false,
   onLowResDetected,
 }: {
   book: SeasonalRecapBook;
@@ -167,6 +142,7 @@ export function BookCoverArtwork({
   toneIndex?: number;
   className?: string;
   highRes?: boolean;
+  priority?: boolean;
   onLowResDetected?: (isLowRes: boolean) => void;
 }) {
   const palette = getSpinePalette(toneIndex ?? book.spineToneIndex);
@@ -177,15 +153,17 @@ export function BookCoverArtwork({
   const candidates = useMemo(() => {
     const list: string[] = [];
     if (highRes) {
+      const cachedHires = getResolvedHighResThumbnail(isbn);
+      if (cachedHires) list.push(cachedHires);
       const hi = toHighResThumbnailSrc(rawThumbnail);
-      if (hi) list.push(hi);
+      if (hi && !list.includes(hi)) list.push(hi);
     }
     const direct = toDirectThumbnailSrc(rawThumbnail);
     if (direct && !list.includes(direct)) {
       list.push(direct);
     }
     return list;
-  }, [highRes, rawThumbnail]);
+  }, [highRes, isbn, rawThumbnail]);
 
   const [stepState, setStepState] = useState<{ key: string; index: number }>({
     key: sourceKey,
@@ -216,12 +194,15 @@ export function BookCoverArtwork({
   if (currentSrc) {
     return (
       <img
-        key={currentSrc}
         src={currentSrc}
         alt=""
         draggable={false}
-        loading="lazy"
+        loading="eager"
+        decoding="async"
+        fetchPriority={priority ? "high" : "auto"}
+        style={{ backgroundColor: palette.bg }}
         onLoad={(event) => {
+          markThumbnailPreloaded(currentSrc);
           const img = event.currentTarget;
           if (img.naturalWidth >= 240) {
             onLowResDetected?.(false);
@@ -230,13 +211,17 @@ export function BookCoverArtwork({
           if (img.naturalWidth > 0 && img.naturalWidth < 240) {
             if (highRes && isbn && attemptedHiresKeyRef.current !== sourceKey) {
               attemptedHiresKeyRef.current = sourceKey;
-              void lookupHighResThumbByIsbn(isbn).then((upgraded) => {
+              void lookupHighResThumbnailByIsbn(isbn).then(async (upgraded) => {
                 if (!mountedRef.current) return;
                 if (upgraded && upgraded !== currentSrc) {
-                  setHiresOverride({ key: sourceKey, url: upgraded });
-                } else {
-                  onLowResDetected?.(true);
+                  const ok = await preloadImageUrl(upgraded);
+                  if (!mountedRef.current) return;
+                  if (ok) {
+                    setHiresOverride({ key: sourceKey, url: upgraded });
+                    return;
+                  }
                 }
+                onLowResDetected?.(true);
               });
             } else {
               onLowResDetected?.(true);
@@ -310,13 +295,7 @@ export default function SeasonalRecapShelf({
   seasonColor,
   onSelectBook,
 }: SeasonalRecapShelfProps) {
-  const initialIndex = useMemo(
-    () =>
-      books.length <= 2
-        ? 0
-        : Math.min(Math.floor(books.length / 2), Math.max(0, books.length - 1)),
-    [books.length],
-  );
+  const initialIndex = 0;
 
   const [activeIndex, setActiveIndex] = useState(initialIndex);
   const [isDragging, setIsDragging] = useState(false);
@@ -566,7 +545,7 @@ export default function SeasonalRecapShelf({
     [books.length, layoutShelf, wakeShelf],
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const st = stateRef.current;
     st.reduceMotion =
       typeof window !== "undefined" &&
@@ -922,6 +901,7 @@ export default function SeasonalRecapShelf({
                       seasonColor={seasonColor}
                       className="rounded-[2px]"
                       highRes
+                      priority={idx === 0 || isActive}
                     />
                     {isActive ? (
                       <span

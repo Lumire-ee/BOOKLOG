@@ -97,3 +97,113 @@ export function fallbackToProxiedThumbnail(
   img.src = proxied;
   return true;
 }
+
+const hiresLookupCache = new Map<string, Promise<string | null>>();
+const resolvedHiresUrlMap = new Map<string, string>();
+const preloadedImageUrls = new Set<string>();
+const preloadImagePromises = new Map<string, Promise<boolean>>();
+
+function normalizeIsbn(isbn: string): string {
+  return isbn.replace(/[^0-9Xx]/g, "").toUpperCase();
+}
+
+export function markThumbnailPreloaded(url: string): void {
+  if (url) {
+    preloadedImageUrls.add(url);
+  }
+}
+
+export function getResolvedHighResThumbnail(
+  isbn: string | null | undefined,
+): string | null {
+  if (!isbn) return null;
+  const normalized = normalizeIsbn(isbn);
+  if (!normalized) return null;
+  return resolvedHiresUrlMap.get(normalized) ?? null;
+}
+
+export function preloadImageUrl(url: string): Promise<boolean> {
+  if (!url || typeof Image === "undefined") {
+    return Promise.resolve(false);
+  }
+  if (preloadedImageUrls.has(url)) {
+    return Promise.resolve(true);
+  }
+  const existing = preloadImagePromises.get(url);
+  if (existing) return existing;
+
+  const promise = new Promise<boolean>((resolve) => {
+    const img = new Image();
+    img.decoding = "async";
+    img.onload = () => {
+      preloadedImageUrls.add(url);
+      preloadImagePromises.delete(url);
+      resolve(true);
+    };
+    img.onerror = () => {
+      preloadImagePromises.delete(url);
+      resolve(false);
+    };
+    img.src = url;
+  });
+
+  preloadImagePromises.set(url, promise);
+  return promise;
+}
+
+export function lookupHighResThumbnailByIsbn(
+  isbn: string,
+): Promise<string | null> {
+  const normalized = normalizeIsbn(isbn);
+  if (!normalized) return Promise.resolve(null);
+
+  const resolved = resolvedHiresUrlMap.get(normalized);
+  if (resolved) return Promise.resolve(resolved);
+
+  const existing = hiresLookupCache.get(normalized);
+  if (existing) return existing;
+
+  const promise = (async () => {
+    try {
+      const url = new URL("/api/thumb/hires", API_BASE_URL);
+      url.searchParams.set("isbn", normalized);
+      const res = await fetch(url.toString(), {
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!res.ok) return null;
+      const data = (await res.json()) as { image?: unknown };
+      const imageUrl =
+        typeof data?.image === "string" && data.image.trim()
+          ? data.image.trim()
+          : null;
+      if (imageUrl) {
+        resolvedHiresUrlMap.set(normalized, imageUrl);
+      }
+      return imageUrl;
+    } catch {
+      return null;
+    }
+  })();
+
+  hiresLookupCache.set(normalized, promise);
+  return promise;
+}
+
+export function preloadBookCoverThumbnails(
+  books: ReadonlyArray<{
+    thumbnail?: string | null;
+    isbn?: string | null;
+  }>,
+): void {
+  if (typeof Image === "undefined") return;
+  for (const book of books.slice(0, 36)) {
+    const cachedHires = getResolvedHighResThumbnail(book.isbn);
+    const url =
+      cachedHires ||
+      toHighResThumbnailSrc(book.thumbnail) ||
+      toDirectThumbnailSrc(book.thumbnail);
+    if (url) {
+      void preloadImageUrl(url);
+    }
+  }
+}

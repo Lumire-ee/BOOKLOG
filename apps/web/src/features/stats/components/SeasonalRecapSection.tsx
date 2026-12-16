@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BookOpen, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -6,6 +6,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { preloadBookCoverThumbnails } from "@/features/books/lib/thumbnailProxy";
 import { useBookDetailNavigation } from "@/features/books/detail/hooks/useBookDetailNavigation";
 import SeasonalRecapDetailSheet from "@/features/stats/components/SeasonalRecapDetailSheet";
 import SeasonalRecapShelf from "@/features/stats/components/SeasonalRecapShelf";
@@ -85,6 +86,16 @@ export default function SeasonalRecapSection({
   const activeYear = parsedActive.year;
   const activeBucket = recapData.getBucket(activeYear, parsedActive.season);
   const seasonMeta = PASSPORT_SEASONS[activeBucket.season];
+
+  useEffect(() => {
+    const allBooks = [
+      ...activeBucket.books,
+      ...Object.values(recapData.bucketsByKey)
+        .filter((bucket) => bucket.key !== activeBucket.key)
+        .flatMap((bucket) => bucket.books),
+    ];
+    preloadBookCoverThumbnails(allBooks.map((item) => item.userBook.book));
+  }, [activeBucket.books, activeBucket.key, recapData]);
 
   const {
     seasonTimeline,

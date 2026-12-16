@@ -110,6 +110,16 @@ describe("SeasonalRecap UI", () => {
         name: "계절 완독 3D 책장 (좌우 방향키로 이동 가능)",
       }),
     ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent(
+      "소년이 온다",
+    );
+
+    await user.click(screen.getByRole("button", { name: "다음 책" }));
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent(
+        "사피엔스",
+      );
+    });
 
     await user.click(screen.getByRole("button", { name: "이 책의 기록 보기" }));
     expect(await screen.findByText("2026 가을 리캡")).toBeInTheDocument();
@@ -291,7 +301,17 @@ describe("SeasonalRecap UI", () => {
       </MemoryRouter>,
     );
 
-    // 초기 중앙 활성 책("사피엔스") 표지를 직접 클릭
+    // 첫 번째 책("데미안")에서 다음 책("사피엔스")으로 이동한 뒤 표지를 직접 클릭
+    expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent(
+      "데미안",
+    );
+    await user.click(screen.getByRole("button", { name: "다음 책" }));
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent(
+        "사피엔스",
+      );
+    });
+
     const activeBookButton = screen.getByRole("button", {
       name: /사피엔스.*페이지/,
     });
