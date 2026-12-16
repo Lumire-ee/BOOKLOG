@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, ChevronDown, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -195,16 +195,6 @@ function EditorialNotesScroll({
           ) : null}
         </div>
       </div>
-
-      {metrics.canScrollDown ? (
-        <p
-          data-testid="notes-scroll-hint"
-          className="typo-caption text-text-tertiary mt-1.5 flex shrink-0 items-center gap-1 pl-1 text-[11px] select-none"
-        >
-          <ChevronDown className="size-3.5" aria-hidden="true" />
-          <span>아래로 스크롤하여 더 읽기</span>
-        </p>
-      ) : null}
     </div>
   );
 }
@@ -273,7 +263,7 @@ export default function SeasonalRecapDetailSheet({
             onClick={() => onOpenChange(false)}
             className="gap-1.5 justify-self-start"
           >
-            <ArrowLeft className="size-4" />
+            <ChevronLeft className="size-4" />
             책장으로
           </Button>
           <span className="typo-label-sm text-text-secondary text-center font-semibold tracking-wide">
@@ -413,7 +403,7 @@ export default function SeasonalRecapDetailSheet({
                     </p>
                     <Button type="button" size="sm" onClick={handleOpenEdit}>
                       메모 남기기
-                      <ArrowRight className="size-4" />
+                      <ChevronRight className="size-4" />
                     </Button>
                   </div>
                 </div>

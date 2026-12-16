@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { useState } from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "../../apps/web/node_modules/react-router-dom";
@@ -86,6 +87,7 @@ describe("SeasonalRecap UI", () => {
   it("0권 / 1~2권 / 3권+ 적응형 레이아웃을 전환하고 상세 시트에서 메모 남기기를 호출한다", async () => {
     const user = userEvent.setup();
     const books: UserBookWithInfo[] = [
+      makeBook("w1", "겨울의 기록", "2026-01-10"),
       makeBook("s1", "여름의 빌라", "2026-07-10"),
       makeBook("s2", "물고기는 존재하지 않는다", "2026-08-15"),
       makeBook("a1", "소년이 온다", "2026-09-10", {
@@ -167,12 +169,22 @@ describe("SeasonalRecap UI", () => {
       makeBook("a3", "코스모스", "2026-10-20"),
     ];
 
-    render(
-      <MemoryRouter>
+    function ControlledRecap() {
+      const [seasonKey, setSeasonKey] = useState<"2026-autumn" | string>(
+        "2026-autumn",
+      );
+      return (
         <SeasonalRecapSection
           userBooks={books}
-          selectedSeasonKey="2026-autumn"
+          selectedSeasonKey={seasonKey as "2026-autumn"}
+          onSelectSeasonKey={(nextKey) => setSeasonKey(nextKey)}
         />
+      );
+    }
+
+    render(
+      <MemoryRouter>
+        <ControlledRecap />
       </MemoryRouter>,
     );
 
@@ -234,12 +246,22 @@ describe("SeasonalRecap UI", () => {
       makeBook("a3", "코스모스", "2026-10-20"),
     ];
 
-    render(
-      <MemoryRouter>
+    function ControlledRecap() {
+      const [seasonKey, setSeasonKey] = useState<"2026-autumn" | string>(
+        "2026-autumn",
+      );
+      return (
         <SeasonalRecapSection
           userBooks={books}
-          selectedSeasonKey="2026-autumn"
+          selectedSeasonKey={seasonKey as "2026-autumn"}
+          onSelectSeasonKey={(nextKey) => setSeasonKey(nextKey)}
         />
+      );
+    }
+
+    render(
+      <MemoryRouter>
+        <ControlledRecap />
       </MemoryRouter>,
     );
 
@@ -259,6 +281,9 @@ describe("SeasonalRecap UI", () => {
     expect(notesRegion).toHaveAttribute("tabindex", "0");
     expect(notesRegion).toHaveTextContent("1번째 독서 메모 문장입니다.");
     expect(notesRegion).toHaveTextContent("24번째 독서 메모 문장입니다.");
+    expect(
+      screen.queryByText("아래로 스크롤하여 더 읽기"),
+    ).not.toBeInTheDocument();
 
     // 우측 상단 닫기 버튼 동작
     await user.click(screen.getByRole("button", { name: "닫기" }));
@@ -297,5 +322,73 @@ describe("SeasonalRecap UI", () => {
 
     expect(toHighResThumbnailSrc(null)).toBe("");
     expect(toHighResThumbnailSrc("")).toBe("");
+  });
+
+  it("컬러 도트 없이 날짜 범위 Popover로 등록된 책 범위 내 계절을 선택하고 경계 버튼이 비활성화된다", async () => {
+    const user = userEvent.setup();
+    const books: UserBookWithInfo[] = [
+      makeBook("s1", "여름의 빌라", "2026-07-10"),
+      makeBook("a1", "소년이 온다", "2026-09-10"),
+    ];
+
+    function ControlledRecap() {
+      const [seasonKey, setSeasonKey] = useState<"2026-autumn" | string>(
+        "2026-autumn",
+      );
+      return (
+        <SeasonalRecapSection
+          userBooks={books}
+          selectedSeasonKey={seasonKey as "2026-autumn"}
+          onSelectSeasonKey={(nextKey) => setSeasonKey(nextKey)}
+        />
+      );
+    }
+
+    render(
+      <MemoryRouter>
+        <ControlledRecap />
+      </MemoryRouter>,
+    );
+
+    const heading = screen.getByRole("heading", {
+      level: 2,
+      name: "2026 가을",
+    });
+    expect(heading.parentElement?.querySelector(".rounded-full")).toBeNull();
+
+    // 등록된 책 범위는 2026 여름 ~ 2026 가을이므로 다음 계절 버튼 비활성화, 봄/겨울 칩 비활성화
+    expect(screen.getByRole("button", { name: "이전 계절" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "다음 계절" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /봄/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /겨울/ })).toBeDisabled();
+
+    // 날짜 범위 Popover 열기
+    const pickerTrigger = screen.getByRole("button", {
+      name: "계절 기간 선택",
+    });
+    expect(pickerTrigger).toHaveTextContent("2026.09 ~ 2026.11");
+    await user.click(pickerTrigger);
+
+    // 범위 내 계절만 노출 (2026 가을, 2026 여름)
+    expect(
+      screen.getByRole("button", {
+        name: /2026 여름.*2026\.06 ~ 2026\.08.*1권/,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /2026 봄/ }),
+    ).not.toBeInTheDocument();
+
+    // Popover 항목 클릭 시 계절 전환 및 Popover 닫힘
+    await user.click(
+      screen.getByRole("button", {
+        name: /2026 여름.*2026\.06 ~ 2026\.08.*1권/,
+      }),
+    );
+    expect(
+      screen.getByRole("heading", { level: 2, name: "2026 여름" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "이전 계절" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "다음 계절" })).toBeEnabled();
   });
 });

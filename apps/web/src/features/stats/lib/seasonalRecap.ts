@@ -152,13 +152,13 @@ function formatSeasonLabel(year: number, season: ActiveSeason): string {
 function formatSeasonRangeLabel(year: number, season: ActiveSeason): string {
   switch (season) {
     case "spring":
-      return `${year}.03 – ${year}.05`;
+      return `${year}.03 ~ ${year}.05`;
     case "summer":
-      return `${year}.06 – ${year}.08`;
+      return `${year}.06 ~ ${year}.08`;
     case "autumn":
-      return `${year}.09 – ${year}.11`;
+      return `${year}.09 ~ ${year}.11`;
     case "winter":
-      return `${year}.12 – ${year + 1}.02`;
+      return `${year}.12 ~ ${year + 1}.02`;
   }
 }
 

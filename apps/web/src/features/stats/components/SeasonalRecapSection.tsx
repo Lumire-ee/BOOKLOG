@@ -1,6 +1,11 @@
 import { useMemo, useState } from "react";
-import { ArrowRight, BookOpen, ChevronLeft, ChevronRight } from "lucide-react";
+import { BookOpen, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { useBookDetailNavigation } from "@/features/books/detail/hooks/useBookDetailNavigation";
 import SeasonalRecapDetailSheet from "@/features/stats/components/SeasonalRecapDetailSheet";
 import SeasonalRecapShelf, {
@@ -25,6 +30,27 @@ const SEASON_ORDER: readonly ActiveSeason[] = [
   "autumn",
   "winter",
 ];
+
+const SEASON_INDEX: Record<ActiveSeason, number> = {
+  spring: 0,
+  summer: 1,
+  autumn: 2,
+  winter: 3,
+};
+
+function toSeasonOrdinal(year: number, season: ActiveSeason): number {
+  return year * 4 + SEASON_INDEX[season];
+}
+
+function fromSeasonOrdinal(ordinal: number): {
+  year: number;
+  season: ActiveSeason;
+  key: SeasonRecapKey;
+} {
+  const year = Math.floor(ordinal / 4);
+  const season = SEASON_ORDER[((ordinal % 4) + 4) % 4];
+  return { year, season, key: `${year}-${season}` };
+}
 
 type SeasonalRecapSectionProps = {
   userBooks: UserBookWithInfo[];
@@ -55,6 +81,7 @@ export default function SeasonalRecapSection({
   const [selectedBook, setSelectedBook] = useState<SeasonalRecapBook | null>(
     null,
   );
+  const [seasonPickerOpen, setSeasonPickerOpen] = useState(false);
 
   const activeSeasonKey = selectedSeasonKey ?? internalSeasonKey;
   const parsedActive = parseSeasonRecapKey(activeSeasonKey) ??
@@ -67,17 +94,58 @@ export default function SeasonalRecapSection({
   const activeBucket = recapData.getBucket(activeYear, parsedActive.season);
   const seasonMeta = PASSPORT_SEASONS[activeBucket.season];
 
-  const years = Array.from(
-    new Set([...recapData.availableYears, activeYear]),
-  ).sort((a, b) => a - b);
-  const seasonTimeline: SeasonRecapKey[] = [];
-  for (const year of years) {
-    for (const season of SEASON_ORDER) {
-      seasonTimeline.push(`${year}-${season}`);
-    }
-  }
+  const {
+    seasonTimeline,
+    seasonTimelineSet,
+    hasCompletedBooks,
+    minTimelineOrdinal,
+    maxTimelineOrdinal,
+  } = useMemo(() => {
+    const nonEmptyBuckets = Object.values(recapData.bucketsByKey).filter(
+      (bucket) => bucket.books.length > 0,
+    );
 
+    if (nonEmptyBuckets.length === 0) {
+      const parsedCurrent = parseSeasonRecapKey(recapData.currentSeasonKey);
+      const fallbackOrdinal = parsedCurrent
+        ? toSeasonOrdinal(parsedCurrent.year, parsedCurrent.season)
+        : toSeasonOrdinal(new Date().getFullYear(), "spring");
+      const timeline: SeasonRecapKey[] = [recapData.currentSeasonKey];
+      return {
+        seasonTimeline: timeline,
+        seasonTimelineSet: new Set<SeasonRecapKey>(timeline),
+        hasCompletedBooks: false,
+        minTimelineOrdinal: fallbackOrdinal,
+        maxTimelineOrdinal: fallbackOrdinal,
+      };
+    }
+
+    let minOrd = Number.POSITIVE_INFINITY;
+    let maxOrd = Number.NEGATIVE_INFINITY;
+    for (const bucket of nonEmptyBuckets) {
+      const ord = toSeasonOrdinal(bucket.year, bucket.season);
+      if (ord < minOrd) minOrd = ord;
+      if (ord > maxOrd) maxOrd = ord;
+    }
+
+    const timeline: SeasonRecapKey[] = [];
+    for (let ord = minOrd; ord <= maxOrd; ord += 1) {
+      timeline.push(fromSeasonOrdinal(ord).key);
+    }
+
+    return {
+      seasonTimeline: timeline,
+      seasonTimelineSet: new Set<SeasonRecapKey>(timeline),
+      hasCompletedBooks: true,
+      minTimelineOrdinal: minOrd,
+      maxTimelineOrdinal: maxOrd,
+    };
+  }, [recapData.bucketsByKey, recapData.currentSeasonKey]);
+
+  const activeOrdinal = toSeasonOrdinal(activeBucket.year, activeBucket.season);
   const currentTimelineIndex = seasonTimeline.indexOf(activeBucket.key);
+  const canStepPrev = activeOrdinal > minTimelineOrdinal;
+  const canStepNext = activeOrdinal < maxTimelineOrdinal;
 
   const handleSelectSeason = (nextKey: SeasonRecapKey) => {
     setInternalSeasonKey(nextKey);
@@ -85,10 +153,17 @@ export default function SeasonalRecapSection({
   };
 
   const handleStepSeason = (delta: -1 | 1) => {
-    if (currentTimelineIndex < 0) return;
-    const nextIndex = currentTimelineIndex + delta;
-    if (nextIndex < 0 || nextIndex >= seasonTimeline.length) return;
-    handleSelectSeason(seasonTimeline[nextIndex]);
+    if (currentTimelineIndex >= 0) {
+      const nextIndex = currentTimelineIndex + delta;
+      if (nextIndex < 0 || nextIndex >= seasonTimeline.length) return;
+      handleSelectSeason(seasonTimeline[nextIndex]);
+      return;
+    }
+    if (delta === -1 && activeOrdinal > maxTimelineOrdinal) {
+      handleSelectSeason(seasonTimeline[seasonTimeline.length - 1]);
+    } else if (delta === 1 && activeOrdinal < minTimelineOrdinal) {
+      handleSelectSeason(seasonTimeline[0]);
+    }
   };
 
   const latestNonEmptyBucket = recapData.latestNonEmptyKey
@@ -109,26 +184,83 @@ export default function SeasonalRecapSection({
             size="icon"
             className="size-8 rounded-lg"
             aria-label="이전 계절"
-            disabled={currentTimelineIndex <= 0}
+            disabled={!canStepPrev}
             onClick={() => handleStepSeason(-1)}
           >
             <ChevronLeft className="size-4" />
           </Button>
 
           <div className="flex flex-col gap-0.5">
-            <div className="flex items-center gap-2">
-              <span
-                aria-hidden="true"
-                className="size-2.5 rounded-full"
-                style={{ backgroundColor: seasonMeta.color }}
-              />
-              <h2 className="typo-heading-sm text-text-primary">
-                {activeBucket.label}
-              </h2>
-            </div>
-            <span className="typo-caption text-text-secondary">
-              {activeBucket.rangeLabel}
-            </span>
+            <h2 className="typo-heading-sm text-text-primary">
+              {activeBucket.label}
+            </h2>
+            <Popover open={seasonPickerOpen} onOpenChange={setSeasonPickerOpen}>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="계절 기간 선택"
+                  className="typo-caption text-text-secondary hover:bg-bg-surface-hover hover:text-text-primary focus-visible:ring-ring/50 -ml-1.5 inline-flex w-fit cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 transition-colors outline-none focus-visible:ring-2"
+                >
+                  <span>{activeBucket.rangeLabel}</span>
+                  <ChevronDown className="size-3 shrink-0" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="start"
+                className="max-h-72 w-64 overflow-y-auto p-1.5"
+              >
+                {!hasCompletedBooks ? (
+                  <p className="typo-body-sm text-text-secondary px-2.5 py-3 text-center">
+                    등록된 완독 기록이 아직 없어요
+                  </p>
+                ) : (
+                  <div className="flex flex-col gap-0.5">
+                    {[...seasonTimeline].reverse().map((key) => {
+                      const parsed = parseSeasonRecapKey(key);
+                      if (!parsed) return null;
+                      const bucket = recapData.getBucket(
+                        parsed.year,
+                        parsed.season,
+                      );
+                      const isCurrentSelected = bucket.key === activeBucket.key;
+                      return (
+                        <button
+                          key={bucket.key}
+                          type="button"
+                          onClick={() => {
+                            handleSelectSeason(bucket.key);
+                            setSeasonPickerOpen(false);
+                          }}
+                          className={cn(
+                            "hover:bg-bg-surface-hover focus-visible:ring-ring/50 flex w-full cursor-pointer items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left transition-colors outline-none focus-visible:ring-2",
+                            isCurrentSelected && "bg-bg-surface-hover",
+                          )}
+                        >
+                          <div className="flex min-w-0 flex-col gap-0.5">
+                            <span
+                              className={cn(
+                                "text-xs",
+                                isCurrentSelected
+                                  ? "text-text-primary font-semibold"
+                                  : "text-text-primary font-medium",
+                              )}
+                            >
+                              {bucket.label}
+                            </span>
+                            <span className="text-text-tertiary text-[11px] tabular-nums">
+                              {bucket.rangeLabel}
+                            </span>
+                          </div>
+                          <span className="text-text-secondary shrink-0 text-xs font-medium tabular-nums">
+                            {bucket.books.length}권
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </PopoverContent>
+            </Popover>
           </div>
 
           <Button
@@ -137,10 +269,7 @@ export default function SeasonalRecapSection({
             size="icon"
             className="size-8 rounded-lg"
             aria-label="다음 계절"
-            disabled={
-              currentTimelineIndex < 0 ||
-              currentTimelineIndex >= seasonTimeline.length - 1
-            }
+            disabled={!canStepNext}
             onClick={() => handleStepSeason(1)}
           >
             <ChevronRight className="size-4" />
@@ -156,17 +285,21 @@ export default function SeasonalRecapSection({
             const bucket = recapData.getBucket(parsedActive.year, season);
             const meta = PASSPORT_SEASONS[season];
             const isSelected = season === activeBucket.season;
+            const isInTimeline = seasonTimelineSet.has(bucket.key);
             return (
               <button
                 key={bucket.key}
                 type="button"
+                disabled={!isInTimeline}
                 aria-pressed={isSelected}
                 onClick={() => handleSelectSeason(bucket.key)}
                 className={cn(
-                  "focus-visible:ring-ring/50 inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-2",
-                  isSelected
-                    ? "text-text-primary font-semibold"
-                    : "border-border-default bg-bg-base text-text-secondary hover:border-border-hover hover:text-text-primary",
+                  "focus-visible:ring-ring/50 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-2",
+                  !isInTimeline
+                    ? "border-border-default bg-bg-base text-text-secondary cursor-not-allowed opacity-40"
+                    : isSelected
+                      ? "text-text-primary cursor-pointer font-semibold"
+                      : "border-border-default bg-bg-base text-text-secondary hover:border-border-hover hover:text-text-primary cursor-pointer",
                 )}
                 style={
                   isSelected
@@ -263,7 +396,7 @@ export default function SeasonalRecapSection({
               onClick={() => handleSelectSeason(latestNonEmptyBucket.key)}
             >
               {latestNonEmptyBucket.label} 리캡 보러가기
-              <ArrowRight className="size-4" />
+              <ChevronRight className="size-4" />
             </Button>
           ) : null}
         </div>

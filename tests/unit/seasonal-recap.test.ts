@@ -225,7 +225,7 @@ describe("seasonalRecap", () => {
 
       const winter = data.getBucket(2025, "winter");
       expect(winter.label).toBe("2025 겨울");
-      expect(winter.rangeLabel).toBe("2025.12 – 2026.02");
+      expect(winter.rangeLabel).toBe("2025.12 ~ 2026.02");
       expect(winter.isCurrent).toBe(false);
       expect(winter.books.map((b) => b.userBook.id)).toEqual([
         "b3",
@@ -250,7 +250,7 @@ describe("seasonalRecap", () => {
       const emptySpring = data.getBucket(2026, "spring");
       expect(emptySpring.books).toHaveLength(0);
       expect(emptySpring.isCurrent).toBe(true);
-      expect(emptySpring.rangeLabel).toBe("2026.03 – 2026.05");
+      expect(emptySpring.rangeLabel).toBe("2026.03 ~ 2026.05");
     });
 
     it("resolves defaultSeasonKey priority: previous -> current -> latestNonEmpty -> current", () => {

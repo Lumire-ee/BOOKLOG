@@ -7,7 +7,7 @@ import {
   type CSSProperties,
   type KeyboardEvent,
 } from "react";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   fallbackToProxiedThumbnail,
@@ -949,7 +949,7 @@ export default function SeasonalRecapShelf({
             disabled={activeIndex <= 0}
             onClick={() => goBook(-1)}
           >
-            <ArrowLeft className="size-4" />
+            <ChevronLeft className="size-4" />
           </Button>
 
           <div aria-live="polite" className="min-w-0 space-y-1">
@@ -987,7 +987,7 @@ export default function SeasonalRecapShelf({
             disabled={activeIndex >= books.length - 1}
             onClick={() => goBook(1)}
           >
-            <ArrowRight className="size-4" />
+            <ChevronRight className="size-4" />
           </Button>
         </div>
 
