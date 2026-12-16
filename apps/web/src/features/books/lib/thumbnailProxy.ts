@@ -37,6 +37,53 @@ export function toDirectThumbnailSrc(src: string | null | undefined): string {
 }
 
 /**
+ * 계절 리캡 3D 책장·풀스크린 포스터 등 큰 표지 영역에서 저해상도 CDN URL을
+ * 가능한 한 고해상도 버전으로 업그레이드합니다.
+ */
+export function toHighResThumbnailSrc(src: string | null | undefined): string {
+  const direct = toDirectThumbnailSrc(src);
+  if (!direct) return "";
+
+  try {
+    const parsed = new URL(direct);
+    const host = parsed.hostname.toLowerCase();
+
+    if (
+      host.endsWith("kakaocdn.net") &&
+      /\/thumb\/R\d+x\d+(?:\.q\d+)?(?=\/|$)/i.test(parsed.pathname)
+    ) {
+      parsed.pathname = parsed.pathname.replace(
+        /\/thumb\/R\d+x\d+(?:\.q\d+)?(?=\/|$)/i,
+        "/thumb/R480x720.q90",
+      );
+      return parsed.toString();
+    }
+
+    if (
+      host === "books.google.com" &&
+      parsed.pathname.startsWith("/books/content")
+    ) {
+      parsed.searchParams.set("zoom", "2");
+      if (parsed.searchParams.get("edge")?.toLowerCase() === "curl") {
+        parsed.searchParams.delete("edge");
+      }
+      return parsed.toString();
+    }
+
+    if (host.includes("bookthumb-phinf") || host.includes("shopping-phinf")) {
+      if (parsed.searchParams.get("type")?.toLowerCase() === "m1") {
+        parsed.searchParams.delete("type");
+      }
+      return parsed.toString();
+    }
+  } catch {
+    return direct;
+  }
+
+  return direct;
+}
+
+/**
  * 직접 로드 실패(403 핫링크 차단 등 예외 케이스) 시 1회만 /api/thumb 프록시로 폴백합니다.
  */
 export function fallbackToProxiedThumbnail(

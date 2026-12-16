@@ -315,6 +315,7 @@ export default function SeasonalRecapSection({
                       <BookCoverArtwork
                         book={book}
                         seasonColor={seasonMeta.color}
+                        highRes
                       />
                     </div>
                   </div>

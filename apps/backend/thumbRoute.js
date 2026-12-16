@@ -7,6 +7,10 @@ export const thumbRoute = express.Router();
 
 const THUMB_BUCKET = process.env.THUMB_BUCKET || "thumbnails";
 const UPSTREAM_TIMEOUT_MS = 8_000;
+const HIRES_LOOKUP_TIMEOUT_MS = 5_000;
+const HIRES_CACHE_TTL_MS = 12 * 60 * 60 * 1000; // 12h
+const HIRES_MISS_CACHE_TTL_MS = 15 * 60 * 1000; // 15m
+const MAX_HIRES_CACHE_ENTRIES = 2000;
 const MAX_REDIRECT_HOPS = 3;
 const MAX_THUMB_BYTES = 5 * 1024 * 1024; // 5MB
 
@@ -50,6 +54,43 @@ const inFlightThumbs = new Map();
 /** @type {Set<string>} */
 const syncedThumbUrls = new Set();
 const MAX_SYNCED_THUMB_CACHE = 2000;
+/** @type {Map<string, { image: string | null; expiresAt: number }>} */
+const hiresThumbCache = new Map();
+
+export function clearHiresThumbCache() {
+  hiresThumbCache.clear();
+}
+
+function normalizeIsbn(raw) {
+  if (typeof raw !== "string") return "";
+  const cleaned = raw.replace(/[^0-9Xx]/g, "").toUpperCase();
+  if (cleaned.length === 13 && /^\d{13}$/.test(cleaned)) return cleaned;
+  if (cleaned.length === 10 && /^\d{9}[\dX]$/.test(cleaned)) return cleaned;
+  return "";
+}
+
+function upgradeKakaoThumbUrl(src) {
+  if (!src || typeof src !== "string") return null;
+  const normalized = src.trim().startsWith("http://")
+    ? `https://${src.trim().slice("http://".length)}`
+    : src.trim();
+  try {
+    const parsed = new URL(normalized);
+    if (
+      parsed.hostname.toLowerCase().endsWith("kakaocdn.net") &&
+      /\/thumb\/R\d+x\d+(?:\.q\d+)?(?=\/|$)/i.test(parsed.pathname)
+    ) {
+      parsed.pathname = parsed.pathname.replace(
+        /\/thumb\/R\d+x\d+(?:\.q\d+)?(?=\/|$)/i,
+        "/thumb/R480x720.q90",
+      );
+      return parsed.toString();
+    }
+    return normalized;
+  } catch {
+    return null;
+  }
+}
 
 function syncBookThumbnailToStorage(originalSrc, publicUrl) {
   if (!originalSrc || !publicUrl || originalSrc === publicUrl) return;
@@ -212,7 +253,28 @@ async function resolveOrCacheThumb(allowedSrc, storagePath) {
     console.warn("[thumbRoute] storage exists check failed:", err);
   }
 
-  const upstream = await fetchWithValidatedRedirects(allowedSrc);
+  let upstream = null;
+  const upgradedSrc = upgradeKakaoThumbUrl(allowedSrc);
+  if (upgradedSrc && upgradedSrc !== allowedSrc) {
+    try {
+      const validatedUpgraded = assertAllowedSrc(upgradedSrc);
+      const candidate = await fetchWithValidatedRedirects(validatedUpgraded);
+      const candidateContentType = candidate.headers.get("content-type") || "";
+      const candidateMime = candidateContentType
+        .split(";")[0]
+        .trim()
+        .toLowerCase();
+      if (candidate.ok && ALLOWED_IMAGE_MIME_TYPES.has(candidateMime)) {
+        upstream = candidate;
+      }
+    } catch {
+      // 업그레이드 URL 실패 시 원본 allowedSrc로 조용히 폴백
+    }
+  }
+
+  if (!upstream) {
+    upstream = await fetchWithValidatedRedirects(allowedSrc);
+  }
 
   if (!upstream.ok) {
     throw Object.assign(new Error(`upstream_${upstream.status}`), {
@@ -293,5 +355,97 @@ thumbRoute.get("/thumb", async (req, res) => {
     return res
       .status(status)
       .json({ code: err?.message || "thumb_error", error: message });
+  }
+});
+
+thumbRoute.get("/thumb/hires", async (req, res) => {
+  const isbn = normalizeIsbn(req.query.isbn);
+  if (!isbn) {
+    return res.status(400).json({
+      code: "invalid_isbn",
+      error: "Valid ISBN-10 or ISBN-13 is required",
+    });
+  }
+
+  const now = Date.now();
+  const cached = hiresThumbCache.get(isbn);
+  if (cached && cached.expiresAt > now) {
+    recordExternalApiCall({
+      provider: "kakao",
+      endpoint: "thumb_hires",
+      cached: true,
+    });
+    res.setHeader("Cache-Control", "public, max-age=86400");
+    return res.json({ image: cached.image });
+  }
+
+  const kakaoApiKey = process.env.KAKAO_REST_API_KEY?.trim();
+  if (!kakaoApiKey) {
+    res.setHeader("Cache-Control", "public, max-age=300");
+    return res.json({ image: null });
+  }
+
+  const url = `https://dapi.kakao.com/v3/search/book?target=isbn&query=${encodeURIComponent(
+    isbn,
+  )}&size=3`;
+  const startedAt = Date.now();
+
+  try {
+    const response = await fetch(url, {
+      headers: {
+        Authorization: `KakaoAK ${kakaoApiKey}`,
+      },
+      signal: AbortSignal.timeout(HIRES_LOOKUP_TIMEOUT_MS),
+    });
+
+    recordExternalApiCall({
+      provider: "kakao",
+      endpoint: "thumb_hires",
+      ok: response.ok,
+      status: response.status,
+      latencyMs: Date.now() - startedAt,
+    });
+
+    if (!response.ok) {
+      return res.status(502).json({
+        code: "upstream_error",
+        error: "Failed to resolve high-resolution thumbnail",
+      });
+    }
+
+    const contentType = response.headers.get("content-type") || "";
+    const data = contentType.includes("application/json")
+      ? await response.json()
+      : null;
+
+    const rawThumb =
+      (data?.documents || []).find(
+        (doc) => typeof doc?.thumbnail === "string" && doc.thumbnail.trim(),
+      )?.thumbnail ?? null;
+
+    const upgraded = rawThumb ? upgradeKakaoThumbUrl(rawThumb) : null;
+
+    if (hiresThumbCache.size >= MAX_HIRES_CACHE_ENTRIES) {
+      hiresThumbCache.clear();
+    }
+    hiresThumbCache.set(isbn, {
+      image: upgraded,
+      expiresAt:
+        Date.now() + (upgraded ? HIRES_CACHE_TTL_MS : HIRES_MISS_CACHE_TTL_MS),
+    });
+
+    res.setHeader("Cache-Control", "public, max-age=86400");
+    return res.json({ image: upgraded });
+  } catch (err) {
+    if (err?.name === "TimeoutError") {
+      return res.status(504).json({
+        code: "upstream_timeout",
+        error: "High-resolution thumbnail lookup timed out",
+      });
+    }
+    return res.status(502).json({
+      code: "thumb_hires_error",
+      error: "Failed to resolve high-resolution thumbnail",
+    });
   }
 });

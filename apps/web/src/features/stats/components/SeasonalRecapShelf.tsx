@@ -12,10 +12,12 @@ import { Button } from "@/components/ui/button";
 import {
   fallbackToProxiedThumbnail,
   toDirectThumbnailSrc,
+  toHighResThumbnailSrc,
 } from "@/features/books/lib/thumbnailProxy";
 import type { PassportGenreKey } from "@/features/stats/lib/passport";
 import type { SeasonalRecapBook } from "@/features/stats/lib/seasonalRecap";
 import { cn } from "@/lib/utils";
+import { API_BASE_URL } from "@/shared/constants/apiBaseUrl";
 
 type SeasonalRecapShelfProps = {
   books: SeasonalRecapBook[];
@@ -122,40 +124,141 @@ function renderGenreGlyph(genreKey: PassportGenreKey) {
   }
 }
 
+const hiresLookupCache = new Map<string, Promise<string | null>>();
+
+function lookupHighResThumbByIsbn(isbn: string): Promise<string | null> {
+  const normalized = isbn.replace(/[^0-9Xx]/g, "").toUpperCase();
+  if (!normalized) return Promise.resolve(null);
+
+  const existing = hiresLookupCache.get(normalized);
+  if (existing) return existing;
+
+  const promise = (async () => {
+    try {
+      const url = new URL("/api/thumb/hires", API_BASE_URL);
+      url.searchParams.set("isbn", normalized);
+      const res = await fetch(url.toString(), {
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!res.ok) return null;
+      const data = (await res.json()) as { image?: unknown };
+      return typeof data?.image === "string" && data.image.trim()
+        ? data.image.trim()
+        : null;
+    } catch {
+      return null;
+    }
+  })();
+
+  hiresLookupCache.set(normalized, promise);
+  return promise;
+}
+
 export function BookCoverArtwork({
   book,
   seasonColor,
   toneIndex,
   className,
+  highRes = false,
+  onLowResDetected,
 }: {
   book: SeasonalRecapBook;
   seasonColor: string;
   toneIndex?: number;
   className?: string;
+  highRes?: boolean;
+  onLowResDetected?: (isLowRes: boolean) => void;
 }) {
   const palette = getSpinePalette(toneIndex ?? book.spineToneIndex);
   const rawThumbnail = book.userBook.book.thumbnail;
-  const directSrc = useMemo(
-    () => toDirectThumbnailSrc(rawThumbnail),
-    [rawThumbnail],
-  );
-  const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const failed = directSrc !== null && failedSrc === directSrc;
+  const isbn = book.userBook.book.isbn?.trim() ?? "";
+  const sourceKey = `${book.userBook.id}::${rawThumbnail ?? ""}::${highRes ? "1" : "0"}`;
 
-  if (directSrc && !failed) {
+  const candidates = useMemo(() => {
+    const list: string[] = [];
+    if (highRes) {
+      const hi = toHighResThumbnailSrc(rawThumbnail);
+      if (hi) list.push(hi);
+    }
+    const direct = toDirectThumbnailSrc(rawThumbnail);
+    if (direct && !list.includes(direct)) {
+      list.push(direct);
+    }
+    return list;
+  }, [highRes, rawThumbnail]);
+
+  const [stepState, setStepState] = useState<{ key: string; index: number }>({
+    key: sourceKey,
+    index: 0,
+  });
+  const [hiresOverride, setHiresOverride] = useState<{
+    key: string;
+    url: string;
+  } | null>(null);
+  const [hiresFailedKey, setHiresFailedKey] = useState<string | null>(null);
+  const attemptedHiresKeyRef = useRef<string | null>(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const activeIndex = stepState.key === sourceKey ? stepState.index : 0;
+  const activeHiresUrl =
+    hiresOverride?.key === sourceKey && hiresFailedKey !== sourceKey
+      ? hiresOverride.url
+      : null;
+  const currentSrc = activeHiresUrl ?? candidates[activeIndex] ?? "";
+
+  if (currentSrc) {
     return (
       <img
-        src={directSrc}
+        key={currentSrc}
+        src={currentSrc}
         alt=""
         draggable={false}
         loading="lazy"
+        onLoad={(event) => {
+          const img = event.currentTarget;
+          if (img.naturalWidth >= 240) {
+            onLowResDetected?.(false);
+            return;
+          }
+          if (img.naturalWidth > 0 && img.naturalWidth < 240) {
+            if (highRes && isbn && attemptedHiresKeyRef.current !== sourceKey) {
+              attemptedHiresKeyRef.current = sourceKey;
+              void lookupHighResThumbByIsbn(isbn).then((upgraded) => {
+                if (!mountedRef.current) return;
+                if (upgraded && upgraded !== currentSrc) {
+                  setHiresOverride({ key: sourceKey, url: upgraded });
+                } else {
+                  onLowResDetected?.(true);
+                }
+              });
+            } else {
+              onLowResDetected?.(true);
+            }
+          }
+        }}
         onError={(event) => {
+          if (activeHiresUrl) {
+            setHiresFailedKey(sourceKey);
+            onLowResDetected?.(true);
+            return;
+          }
+          if (activeIndex < candidates.length - 1) {
+            setStepState({ key: sourceKey, index: activeIndex + 1 });
+            return;
+          }
           const retried = fallbackToProxiedThumbnail(
             event.currentTarget,
             rawThumbnail,
           );
           if (!retried) {
-            setFailedSrc(directSrc);
+            setStepState({ key: sourceKey, index: candidates.length });
           }
         }}
         className={cn("h-full w-full object-cover", className)}
@@ -217,11 +320,12 @@ export default function SeasonalRecapShelf({
 
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
-  const nodeRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const nodeRefs = useRef<(HTMLDivElement | null)[]>([]);
   const coverFaceRefs = useRef<(HTMLDivElement | null)[]>([]);
   const spineShadeRefs = useRef<(HTMLDivElement | null)[]>([]);
   const coverShadeRefs = useRef<(HTMLDivElement | null)[]>([]);
   const wheelSnapTimerRef = useRef<number | null>(null);
+  const lastDragEndAtRef = useRef(0);
 
   const stateRef = useRef({
     s: initialIndex,
@@ -233,12 +337,11 @@ export default function SeasonalRecapShelf({
     tiltY: 0,
     dragging: false,
     dragStart: null as { x: number; y: number; T0: number } | null,
-    suppressClick: false,
     rafId: null as number | null,
     lastTime: 0,
     lifts: books.map(() => 0),
     bookH: 232,
-    cvW: 153,
+    cvW: 154,
     gap: 8,
     reduceMotion: false,
   });
@@ -250,7 +353,7 @@ export default function SeasonalRecapShelf({
     const width = viewport.getBoundingClientRect().width || 800;
     const isCompact = width < 520;
     const bookH = isCompact ? 186 : 232;
-    const cvW = Math.round(bookH * 0.66);
+    const cvW = Math.round((bookH * 0.66) / 2) * 2;
     const gap = isCompact ? 6 : 8;
 
     stateRef.current.bookH = bookH;
@@ -262,7 +365,7 @@ export default function SeasonalRecapShelf({
   }, []);
 
   const layoutShelf = useCallback(
-    (dt: number) => {
+    (dt: number, isSettled = false) => {
       const st = stateRef.current;
       const n = books.length;
       if (n === 0) return false;
@@ -299,9 +402,11 @@ export default function SeasonalRecapShelf({
         const r = i - st.s;
         if (Math.abs(r) > 4.6) {
           el.style.visibility = "hidden";
+          el.style.willChange = "auto";
           continue;
         }
         el.style.visibility = "visible";
+        el.style.willChange = isSettled ? "auto" : "transform";
 
         const targetLift = st.hoverIdx === i && Math.abs(r) > 0.5 ? 1 : 0;
         const liftStep = st.reduceMotion ? 1 : 1 - Math.exp(-14 * dt);
@@ -315,14 +420,22 @@ export default function SeasonalRecapShelf({
         st.lifts[i] = nextLift;
 
         const o = openFactors[i];
-        const x = centers[i] - camX;
+        const rawX = centers[i] - camX;
         const ry = -90 * o + st.tiltY * o;
         const rx = st.tiltX * o;
-        const rz = -3.5 * o;
-        const tz = o * 0.18 * st.bookH;
-        const ty = -o * 0.02 * st.bookH - nextLift * 0.05 * st.bookH;
+        const rawRz = -3.2 * Math.sin(Math.PI * o);
+        const rz = Math.abs(rawRz) < 0.005 ? 0 : rawRz;
+        const rawTz = o * 0.18 * st.bookH;
+        const rawTy = -o * 0.02 * st.bookH - nextLift * 0.05 * st.bookH;
 
-        el.style.transform = `translate3d(${x.toFixed(2)}px, ${ty.toFixed(2)}px, ${tz.toFixed(2)}px) rotateZ(${rz.toFixed(2)}deg) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+        const xStr = isSettled ? String(Math.round(rawX)) : rawX.toFixed(2);
+        const tyStr = isSettled ? String(Math.round(rawTy)) : rawTy.toFixed(2);
+        const tzStr = isSettled ? String(Math.round(rawTz)) : rawTz.toFixed(2);
+        const rzStr = rz === 0 ? "0" : rz.toFixed(2);
+        const rxStr = Math.abs(rx) < 0.005 ? "0" : rx.toFixed(2);
+        const ryStr = Math.abs(ry) < 0.005 ? "0" : ry.toFixed(2);
+
+        el.style.transform = `translate3d(${xStr}px, ${tyStr}px, ${tzStr}px) rotateZ(${rzStr}deg) rotateX(${rxStr}deg) rotateY(${ryStr}deg)`;
         el.style.zIndex = String(Math.round(100 - Math.abs(r) * 5));
 
         const spShade = spineShadeRefs.current[i];
@@ -395,7 +508,7 @@ export default function SeasonalRecapShelf({
       const nearest = clamp(Math.round(st.s), 0, books.length - 1);
       setActiveIndex((prev) => (prev === nearest ? prev : nearest));
 
-      const liftMoving = layoutShelf(dt);
+      const liftMoving = layoutShelf(dt, false);
       const settled =
         !st.dragging &&
         st.s === st.T &&
@@ -405,6 +518,7 @@ export default function SeasonalRecapShelf({
         !onCover;
 
       if (settled) {
+        layoutShelf(0, true);
         st.rafId = null;
         st.lastTime = 0;
         return;
@@ -425,7 +539,7 @@ export default function SeasonalRecapShelf({
       if (st.reduceMotion) {
         st.s = nextTarget;
         setActiveIndex(nextTarget);
-        layoutShelf(0.016);
+        layoutShelf(0.016, true);
       } else {
         wakeShelf();
       }
@@ -441,7 +555,7 @@ export default function SeasonalRecapShelf({
       if (st.reduceMotion) {
         st.s = nextTarget;
         setActiveIndex(nextTarget);
-        layoutShelf(0.016);
+        layoutShelf(0.016, true);
       } else {
         wakeShelf();
       }
@@ -464,11 +578,11 @@ export default function SeasonalRecapShelf({
     st.lifts = books.map(() => 0);
 
     measureShelf();
-    layoutShelf(0.016);
+    layoutShelf(0.016, true);
 
     const handleResize = () => {
       measureShelf();
-      layoutShelf(0.016);
+      layoutShelf(0.016, st.rafId === null);
     };
 
     window.addEventListener("resize", handleResize);
@@ -515,10 +629,7 @@ export default function SeasonalRecapShelf({
       const st = stateRef.current;
       if (st.dragStart && st.dragging) {
         st.T = clamp(Math.round(st.T), 0, books.length - 1);
-        st.suppressClick = true;
-        window.setTimeout(() => {
-          st.suppressClick = false;
-        }, 0);
+        lastDragEndAtRef.current = Date.now();
         wakeShelf();
       }
       st.dragStart = null;
@@ -566,7 +677,7 @@ export default function SeasonalRecapShelf({
         st.T = snapped;
         st.s = snapped;
         setActiveIndex(snapped);
-        layoutShelf(0.016);
+        layoutShelf(0.016, true);
         return;
       }
 
@@ -641,10 +752,6 @@ export default function SeasonalRecapShelf({
           "relative h-[245px] touch-pan-y overflow-hidden select-none sm:h-[310px]",
           isDragging ? "cursor-grabbing" : "cursor-grab",
         )}
-        style={{
-          perspective: "2200px",
-          perspectiveOrigin: "50% 48%",
-        }}
       >
         <div
           aria-hidden="true"
@@ -660,139 +767,169 @@ export default function SeasonalRecapShelf({
         />
 
         <div
-          ref={stageRef}
-          className="absolute top-[46%] left-1/2 h-0 w-0"
-          style={
-            {
-              transformStyle: "preserve-3d",
-              "--book-h": "232px",
-              "--cv-w": "153px",
-            } as CSSProperties
-          }
+          className="pointer-events-none absolute inset-0 z-10"
+          style={{
+            perspective: "2200px",
+            perspectiveOrigin: "50% 48%",
+          }}
         >
-          {books.map((book, idx) => {
-            const palette = getSpinePalette(book.spineToneIndex);
-            const authorShort = (book.userBook.book.author || "")
-              .split(" ")[0]
-              .slice(0, 4);
+          <div
+            ref={stageRef}
+            className="pointer-events-none absolute top-[112px] left-1/2 h-0 w-0 sm:top-[142px]"
+            style={
+              {
+                transformStyle: "preserve-3d",
+                transform: "translateZ(calc(var(--cv-w) / -2 - 52px))",
+                "--book-h": "232px",
+                "--cv-w": "154px",
+              } as CSSProperties
+            }
+          >
+            {books.map((book, idx) => {
+              const palette = getSpinePalette(book.spineToneIndex);
+              const authorShort = (book.userBook.book.author || "")
+                .split(" ")[0]
+                .slice(0, 4);
+              const isActive = idx === activeIndex;
 
-            return (
-              <button
-                key={book.userBook.id}
-                ref={(el) => {
-                  nodeRefs.current[idx] = el;
-                }}
-                type="button"
-                tabIndex={-1}
-                aria-label={`${book.userBook.book.title}, ${book.userBook.book.author || "저자 미상"}, ${book.pages}페이지`}
-                onPointerEnter={() => {
-                  stateRef.current.hoverIdx = idx;
-                  wakeShelf();
-                }}
-                onPointerLeave={() => {
-                  if (stateRef.current.hoverIdx === idx) {
-                    stateRef.current.hoverIdx = -1;
-                    wakeShelf();
-                  }
-                }}
-                onClick={() => {
-                  if (stateRef.current.suppressClick) return;
-                  const r = idx - stateRef.current.s;
-                  if (Math.abs(r) < 0.35) {
-                    onSelectBook(book);
-                  } else {
-                    jumpToBook(idx);
-                  }
-                }}
-                className="absolute top-0 left-0 h-0 w-0 p-0 focus-visible:outline-none"
-                style={
-                  {
-                    transformStyle: "preserve-3d",
-                    willChange: "transform",
-                    "--ws": `${book.spineWidthPx}px`,
-                  } as CSSProperties
-                }
-              >
-                {/* 책등 (Spine) */}
+              return (
                 <div
-                  className="absolute flex flex-col items-center justify-between overflow-hidden rounded-[3px] border border-black/15 px-1 py-2.5 shadow-[inset_4px_0_8px_rgba(255,255,255,0.14),inset_-4px_0_8px_rgba(0,0,0,0.18),0_10px_18px_-12px_rgba(0,0,0,0.35)] dark:border-white/10"
-                  style={{
-                    top: "calc(var(--book-h) / -2)",
-                    height: "var(--book-h)",
-                    width: "var(--ws)",
-                    left: "calc(var(--ws) / -2)",
-                    transform: "translateZ(calc(var(--cv-w) / 2))",
-                    backfaceVisibility: "hidden",
-                    WebkitBackfaceVisibility: "hidden",
-                    backgroundColor: palette.bg,
-                    color: palette.fg,
-                  }}
-                >
-                  <svg
-                    className="size-3.5 shrink-0 opacity-85"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.9"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    {renderGenreGlyph(book.genreKey)}
-                  </svg>
-                  <span
-                    className="overflow-hidden text-[11.5px] leading-tight font-semibold tracking-wide text-ellipsis whitespace-nowrap"
-                    style={{
-                      writingMode: "vertical-rl",
-                      textOrientation: "mixed",
-                      maxHeight: "calc(var(--book-h) - 62px)",
-                    }}
-                  >
-                    {book.userBook.book.title}
-                  </span>
-                  <span
-                    className="max-w-full truncate text-[9px] font-medium opacity-80"
-                    aria-hidden={book.spineWidthPx < 44}
-                  >
-                    {book.spineWidthPx >= 44 ? authorShort || "·" : "·"}
-                  </span>
-                  <div
-                    ref={(el) => {
-                      spineShadeRefs.current[idx] = el;
-                    }}
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 rounded-[inherit] bg-black opacity-0"
-                  />
-                </div>
-
-                {/* 표지 (Cover) */}
-                <div
+                  key={book.userBook.id}
                   ref={(el) => {
-                    coverFaceRefs.current[idx] = el;
+                    nodeRefs.current[idx] = el;
                   }}
-                  className="bg-bg-elevated absolute overflow-hidden rounded-[3px] border border-black/15 dark:border-white/15"
-                  style={{
-                    top: "calc(var(--book-h) / -2)",
-                    height: "var(--book-h)",
-                    width: "var(--cv-w)",
-                    left: "calc(var(--cv-w) / -2)",
-                    transform: "rotateY(90deg) translateZ(calc(var(--ws) / 2))",
-                    backfaceVisibility: "hidden",
-                    WebkitBackfaceVisibility: "hidden",
+                  role="button"
+                  tabIndex={-1}
+                  aria-label={`${book.userBook.book.title}, ${book.userBook.book.author || "저자 미상"}, ${book.pages}페이지`}
+                  onPointerEnter={() => {
+                    stateRef.current.hoverIdx = idx;
+                    wakeShelf();
                   }}
+                  onPointerLeave={() => {
+                    if (stateRef.current.hoverIdx === idx) {
+                      stateRef.current.hoverIdx = -1;
+                      wakeShelf();
+                    }
+                  }}
+                  onClick={() => {
+                    if (Date.now() - lastDragEndAtRef.current < 220) return;
+                    const r = idx - stateRef.current.s;
+                    if (Math.abs(r) < 0.45) {
+                      onSelectBook(book);
+                    } else {
+                      jumpToBook(idx);
+                    }
+                  }}
+                  className={cn(
+                    "pointer-events-auto absolute top-0 left-0 h-0 w-0 cursor-pointer p-0 focus-visible:outline-none",
+                    isActive && "group",
+                  )}
+                  style={
+                    {
+                      transformStyle: "preserve-3d",
+                      willChange: "auto",
+                      "--ws": `${book.spineWidthPx}px`,
+                    } as CSSProperties
+                  }
                 >
-                  <BookCoverArtwork book={book} seasonColor={seasonColor} />
+                  {/* 책등 (Spine) */}
+                  <div
+                    className="pointer-events-auto absolute flex flex-col items-center justify-between overflow-hidden rounded-[3px] border border-black/15 px-1 py-2.5 shadow-[inset_4px_0_8px_rgba(255,255,255,0.14),inset_-4px_0_8px_rgba(0,0,0,0.18),0_10px_18px_-12px_rgba(0,0,0,0.35)] dark:border-white/10"
+                    style={{
+                      top: "calc(var(--book-h) / -2)",
+                      height: "var(--book-h)",
+                      width: "var(--ws)",
+                      left: "calc(var(--ws) / -2)",
+                      transform: "translateZ(calc(var(--cv-w) / 2))",
+                      backfaceVisibility: "hidden",
+                      WebkitBackfaceVisibility: "hidden",
+                      backgroundColor: palette.bg,
+                      color: palette.fg,
+                    }}
+                  >
+                    <svg
+                      className="size-3.5 shrink-0 opacity-90"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.9"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      {renderGenreGlyph(book.genreKey)}
+                    </svg>
+                    <span
+                      className="overflow-hidden text-[12.5px] leading-tight font-semibold tracking-normal text-ellipsis whitespace-nowrap antialiased sm:text-[13px]"
+                      style={{
+                        writingMode: "vertical-rl",
+                        textOrientation: "mixed",
+                        maxHeight: "calc(var(--book-h) - 60px)",
+                      }}
+                    >
+                      {book.userBook.book.title}
+                    </span>
+                    <span
+                      className="max-w-full truncate text-[9px] font-medium opacity-85"
+                      aria-hidden={book.spineWidthPx < 44}
+                    >
+                      {book.spineWidthPx >= 44 ? authorShort || "·" : "·"}
+                    </span>
+                    <div
+                      ref={(el) => {
+                        spineShadeRefs.current[idx] = el;
+                      }}
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 rounded-[inherit] bg-black opacity-0"
+                    />
+                  </div>
+
+                  {/* 표지 (Cover) */}
                   <div
                     ref={(el) => {
-                      coverShadeRefs.current[idx] = el;
+                      coverFaceRefs.current[idx] = el;
                     }}
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 rounded-[inherit] bg-black opacity-0"
-                  />
+                    className={cn(
+                      "bg-bg-elevated pointer-events-auto absolute rounded-[3px] border border-black/15 dark:border-white/15",
+                      isActive && "cursor-pointer",
+                    )}
+                    style={{
+                      top: "calc(var(--book-h) / -2)",
+                      height: "var(--book-h)",
+                      width: "var(--cv-w)",
+                      left: "calc(var(--cv-w) / -2)",
+                      transform:
+                        "rotateY(90deg) translateZ(calc(var(--ws) / 2))",
+                      backfaceVisibility: "hidden",
+                      WebkitBackfaceVisibility: "hidden",
+                    }}
+                  >
+                    <BookCoverArtwork
+                      book={book}
+                      seasonColor={seasonColor}
+                      className="rounded-[2px]"
+                      highRes
+                    />
+                    {isActive ? (
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute right-2 bottom-2 z-10 rounded-full bg-black/75 px-2.5 py-0.5 text-[11px] font-medium text-white opacity-0 shadow-sm backdrop-blur-xs transition-opacity duration-200 group-hover:opacity-100"
+                      >
+                        기록 보기
+                      </span>
+                    ) : null}
+                    <div
+                      ref={(el) => {
+                        coverShadeRefs.current[idx] = el;
+                      }}
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 rounded-[inherit] bg-black opacity-0"
+                    />
+                  </div>
                 </div>
-              </button>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       </div>
 

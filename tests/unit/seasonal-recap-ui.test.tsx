@@ -3,6 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "../../apps/web/node_modules/react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { toHighResThumbnailSrc } from "@/features/books/lib/thumbnailProxy";
 import SeasonalRecapSection from "@/features/stats/components/SeasonalRecapSection";
 import StatsDashboard from "@/features/stats/components/StatsDashboard";
 import type { ReadingStats } from "@/features/stats/lib/types";
@@ -44,7 +45,7 @@ function makeBook(
     updated_at: `${endDate}T00:00:00Z`,
     book: {
       id: `book-${id}`,
-      isbn13: `9780000000${id}`,
+      isbn: `97889000000${id.replace(/\D/g, "").padStart(2, "0")}`,
       title,
       author: "작가",
       publisher: "출판사",
@@ -52,7 +53,6 @@ function makeBook(
       page_count: 300,
       description: "<p>책 <b>소개</b>입니다.</p>",
       kdc_code: "813",
-      pub_date: "2024-01-01",
       created_at: "2024-01-01T00:00:00Z",
     },
     ...overrides,
@@ -203,5 +203,99 @@ describe("SeasonalRecap UI", () => {
 
     await user.keyboard("{Enter}");
     expect(await screen.findByText("2026 가을 리캡")).toBeInTheDocument();
+  });
+
+  it("활성 책 표지를 직접 클릭하면 풀스크린 2단 상세 모달과 메모 전용 스크롤 영역이 열린다", async () => {
+    const user = userEvent.setup();
+    const longNotes = Array.from(
+      { length: 24 },
+      (_, idx) =>
+        `${idx + 1}번째 독서 메모 문장입니다. 오래 기억하고 싶은 장면.`,
+    ).join("\n");
+
+    const books: UserBookWithInfo[] = [
+      makeBook("a1", "데미안", "2026-09-10"),
+      makeBook("a2", "사피엔스", "2026-10-03", {
+        notes_md: longNotes,
+        book: {
+          id: "book-a2",
+          isbn: "9788934972464",
+          title: "사피엔스",
+          author: "유발 하라리",
+          publisher: "김영사",
+          thumbnail:
+            "https://search1.kakaocdn.net/thumb/R120x174.q85/?fname=http%3A%2F%2Ft1.daumcdn.net%2Flbook%2Fimage%2F1",
+          page_count: 636,
+          description: "인류사",
+          kdc_code: "909",
+          created_at: "2024-01-01T00:00:00Z",
+        },
+      }),
+      makeBook("a3", "코스모스", "2026-10-20"),
+    ];
+
+    render(
+      <MemoryRouter>
+        <SeasonalRecapSection
+          userBooks={books}
+          selectedSeasonKey="2026-autumn"
+        />
+      </MemoryRouter>,
+    );
+
+    // 초기 중앙 활성 책("사피엔스") 표지를 직접 클릭
+    const activeBookButton = screen.getByRole("button", {
+      name: /사피엔스.*페이지/,
+    });
+    await user.click(activeBookButton);
+
+    const modal = await screen.findByTestId("seasonal-recap-modal");
+    expect(modal).toBeInTheDocument();
+    expect(modal.className).toContain("h-dvh");
+    expect(modal.className).toContain("w-screen");
+    expect(modal.className).toContain("overflow-hidden");
+
+    const notesRegion = screen.getByRole("region", { name: "남긴 독서 메모" });
+    expect(notesRegion).toHaveAttribute("tabindex", "0");
+    expect(notesRegion).toHaveTextContent("1번째 독서 메모 문장입니다.");
+    expect(notesRegion).toHaveTextContent("24번째 독서 메모 문장입니다.");
+
+    // 우측 상단 닫기 버튼 동작
+    await user.click(screen.getByRole("button", { name: "닫기" }));
+    await waitFor(() => {
+      expect(
+        screen.queryByTestId("seasonal-recap-modal"),
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  it("toHighResThumbnailSrc가 Kakao·Google·Naver 저해상도 표지 URL을 고해상도로 업그레이드한다", () => {
+    expect(
+      toHighResThumbnailSrc(
+        "http://search1.kakaocdn.net/thumb/R120x174.q85/?fname=http%3A%2F%2Ft1.daumcdn.net%2Flbook%2Fimage%2F123",
+      ),
+    ).toBe(
+      "https://search1.kakaocdn.net/thumb/R480x720.q90/?fname=http%3A%2F%2Ft1.daumcdn.net%2Flbook%2Fimage%2F123",
+    );
+
+    const googleUpgraded = new URL(
+      toHighResThumbnailSrc(
+        "http://books.google.com/books/content?id=xyz&printsec=frontcover&img=1&zoom=1&edge=curl",
+      ),
+    );
+    expect(googleUpgraded.protocol).toBe("https:");
+    expect(googleUpgraded.searchParams.get("zoom")).toBe("2");
+    expect(googleUpgraded.searchParams.has("edge")).toBe(false);
+
+    const naverUpgraded = new URL(
+      toHighResThumbnailSrc(
+        "https://bookthumb-phinf.pstatic.net/cover/123/456/123456.jpg?type=m1&udate=20240101",
+      ),
+    );
+    expect(naverUpgraded.searchParams.has("type")).toBe(false);
+    expect(naverUpgraded.searchParams.get("udate")).toBe("20240101");
+
+    expect(toHighResThumbnailSrc(null)).toBe("");
+    expect(toHighResThumbnailSrc("")).toBe("");
   });
 });
