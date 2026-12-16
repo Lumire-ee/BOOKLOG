@@ -242,7 +242,7 @@ export default function SeasonalRecapDetailSheet({
       : `${seasonLabel}, ${daysText} 이 책과 함께했어요.`;
 
   const dateRangeText = book.userBook.start_date
-    ? `${formatShortDate(book.userBook.start_date)} → ${formatShortDate(book.userBook.end_date)}`
+    ? `${formatShortDate(book.userBook.start_date)} ~ ${formatShortDate(book.userBook.end_date)}`
     : `${formatShortDate(book.userBook.end_date)} 완독`;
 
   const handleOpenEdit = () => {

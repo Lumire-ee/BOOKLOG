@@ -975,9 +975,6 @@ export default function SeasonalRecapShelf({
                   {activeBadgeLabel}
                 </span>
               ) : null}
-              <span>
-                {activeIndex + 1} / {books.length}
-              </span>
             </p>
           </div>
 
@@ -994,11 +991,7 @@ export default function SeasonalRecapShelf({
           </Button>
         </div>
 
-        {books.length > 12 ? (
-          <p className="typo-caption text-text-secondary tabular-nums">
-            {activeIndex + 1} / {books.length}
-          </p>
-        ) : (
+        {books.length <= 12 ? (
           <div className="flex items-center justify-center gap-1">
             {books.map((book, idx) => {
               const isSelected = idx === activeIndex;
@@ -1024,7 +1017,7 @@ export default function SeasonalRecapShelf({
               );
             })}
           </div>
-        )}
+        ) : null}
 
         <div className="pt-1">
           <Button
