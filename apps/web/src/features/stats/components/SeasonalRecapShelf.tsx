@@ -139,7 +139,8 @@ export function BookCoverArtwork({
     () => toDirectThumbnailSrc(rawThumbnail),
     [rawThumbnail],
   );
-  const [failed, setFailed] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const failed = directSrc !== null && failedSrc === directSrc;
 
   if (directSrc && !failed) {
     return (
@@ -154,7 +155,7 @@ export function BookCoverArtwork({
             rawThumbnail,
           );
           if (!retried) {
-            setFailed(true);
+            setFailedSrc(directSrc);
           }
         }}
         className={cn("h-full w-full object-cover", className)}
@@ -165,21 +166,29 @@ export function BookCoverArtwork({
   return (
     <div
       className={cn(
-        "relative flex h-full w-full flex-col justify-between p-3 text-left select-none",
+        "relative flex h-full w-full flex-col justify-between overflow-hidden p-3 text-left select-none",
         className,
       )}
       style={{
-        background: `linear-gradient(145deg, ${palette.bg} 0%, ${seasonColor} 100%)`,
+        background: `linear-gradient(155deg, ${palette.bg} 0%, color-mix(in srgb, ${seasonColor} 68%, #1a1816) 100%)`,
         color: palette.fg,
       }}
     >
-      <span className="text-[10px] font-semibold tracking-wider uppercase opacity-80">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/35"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-2 rounded-[2px] border border-white/15"
+      />
+      <span className="relative z-10 text-[10px] font-semibold tracking-wider uppercase opacity-90">
         {book.genreLabel}
       </span>
-      <p className="line-clamp-3 text-sm leading-snug font-bold break-keep">
+      <p className="relative z-10 line-clamp-3 text-sm leading-snug font-bold break-keep">
         {book.userBook.book.title}
       </p>
-      <span className="truncate text-[11px] opacity-85">
+      <span className="relative z-10 truncate text-[11px] opacity-90">
         {book.userBook.book.author || "저자 미상"}
       </span>
     </div>
@@ -209,8 +218,10 @@ export default function SeasonalRecapShelf({
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const nodeRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const coverFaceRefs = useRef<(HTMLDivElement | null)[]>([]);
   const spineShadeRefs = useRef<(HTMLDivElement | null)[]>([]);
   const coverShadeRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const wheelSnapTimerRef = useRef<number | null>(null);
 
   const stateRef = useRef({
     s: initialIndex,
@@ -253,9 +264,35 @@ export default function SeasonalRecapShelf({
   const layoutShelf = useCallback(
     (dt: number) => {
       const st = stateRef.current;
-      let anyAnimating = false;
+      const n = books.length;
+      if (n === 0) return false;
 
-      for (let i = 0; i < books.length; i++) {
+      let anyAnimating = false;
+      const openFactors = new Array<number>(n);
+      const effWidths = new Array<number>(n);
+
+      for (let i = 0; i < n; i++) {
+        const r = i - st.s;
+        const o = smoothstep(Math.max(0, 1 - Math.abs(r)));
+        openFactors[i] = o;
+        const ws = books[i].spineWidthPx;
+        effWidths[i] = ws + o * (st.cvW - ws + 1.4 * st.gap);
+      }
+
+      const centers = new Array<number>(n);
+      centers[0] = 0;
+      for (let i = 1; i < n; i++) {
+        centers[i] =
+          centers[i - 1] + (effWidths[i - 1] + effWidths[i]) / 2 + st.gap;
+      }
+
+      const clampedS = clamp(st.s, 0, n - 1);
+      const lo = Math.floor(clampedS);
+      const hi = Math.min(n - 1, lo + 1);
+      const frac = clampedS - lo;
+      const camX = centers[lo] + (centers[hi] - centers[lo]) * frac;
+
+      for (let i = 0; i < n; i++) {
         const el = nodeRefs.current[i];
         if (!el) continue;
 
@@ -277,17 +314,11 @@ export default function SeasonalRecapShelf({
         }
         st.lifts[i] = nextLift;
 
-        const ws = books[i].spineWidthPx;
-        const B =
-          Math.abs(r) < 1
-            ? (r + Math.sin(Math.PI * r) / Math.PI) / 2
-            : Math.sign(r) * 0.5;
-        const x = r * (ws + st.gap) + (st.cvW - ws + 1.4 * st.gap) * B;
-
-        const o = smoothstep(Math.max(0, 1 - Math.abs(r)));
+        const o = openFactors[i];
+        const x = centers[i] - camX;
         const ry = -90 * o + st.tiltY * o;
         const rx = st.tiltX * o;
-        const rz = -4 * o;
+        const rz = -3.5 * o;
         const tz = o * 0.18 * st.bookH;
         const ty = -o * 0.02 * st.bookH - nextLift * 0.05 * st.bookH;
 
@@ -301,6 +332,13 @@ export default function SeasonalRecapShelf({
         const cvShade = coverShadeRefs.current[i];
         if (cvShade) {
           cvShade.style.opacity = ((1 - o) * 0.42).toFixed(3);
+        }
+        const cvFace = coverFaceRefs.current[i];
+        if (cvFace) {
+          cvFace.style.boxShadow =
+            o > 0.08
+              ? `0 20px 38px -16px rgba(15, 13, 10, ${(0.42 * o).toFixed(2)})`
+              : "none";
         }
       }
 
@@ -505,6 +543,54 @@ export default function SeasonalRecapShelf({
     };
   }, [books.length, wakeShelf]);
 
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+
+    const handleWheel = (event: WheelEvent) => {
+      const isHorizontalIntent =
+        Math.abs(event.deltaX) > Math.abs(event.deltaY) || event.shiftKey;
+      if (!isHorizontalIntent) return;
+
+      const primaryDelta =
+        Math.abs(event.deltaX) >= Math.abs(event.deltaY)
+          ? event.deltaX
+          : event.deltaY;
+      if (Math.abs(primaryDelta) < 2) return;
+
+      event.preventDefault();
+      const st = stateRef.current;
+      st.T = clamp(st.T + primaryDelta / 120, 0, books.length - 1);
+      if (st.reduceMotion) {
+        const snapped = clamp(Math.round(st.T), 0, books.length - 1);
+        st.T = snapped;
+        st.s = snapped;
+        setActiveIndex(snapped);
+        layoutShelf(0.016);
+        return;
+      }
+
+      wakeShelf();
+      if (wheelSnapTimerRef.current !== null) {
+        window.clearTimeout(wheelSnapTimerRef.current);
+      }
+      wheelSnapTimerRef.current = window.setTimeout(() => {
+        st.T = clamp(Math.round(st.T), 0, books.length - 1);
+        wakeShelf();
+        wheelSnapTimerRef.current = null;
+      }, 180);
+    };
+
+    viewport.addEventListener("wheel", handleWheel, { passive: false });
+    return () => {
+      viewport.removeEventListener("wheel", handleWheel);
+      if (wheelSnapTimerRef.current !== null) {
+        window.clearTimeout(wheelSnapTimerRef.current);
+        wheelSnapTimerRef.current = null;
+      }
+    };
+  }, [books.length, layoutShelf, wakeShelf]);
+
   const activeBook = books[activeIndex] ?? books[0];
   if (!activeBook) return null;
 
@@ -515,8 +601,14 @@ export default function SeasonalRecapShelf({
     } else if (event.key === "ArrowRight") {
       event.preventDefault();
       goBook(1);
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      jumpToBook(0);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      jumpToBook(books.length - 1);
     } else if (
-      event.key === "Enter" &&
+      (event.key === "Enter" || event.key === " ") &&
       event.target === event.currentTarget &&
       activeBook
     ) {
@@ -525,9 +617,7 @@ export default function SeasonalRecapShelf({
     }
   };
 
-  const activeBadgeText = activeBook.badges[0]?.label
-    ? ` · ${activeBook.badges[0].label}`
-    : "";
+  const activeBadgeLabel = activeBook.badges[0]?.label ?? null;
 
   return (
     <div
@@ -558,12 +648,20 @@ export default function SeasonalRecapShelf({
       >
         <div
           aria-hidden="true"
-          className="from-border-hover/60 pointer-events-none absolute right-[6%] bottom-4 left-[6%] h-2.5 rounded-full bg-gradient-to-b to-transparent"
+          className="from-border-hover/70 pointer-events-none absolute right-[6%] bottom-3 left-[6%] h-2 rounded-full bg-gradient-to-b to-transparent"
+        />
+        <div
+          aria-hidden="true"
+          className="from-bg-surface pointer-events-none absolute inset-y-0 left-0 z-20 w-6 bg-gradient-to-r to-transparent sm:w-10"
+        />
+        <div
+          aria-hidden="true"
+          className="from-bg-surface pointer-events-none absolute inset-y-0 right-0 z-20 w-6 bg-gradient-to-l to-transparent sm:w-10"
         />
 
         <div
           ref={stageRef}
-          className="absolute top-[47%] left-1/2 h-0 w-0"
+          className="absolute top-[46%] left-1/2 h-0 w-0"
           style={
             {
               transformStyle: "preserve-3d",
@@ -585,6 +683,7 @@ export default function SeasonalRecapShelf({
                   nodeRefs.current[idx] = el;
                 }}
                 type="button"
+                tabIndex={-1}
                 aria-label={`${book.userBook.book.title}, ${book.userBook.book.author || "저자 미상"}, ${book.pages}페이지`}
                 onPointerEnter={() => {
                   stateRef.current.hoverIdx = idx;
@@ -616,7 +715,7 @@ export default function SeasonalRecapShelf({
               >
                 {/* 책등 (Spine) */}
                 <div
-                  className="absolute flex flex-col items-center justify-between overflow-hidden rounded-[3px] border border-black/15 px-1 py-2.5 shadow-[inset_4px_0_8px_rgba(255,255,255,0.14),inset_-4px_0_8px_rgba(0,0,0,0.18),0_14px_24px_-14px_rgba(0,0,0,0.35)]"
+                  className="absolute flex flex-col items-center justify-between overflow-hidden rounded-[3px] border border-black/15 px-1 py-2.5 shadow-[inset_4px_0_8px_rgba(255,255,255,0.14),inset_-4px_0_8px_rgba(0,0,0,0.18),0_10px_18px_-12px_rgba(0,0,0,0.35)] dark:border-white/10"
                   style={{
                     top: "calc(var(--book-h) / -2)",
                     height: "var(--book-h)",
@@ -668,7 +767,10 @@ export default function SeasonalRecapShelf({
 
                 {/* 표지 (Cover) */}
                 <div
-                  className="bg-bg-elevated absolute overflow-hidden rounded-[3px] border border-black/15 shadow-[0_24px_44px_-18px_rgba(18,15,10,0.45)] dark:border-white/15 dark:shadow-[0_24px_48px_-16px_rgba(0,0,0,0.72)]"
+                  ref={(el) => {
+                    coverFaceRefs.current[idx] = el;
+                  }}
+                  className="bg-bg-elevated absolute overflow-hidden rounded-[3px] border border-black/15 dark:border-white/15"
                   style={{
                     top: "calc(var(--book-h) / -2)",
                     height: "var(--book-h)",
@@ -717,10 +819,28 @@ export default function SeasonalRecapShelf({
               {activeBook.userBook.book.author || "저자 미상"} ·{" "}
               {activeBook.genreLabel} · {activeBook.pages.toLocaleString()}p
             </p>
-            <p className="typo-caption text-text-tertiary truncate tabular-nums">
-              {formatShortDate(activeBook.userBook.end_date)} 완독 ·{" "}
-              {formatStars(activeBook.userBook.rating)}
-              {activeBadgeText} · {activeIndex + 1} / {books.length}
+            <p className="typo-caption text-text-tertiary flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 tabular-nums">
+              <span className="inline-flex items-center gap-1.5">
+                <span>
+                  {formatShortDate(activeBook.userBook.end_date)} 완독
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>{formatStars(activeBook.userBook.rating)}</span>
+              </span>
+              <span aria-hidden="true" className="hidden sm:inline">
+                ·
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                {activeBadgeLabel ? (
+                  <>
+                    <span>{activeBadgeLabel}</span>
+                    <span aria-hidden="true">·</span>
+                  </>
+                ) : null}
+                <span>
+                  {activeIndex + 1} / {books.length}
+                </span>
+              </span>
             </p>
           </div>
 

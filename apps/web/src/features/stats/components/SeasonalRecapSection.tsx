@@ -67,10 +67,9 @@ export default function SeasonalRecapSection({
   const activeBucket = recapData.getBucket(activeYear, parsedActive.season);
   const seasonMeta = PASSPORT_SEASONS[activeBucket.season];
 
-  const years =
-    recapData.availableYears.length > 0
-      ? [...recapData.availableYears].sort((a, b) => a - b)
-      : [activeYear];
+  const years = Array.from(
+    new Set([...recapData.availableYears, activeYear]),
+  ).sort((a, b) => a - b);
   const seasonTimeline: SeasonRecapKey[] = [];
   for (const year of years) {
     for (const season of SEASON_ORDER) {
@@ -179,7 +178,12 @@ export default function SeasonalRecapSection({
                 }
               >
                 <span>{meta.label}</span>
-                <span className="text-text-tertiary text-[11px] tabular-nums">
+                <span
+                  className={cn(
+                    "text-[11px] tabular-nums",
+                    isSelected ? "text-text-secondary" : "text-text-tertiary",
+                  )}
+                >
                   {bucket.books.length}권
                 </span>
               </button>
@@ -292,21 +296,21 @@ export default function SeasonalRecapSection({
                     className="relative h-[204px] w-[136px] transition-transform duration-300 ease-out group-hover:-translate-y-1 motion-reduce:transition-none"
                     style={{
                       transformStyle: "preserve-3d",
-                      transform: "rotateY(-18deg)",
+                      transform: "rotateY(16deg)",
                     }}
                   >
                     <div
                       aria-hidden="true"
-                      className="absolute top-0 left-0 h-[204px] w-7 rounded-[2px] brightness-90"
+                      className="absolute top-[1px] bottom-[1px] w-[22px] rounded-l-[3px] border border-black/15 brightness-90 dark:border-white/10"
                       style={{
+                        left: "-11px",
                         backgroundColor: seasonMeta.color,
-                        transformOrigin: "left center",
-                        transform: "rotateY(90deg) translateX(-14px)",
+                        transform: "rotateY(-90deg)",
                       }}
                     />
                     <div
-                      className="absolute inset-0 overflow-hidden rounded-[4px] border border-black/15 shadow-[0_22px_36px_-16px_rgba(0,0,0,0.38)]"
-                      style={{ transform: "translateZ(14px)" }}
+                      className="absolute inset-0 overflow-hidden rounded-[4px] border border-black/15 shadow-[0_22px_36px_-16px_rgba(0,0,0,0.38)] dark:border-white/15 dark:shadow-[0_22px_36px_-14px_rgba(0,0,0,0.72)]"
+                      style={{ transform: "translateZ(11px)" }}
                     >
                       <BookCoverArtwork
                         book={book}

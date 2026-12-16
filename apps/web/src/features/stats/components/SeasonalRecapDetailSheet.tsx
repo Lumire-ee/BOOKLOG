@@ -108,12 +108,17 @@ export default function SeasonalRecapDetailSheet({
           <div className="flex min-w-0 flex-col gap-4">
             <div className="flex flex-wrap items-center gap-1.5">
               <span
-                className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+                className="text-text-primary inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
                 style={{
-                  backgroundColor: `color-mix(in srgb, ${seasonColor} 15%, transparent)`,
-                  color: seasonColor,
+                  borderColor: `color-mix(in srgb, ${seasonColor} 45%, var(--color-border-default))`,
+                  backgroundColor: `color-mix(in srgb, ${seasonColor} 14%, var(--color-bg-surface))`,
                 }}
               >
+                <span
+                  aria-hidden="true"
+                  className="size-1.5 rounded-full"
+                  style={{ backgroundColor: seasonColor }}
+                />
                 {seasonMeta.label}
               </span>
               <span className="bg-bg-surface-subtitle text-text-secondary rounded-full px-2.5 py-0.5 text-[11px] font-semibold">

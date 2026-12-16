@@ -64,7 +64,7 @@ export default function SeasonalRecapBanner({
     <section
       aria-label="계절 독서 리캡 안내"
       className={cn(
-        "border-border-default bg-bg-surface flex flex-col gap-3 rounded-xl border px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5",
+        "border-border-default bg-bg-surface flex flex-col gap-2.5 rounded-xl border px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-5",
         className,
       )}
     >

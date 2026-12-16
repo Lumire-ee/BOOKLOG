@@ -158,4 +158,50 @@ describe("SeasonalRecap UI", () => {
       screen.queryByLabelText("상세 독서 분석 잠금 안내"),
     ).not.toBeInTheDocument();
   });
+
+  it("3D 책장 영역에서 키보드 방향키·Home·End·Enter로 책을 탐색하고 상세 시트를 열 수 있다", async () => {
+    const user = userEvent.setup();
+    const books: UserBookWithInfo[] = [
+      makeBook("a1", "데미안", "2026-09-10"),
+      makeBook("a2", "사피엔스", "2026-10-03", { notes_md: "깊은 통찰" }),
+      makeBook("a3", "코스모스", "2026-10-20"),
+    ];
+
+    render(
+      <MemoryRouter>
+        <SeasonalRecapSection
+          userBooks={books}
+          selectedSeasonKey="2026-autumn"
+        />
+      </MemoryRouter>,
+    );
+
+    const region = screen.getByRole("region", {
+      name: "계절 완독 3D 책장 (좌우 방향키로 이동 가능)",
+    });
+
+    // 3D 무대 내부 책 버튼은 Tab 포커스 트랩 방지를 위해 tabIndex=-1
+    const stageBookButton = screen.getByRole("button", {
+      name: /데미안.*페이지/,
+    });
+    expect(stageBookButton).toHaveAttribute("tabindex", "-1");
+
+    region.focus();
+    await user.keyboard("{Home}");
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent(
+        "데미안",
+      );
+    });
+
+    await user.keyboard("{End}");
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent(
+        "코스모스",
+      );
+    });
+
+    await user.keyboard("{Enter}");
+    expect(await screen.findByText("2026 가을 리캡")).toBeInTheDocument();
+  });
 });
